@@ -18,7 +18,7 @@
 | `/shows/[id]/seasons/[seasonId]` | 按需 ISR，`generateStaticParams` 返回空数组 | 默认季页（第 1 页、全部、升序）首次访问时生成，之后缓存 24 小时。页面不读取分页或筛选参数；节目详情、季摘要、单集分页和下一集走数据缓存      |
 | `/music/[id]`、`/people/[id]`    | 按需 ISR，`generateStaticParams` 返回空数组 | 歌曲／人物详情：只靠标签失效，不定时重建；无顶层 `/music`／`/people` 目录页                                                                  |
 | `/search`                        | 动态                                        | 首屏结果只对部分条件走数据缓存（见下）                                                                                                       |
-| `/api/media`                     | 动态                                        | `s-maxage=30, stale-while-revalidate=120`，只有 CDN 缓存，不写数据缓存。`count=only` 同样使用该缓存头，返回 `{ counts }`；错误响应不设缓存头 |
+| `/api/media`                     | 动态                                        | `s-maxage=30, stale-while-revalidate=120`，只有 CDN 缓存，不写数据缓存。`count=only` 同样使用该缓存头，返回 `{ counts }`；错误／429 不设缓存头。入口限流见下 |
 | `/api/top-media`                 | 动态                                        | `s-maxage=60`，底层数据走数据缓存；条数固定为 10，类型为 `movie`／`tv_show`／`album`／`book`，缓存键只随类型和年份变化                       |
 
 `npm run build` 输出的路由表标出了每条路由是 ○（静态）、●（SSG）还是 ƒ（动态），以及 revalidate 时间。改动公开页面后应对比前后的路由表，确认没有意外变化。
@@ -63,6 +63,10 @@
 首页继续没有查询参数，全站共用一条缓存，键为 `public-media-home-continue-v2`，读取函数是 `getHomeContinue`，返回 `{ watching, listening, reading }`（`HomeContinueData`）。只用公开 Supabase 客户端，不读 `cookies()`、`headers()` 或当前用户：进度对访客和站长是同一份公开数据，不是按人分开的。缓存回调因此可以放进 `unstable_cache`。`getCachedCurrentlyReading` 另有独立键，供单独取在读列表。
 
 类型、地区、语言筛选必须是现有选项：`/search` 遇到未知值返回未找到页面，`/api/media` 返回 400。
+
+### `/api/media` 限流
+
+`GET /api/media` 在查库前调用 `@vercel/firewall` 的 `checkRateLimit`（实现见 `lib/api/media-rate-limit.ts`）。限流键：已登录用用户 ID，未登录用客户端 IP。`count=only` 走 `media-count`（60 秒 20 次），其余列表请求走 `media-list`（60 秒 60 次）。超限返回 **429**，带 `Retry-After: 60`；SDK 抛错时 fail-open（放行并 `reportHandledError` 上报 Sentry）。防火墙规则本身不在仓库配置，须在 Vercel 防火墙按上述 ID／窗口／上限另行创建 `@vercel/firewall` 条件规则。
 
 搜索首屏只在以下条件同时满足时走数据缓存：没有关键词、第一页、没有年份范围、类型／地区／语言各至多一个值。这覆盖了详情页标签链接等常见入口。翻页、年份、多选等组合直接查询数据库：`/search` 本来就是动态渲染，不缓存不产生写入；如果缓存它们，每个组合都会各写一条缓存条目。
 

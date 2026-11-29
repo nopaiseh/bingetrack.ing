@@ -4,6 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@sentry/nextjs", () => ({
   captureException: vi.fn(),
 }));
+vi.mock("@vercel/firewall", () => ({
+  checkRateLimit: vi.fn(),
+}));
+vi.mock("@/lib/auth/server", () => ({
+  getAuthServer: vi.fn(),
+}));
 vi.mock("@/lib/functions/search-options", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/functions/search-options")>()),
   fetchSearchOptionsServer: vi
@@ -20,12 +26,15 @@ vi.mock("@/lib/functions/media-repo", async (importOriginal) => {
 });
 
 import * as Sentry from "@sentry/nextjs";
+import { checkRateLimit } from "@vercel/firewall";
 import { GET } from "@/app/api/media/route";
+import { getAuthServer } from "@/lib/auth/server";
 import { fetchSearchOptionsServer } from "@/lib/functions/search-options";
 import { MediaRepositoryError, countMediaCategoriesServer, searchMediaServer } from "@/lib/functions/media-repo";
 import { SEARCH_DB_TYPES } from "@/lib/media-types";
 
-const get = (query: string) => GET(new Request(`https://www.bingetrack.ing/api/media?${query}`));
+const get = (query: string, init?: RequestInit) =>
+  GET(new Request(`https://www.bingetrack.ing/api/media?${query}`, init));
 
 describe("GET /api/media", () => {
   beforeEach(() => {
@@ -39,6 +48,10 @@ describe("GET /api/media", () => {
     });
     vi.mocked(fetchSearchOptionsServer).mockClear();
     vi.mocked(Sentry.captureException).mockClear();
+    vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ rateLimited: false });
+    vi.mocked(getAuthServer).mockReset().mockResolvedValue({
+      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
+    } as never);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -174,6 +187,64 @@ describe("GET /api/media", () => {
         query: "fetch media list",
         db,
       },
+    });
+  });
+
+  it("限流放行时继续查询；count=only 使用 media-count，匿名用 IP 作键", async () => {
+    const response = await get("count=only&q=%E5%A4%9C", {
+      headers: { "x-real-ip": "203.0.113.10" },
+    });
+
+    expect(response.status).toBe(200);
+    expect(checkRateLimit).toHaveBeenCalledWith("media-count", {
+      request: expect.any(Request),
+      rateLimitKey: "203.0.113.10",
+    });
+    expect(countMediaCategoriesServer).toHaveBeenCalledOnce();
+    expect(searchMediaServer).not.toHaveBeenCalled();
+  });
+
+  it("已登录用户以用户 ID 作为限流键，列表走 media-list", async () => {
+    vi.mocked(getAuthServer).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-fake-1" } }, error: null }),
+      },
+    } as never);
+
+    const response = await get("q=test", { headers: { "x-real-ip": "203.0.113.10" } });
+
+    expect(response.status).toBe(200);
+    expect(checkRateLimit).toHaveBeenCalledWith("media-list", {
+      request: expect.any(Request),
+      rateLimitKey: "user-fake-1",
+    });
+  });
+
+  it("超限返回 429 并带 Retry-After，不查询数据库", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({ rateLimited: true });
+
+    const response = await get("q=burst");
+    const body = await response.json();
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(body).toEqual({ error: "Too many requests" });
+    expect(searchMediaServer).not.toHaveBeenCalled();
+    expect(countMediaCategoriesServer).not.toHaveBeenCalled();
+  });
+
+  it("SDK 报错时 fail-open：放行请求并上报 Sentry", async () => {
+    vi.mocked(checkRateLimit).mockRejectedValue(new Error("firewall unavailable"));
+
+    const response = await get("q=ok");
+
+    expect(response.status).toBe(200);
+    expect(searchMediaServer).toHaveBeenCalledOnce();
+    expect(Sentry.captureException).toHaveBeenCalledOnce();
+    const [, options] = vi.mocked(Sentry.captureException).mock.calls[0]!;
+    expect(options).toMatchObject({
+      extra: { message: "Media API rate limit check failed:" },
     });
   });
 });
