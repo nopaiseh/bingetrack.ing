@@ -85,9 +85,22 @@ export default function HomeDashboard({
   const [topMediaLoading, setTopMediaLoading] = useState<Partial<Record<string, boolean>>>({});
   // 在途请求的所有权标记：cleanup／重试／后继请求只处理仍属于自己的键，避免互相清掉 loading 或写回过期错误。
   const inFlightRef = useRef(new Map<string, symbol>());
+  // 按 (year, type) 跟踪手动重试的 AbortController，重复重试或组件卸载时中止旧请求。
+  const retryControllersRef = useRef(new Map<string, AbortController>());
   const requestIdRef = useRef(0);
 
   const stats = deriveDashboardStats(summary, selectedYear, distributions);
+
+  // 组件卸载时中止所有仍在途的手动重试请求。
+  useEffect(() => {
+    const controllers = retryControllersRef.current;
+    return () => {
+      for (const controller of controllers.values()) {
+        controller.abort();
+      }
+      controllers.clear();
+    };
+  }, []);
 
   // 供拉取 effect 读取最新缓存，避免把 cache 放进依赖导致进行中的请求被中途取消。
   useEffect(() => {
@@ -197,6 +210,9 @@ export default function HomeDashboard({
     if (selectedYear === "All Time") return;
     const year = selectedYear;
     const key = topMediaCacheKey(year, type);
+    retryControllersRef.current.get(key)?.abort();
+    const controller = new AbortController();
+    retryControllersRef.current.set(key, controller);
     const ownership = Symbol();
     setTopMediaCache((prev) => {
       if (prev[key] === undefined) return prev;
@@ -214,9 +230,11 @@ export default function HomeDashboard({
     setTopMediaLoading((prev) => ({ ...prev, [key]: true }));
 
     void (async () => {
-      const stillOwns = () => inFlightRef.current.get(key) === ownership;
+      const stillOwns = () => !controller.signal.aborted && inFlightRef.current.get(key) === ownership;
       try {
-        const response = await fetch(`/api/top-media?type=${type}&year=${encodeURIComponent(year)}`);
+        const response = await fetch(`/api/top-media?type=${type}&year=${encodeURIComponent(year)}`, {
+          signal: controller.signal,
+        });
         if (!response.ok) {
           throw new Error("Failed to load top media");
         }
@@ -230,12 +248,17 @@ export default function HomeDashboard({
         console.error(error);
         setTopMediaErrors((prev) => ({ ...prev, [key]: TOP_MEDIA_ERROR_MESSAGE }));
       } finally {
-        if (stillOwns()) {
+        if (retryControllersRef.current.get(key) === controller) {
+          retryControllersRef.current.delete(key);
+        }
+        if (inFlightRef.current.get(key) === ownership) {
           inFlightRef.current.delete(key);
-          setTopMediaLoading((prev) => {
-            if (!prev[key]) return prev;
-            return { ...prev, [key]: false };
-          });
+          if (!controller.signal.aborted) {
+            setTopMediaLoading((prev) => {
+              if (!prev[key]) return prev;
+              return { ...prev, [key]: false };
+            });
+          }
         }
       }
     })();

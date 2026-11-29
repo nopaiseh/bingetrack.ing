@@ -187,8 +187,7 @@ test("count failures keep the URL type instead of auto-picking another tab", asy
   render(<SearchClient {...searchProps(resultFor("?type=book&q=旧", 4), "book", counts)} />);
 
   fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "新" } });
-  // 输入防抖写入 URL，再等请求防抖发出 count=only。
-  await advanceSearchDebounce();
+  // 输入防抖提交 URL 后立即触发 count=only，单次防抖窗口即可拿到结果。
   await advanceSearchDebounce();
   expect(screen.getByRole("tab", { name: /图书/ })).toHaveTextContent("—");
   expect(new URLSearchParams(window.location.search).get("type")).toBe("book");
@@ -199,13 +198,26 @@ test("changing the query shows ellipsis until new counts arrive, and re-picks wh
   vi.useFakeTimers();
   window.history.replaceState(null, "", "/search?type=movie");
   const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
-  mockCountsAndResults({ movie: 0, tv_show: 9, album: 0, music: 0, book: 0 });
+  let resolveCounts: ((value: Response) => void) | undefined;
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    if (isCountOnlyUrl(input)) {
+      return await new Promise<Response>((resolve) => {
+        resolveCounts = resolve;
+      });
+    }
+    return new Response(JSON.stringify({ rows: [], total: 0 }));
+  });
   render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
 
   fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "新词" } });
   await advanceSearchDebounce();
   expect(screen.getByRole("tab", { name: /电影/ })).toHaveTextContent("…");
-  await advanceSearchDebounce();
+  expect(resolveCounts).toBeTypeOf("function");
+
+  await act(async () => {
+    resolveCounts?.(new Response(JSON.stringify({ counts: { movie: 0, tv_show: 9, album: 0, music: 0, book: 0 } })));
+    await Promise.resolve();
+  });
   expect(screen.getByRole("tab", { name: /电视节目/ })).toHaveTextContent("9");
   expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
 });

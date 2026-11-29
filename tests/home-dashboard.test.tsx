@@ -751,4 +751,95 @@ describe("HomeDashboard", () => {
     expect(musicStatYear?.parentElement).toHaveTextContent("8");
     expect(screen.getByLabelText("8")).toHaveAttribute("title", "8");
   });
+
+  it("重复触发 retryTopMedia 时中止上一次重试请求", async () => {
+    const signals: AbortSignal[] = [];
+    let attempts = 0;
+    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>((input, init) => {
+      if (String(input) === "/api/top-media?type=movie&year=2024") {
+        attempts += 1;
+        if (attempts === 1) {
+          return Promise.resolve(new Response("boom", { status: 500 }));
+        }
+        if (init?.signal) signals.push(init.signal);
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        });
+      }
+      return Promise.resolve(new Response("[]"));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <HomeDashboard
+        summary={[{ release_year: "2024" } as unknown as Summary]}
+        topMovies={[]}
+        topSeries={[]}
+        topAlbums={[]}
+        topBooks={[]}
+        distributions={buildMediaDistributions([])}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "电影" }));
+    await act(async () => {
+      fireEvent.click(screen.getByText("year-2024"));
+    });
+    const retryButton = await screen.findByRole("button", { name: "重试" });
+
+    // 同一事件批次内连续点击两次重试，第二次应中止第一次的 AbortController。
+    await act(async () => {
+      retryButton.click();
+      retryButton.click();
+    });
+
+    expect(signals).toHaveLength(2);
+    expect(signals[0]!.aborted).toBe(true);
+    expect(signals[1]!.aborted).toBe(false);
+  });
+
+  it("组件卸载时中止进行中的 retryTopMedia 请求", async () => {
+    let retrySignal: AbortSignal | undefined;
+    let attempts = 0;
+    const fetchMock = vi.fn<(input: RequestInfo | URL, init?: RequestInit) => Promise<Response>>((input, init) => {
+      if (String(input) === "/api/top-media?type=movie&year=2024") {
+        attempts += 1;
+        if (attempts === 1) {
+          return Promise.resolve(new Response("boom", { status: 500 }));
+        }
+        retrySignal = init?.signal ?? undefined;
+        return new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        });
+      }
+      return Promise.resolve(new Response("[]"));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const view = render(
+      <HomeDashboard
+        summary={[{ release_year: "2024" } as unknown as Summary]}
+        topMovies={[]}
+        topSeries={[]}
+        topAlbums={[]}
+        topBooks={[]}
+        distributions={buildMediaDistributions([])}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: "电影" }));
+    await act(async () => {
+      fireEvent.click(screen.getByText("year-2024"));
+    });
+    const retryButton = await screen.findByRole("button", { name: "重试" });
+
+    await act(async () => {
+      fireEvent.click(retryButton);
+    });
+    expect(retrySignal).toBeDefined();
+    expect(retrySignal!.aborted).toBe(false);
+
+    view.unmount();
+    expect(retrySignal!.aborted).toBe(true);
+  });
 });
