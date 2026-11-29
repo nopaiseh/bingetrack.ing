@@ -24,7 +24,9 @@ import {
   fetchSearchCategoryCounts,
   readSingleCategoryType,
   resolveCategoryAfterCounts,
+  SEARCH_REQUEST_DEBOUNCE_MS,
   searchKeyWithoutPagination,
+  unavailableCategoryCounts,
   withCategoryType,
   type SearchCategoryTab,
 } from "@/components/search/search-category-tabs";
@@ -182,18 +184,22 @@ function SearchContent({
   useEffect(() => {
     // 从历史 URL 恢复搜索时保留页码；只有输入变化才在防抖结束后回到第一页。
     if (inputTooLong || query.trim() === urlQuery.trim()) return;
+    const typedQuery = query.trim();
     // 将最新输入合并到当前 URL，清除旧页码，且只在参数改变时替换地址。
     const timeoutId = window.setTimeout(() => {
       const currentParams = latestSearchParamsRef.current;
+      const currentUrlQuery = new URLSearchParams(currentParams).get("q")?.trim() || "";
+      // 地址已与本次输入对齐（例如历史恢复已写入 q）时，不再回写或清页码。
+      if (typedQuery === currentUrlQuery) return;
       const params = new URLSearchParams(currentParams);
-      if (query.trim()) params.set("q", query.trim());
+      if (typedQuery) params.set("q", typedQuery);
       else params.delete("q");
       params.delete("page");
       const href = params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
       if (params.toString() !== currentParams) {
         window.history.replaceState(null, "", href);
       }
-    }, 300);
+    }, SEARCH_REQUEST_DEBOUNCE_MS);
     // 清除尚未触发的防抖计时器。
     return () => window.clearTimeout(timeoutId);
   }, [pathname, query, urlQuery, inputTooLong]);
@@ -224,16 +230,17 @@ function SearchContent({
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
-  // 按当前筛选（不含 type）拉取各类结果总数；失败项显示「—」。
-  // 换关键词后：当前 type 仍有结果则保留，否则改选最多的一类。
+  // 按当前筛选（不含 type／page）一次拉取五类总数（count=only）；失败项显示「—」，不重试 429／57014。
+  // 仅在 countFilterKey 变化时防抖／abort；切换分类或翻页不打断进行中的计数请求。
   useEffect(() => {
     if (queryTooLong) return;
     if (countsKey === countFilterKey) return;
     const controller = new AbortController();
+    const requestKey = countFilterKey;
     const applyCounts = (next: Record<SearchCategoryTab, number | null>) => {
       if (controller.signal.aborted) return;
       setCategoryCounts(next);
-      setCountsKey(countFilterKey);
+      setCountsKey(requestKey);
       const params = new URLSearchParams(latestSearchParamsRef.current);
       const urlType = readSingleCategoryType(readFilters(params).type);
       // 无 type 时传 null，按新计数重选最多的一类，不回落到首屏 initialCategory。
@@ -245,48 +252,61 @@ function SearchContent({
       setAutoPickedHint(!urlType || picked !== urlType);
       window.history.replaceState(null, "", href);
     };
-    const loadCounts = async () => {
-      const next = await fetchSearchCategoryCounts(new URLSearchParams(searchParamsString), controller.signal);
-      applyCounts(next);
+    const timeoutId = window.setTimeout(() => {
+      const loadCounts = async () => {
+        // 用最新 URL；count=only 会自行去掉 type／page，与 requestKey 对齐。
+        const next = await fetchSearchCategoryCounts(
+          new URLSearchParams(latestSearchParamsRef.current),
+          controller.signal,
+        );
+        applyCounts(next);
+      };
+      void loadCounts().catch(() => {
+        if (controller.signal.aborted) return;
+        applyCounts(unavailableCategoryCounts());
+      });
+    }, SEARCH_REQUEST_DEBOUNCE_MS);
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
-    void loadCounts().catch(() => {
-      applyCounts(
-        Object.fromEntries(
-          (["movie", "tv_show", "album", "music", "book"] as const).map((type) => [type, null]),
-        ) as Record<SearchCategoryTab, number | null>,
-      );
-    });
-    return () => controller.abort();
-  }, [countFilterKey, countsKey, pathname, queryTooLong, searchParamsString]);
+  }, [countFilterKey, countsKey, pathname, queryTooLong]);
 
-  // 查询键变化时请求新结果，并在查询再次变化或卸载时取消旧请求。
+  // 查询键变化时防抖请求新结果；429／其它错误不自动重试，并在筛选再变或卸载时取消旧请求。
   useEffect(() => {
     // 首屏结果与查询一致时不重复请求。
     if (queryTooLong || result.key === apiQuery) return;
     const controller = new AbortController();
-    /** 请求媒体 API；成功时写入卡片和总数，失败时显示错误，忽略已取消请求的结果。 */
-    const fetchMedia = async () => {
-      try {
-        const res = await fetch(`/api/media?${apiQuery}`, { signal: controller.signal });
-        if (res.status === 400) {
-          if (!controller.signal.aborted)
-            setResult({ rows: [], total: 0, key: apiQuery, error: "搜索条件无效，请检查搜索词和筛选条件。" });
-          return;
+    const requestQuery = apiQuery;
+    const timeoutId = window.setTimeout(() => {
+      /** 请求媒体 API；成功时写入卡片和总数，失败时显示错误，忽略已取消请求的结果。 */
+      const fetchMedia = async () => {
+        try {
+          const res = await fetch(`/api/media?${requestQuery}`, { signal: controller.signal });
+          if (controller.signal.aborted) return;
+          if (res.status === 400) {
+            setResult({ rows: [], total: 0, key: requestQuery, error: "搜索条件无效，请检查搜索词和筛选条件。" });
+            return;
+          }
+          // 429／503 等不自动重试，交给界面错误态；用户可点「重试」。
+          if (!res.ok) throw new Error(`MediaCard request failed with status ${res.status}`);
+          const json: { rows?: MediaCard[]; total?: number } = await res.json();
+          if (!controller.signal.aborted) {
+            setResult({ rows: json.rows ?? [], total: json.total ?? 0, key: requestQuery, error: null });
+          }
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          console.error("Failed to fetch media:", error);
+          setResult({ rows: [], total: 0, key: requestQuery, error: "暂时无法加载搜索结果，请稍后重试。" });
         }
-        if (!res.ok) throw new Error(`MediaCard request failed with status ${res.status}`);
-        const json: { rows?: MediaCard[]; total?: number } = await res.json();
-        if (!controller.signal.aborted) {
-          setResult({ rows: json.rows ?? [], total: json.total ?? 0, key: apiQuery, error: null });
-        }
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        console.error("Failed to fetch media:", error);
-        setResult({ rows: [], total: 0, key: apiQuery, error: "暂时无法加载搜索结果，请稍后重试。" });
-      }
+      };
+      void fetchMedia();
+    }, SEARCH_REQUEST_DEBOUNCE_MS);
+    // 取消防抖与已过期的媒体搜索请求。
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
-    void fetchMedia();
-    // 取消已过期的媒体搜索请求。
-    return () => controller.abort();
   }, [apiQuery, result.key, queryTooLong]);
 
   // 分类／筛选变了才清空网格；仅翻页时保留当前卡片，避免整页骨架闪烁。

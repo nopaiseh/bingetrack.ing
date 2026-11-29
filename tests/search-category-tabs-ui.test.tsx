@@ -3,6 +3,7 @@ import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { useSyncExternalStore } from "react";
 import SearchClient from "@/app/search/SearchClient";
 import { buildMediaSearchQuery } from "@/lib/api/search-state";
+import { SEARCH_REQUEST_DEBOUNCE_MS } from "@/components/search/search-category-tabs";
 import type { MediaCard } from "@/lib/types";
 import type { SearchCategoryTab } from "@/components/search/search-category-tabs";
 
@@ -36,6 +37,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -64,15 +66,42 @@ const resultFor = (search: string, total = 0) => ({
   key: buildMediaSearchQuery(new URLSearchParams(search)),
 });
 
-/** 按 type 返回不同 total；未知或失败类型可配置。 */
+function isCountOnlyUrl(input: RequestInfo | URL): boolean {
+  const url = new URL(String(input), "http://localhost");
+  return url.searchParams.get("count") === "only";
+}
+
+function isListUrl(input: RequestInfo | URL): boolean {
+  return !isCountOnlyUrl(input);
+}
+
+/** 按 type 返回不同 total；count=only 一次返回；未知或失败类型可配置。 */
 function mockCountsAndResults(totals: Record<string, number | "fail">) {
   vi.mocked(fetch).mockImplementation(async (input) => {
     const url = new URL(String(input), "http://localhost");
+    if (url.searchParams.get("count") === "only") {
+      const counts: Record<string, number> = {};
+      for (const type of ["movie", "tv_show", "album", "music", "book"] as const) {
+        const value = totals[type];
+        if (value === "fail") return new Response(JSON.stringify({ error: "Unable to load media" }), { status: 500 });
+        counts[type] = typeof value === "number" ? value : 0;
+      }
+      return new Response(JSON.stringify({ counts }));
+    }
     const type = url.searchParams.get("type") || "";
     const value = totals[type];
-    if (value === "fail") return new Response("{}", { status: 500 });
     const total = typeof value === "number" ? value : 0;
     return new Response(JSON.stringify({ rows: [], total }));
+  });
+}
+
+async function advanceSearchDebounce() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SEARCH_REQUEST_DEBOUNCE_MS);
+  });
+  // 放行 setTimeout 回调里启动的 fetch Promise。
+  await act(async () => {
+    await Promise.resolve();
   });
 }
 
@@ -151,35 +180,179 @@ test("failed category count shows a dash instead of breaking other tabs", async 
 });
 
 test("count failures keep the URL type instead of auto-picking another tab", async () => {
+  vi.useFakeTimers();
   window.history.replaceState(null, "", "/search?type=book&q=旧");
   const counts = { movie: 3, tv_show: 2, album: 1, music: 0, book: 4 };
   mockCountsAndResults({ movie: "fail", tv_show: "fail", album: "fail", music: "fail", book: "fail" });
   render(<SearchClient {...searchProps(resultFor("?type=book&q=旧", 4), "book", counts)} />);
 
   fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "新" } });
-  await waitFor(() => {
-    expect(screen.getByRole("tab", { name: /图书/ })).toHaveTextContent("—");
-  });
+  // 输入防抖写入 URL，再等请求防抖发出 count=only。
+  await advanceSearchDebounce();
+  await advanceSearchDebounce();
+  expect(screen.getByRole("tab", { name: /图书/ })).toHaveTextContent("—");
   expect(new URLSearchParams(window.location.search).get("type")).toBe("book");
   expect(screen.getByRole("tab", { name: /图书/ })).toHaveAttribute("aria-selected", "true");
 });
 
 test("changing the query shows ellipsis until new counts arrive, and re-picks when current type is empty", async () => {
+  vi.useFakeTimers();
   window.history.replaceState(null, "", "/search?type=movie");
   const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
   mockCountsAndResults({ movie: 0, tv_show: 9, album: 0, music: 0, book: 0 });
   render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
 
   fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "新词" } });
-  await waitFor(() => {
-    expect(screen.getByRole("tab", { name: /电影/ })).toHaveTextContent("…");
+  await advanceSearchDebounce();
+  expect(screen.getByRole("tab", { name: /电影/ })).toHaveTextContent("…");
+  await advanceSearchDebounce();
+  expect(screen.getByRole("tab", { name: /电视节目/ })).toHaveTextContent("9");
+  expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
+});
+
+test("switching category tabs does not restart a pending count=only request", async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  let resolveCounts: ((value: Response) => void) | undefined;
+  let countOnlyCalls = 0;
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    if (isCountOnlyUrl(input)) {
+      countOnlyCalls += 1;
+      return await new Promise<Response>((resolve) => {
+        resolveCounts = resolve;
+      });
+    }
+    return new Response(JSON.stringify({ rows: [], total: 12 }));
   });
-  await waitFor(() => {
-    expect(screen.getByRole("tab", { name: /电视节目/ })).toHaveTextContent("9");
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "想看" }));
+  await advanceSearchDebounce();
+  expect(countOnlyCalls).toBe(1);
+
+  // type 不进 countFilterKey：切标签不应 abort／重开计数请求。
+  fireEvent.click(screen.getByRole("tab", { name: /电视节目/ }));
+  await advanceSearchDebounce();
+  expect(countOnlyCalls).toBe(1);
+  expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
+
+  await act(async () => {
+    resolveCounts?.(new Response(JSON.stringify({ counts: { movie: 4, tv_show: 9, album: 0, music: 0, book: 0 } })));
+    await Promise.resolve();
   });
-  await waitFor(() => {
-    expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
+  expect(screen.getByRole("tab", { name: /电视节目/ })).toHaveTextContent("9");
+  expect(countOnlyCalls).toBe(1);
+});
+
+test("rapid filter changes debounce into one count=only batch", async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  mockCountsAndResults({ movie: 1, tv_show: 2, album: 3, music: 0, book: 0 });
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "想看" }));
+  fireEvent.click(screen.getByRole("button", { name: "在看" }));
+  fireEvent.click(screen.getByRole("button", { name: "已看" }));
+
+  expect(vi.mocked(fetch).mock.calls.filter(([input]) => isCountOnlyUrl(input)).length).toBe(0);
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(SEARCH_REQUEST_DEBOUNCE_MS - 1);
   });
+  expect(vi.mocked(fetch).mock.calls.filter(([input]) => isCountOnlyUrl(input)).length).toBe(0);
+
+  await advanceSearchDebounce();
+
+  const countCalls = vi.mocked(fetch).mock.calls.filter(([input]) => isCountOnlyUrl(input));
+  expect(countCalls).toHaveLength(1);
+  const countUrl = new URL(String(countCalls[0]![0]), "http://localhost");
+  expect(countUrl.searchParams.get("count")).toBe("only");
+  expect(countUrl.searchParams.get("status")).toBe("want_to_watch,watching,watched");
+  expect(countUrl.searchParams.has("type")).toBe(false);
+
+  const listCalls = vi.mocked(fetch).mock.calls.filter(([input]) => isListUrl(input));
+  expect(listCalls).toHaveLength(1);
+});
+
+test("HTTP 429 on counts shows dashes without retrying or breaking the list", async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    if (isCountOnlyUrl(input)) {
+      return new Response(JSON.stringify({ error: "Too Many Requests" }), { status: 429 });
+    }
+    return new Response(JSON.stringify({ rows: [], total: 4 }));
+  });
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "想看" }));
+  await advanceSearchDebounce();
+
+  expect(screen.getByRole("tab", { name: /电影/ })).toHaveTextContent("—");
+  expect(vi.mocked(fetch).mock.calls.filter(([input]) => isCountOnlyUrl(input))).toHaveLength(1);
+  expect(vi.mocked(fetch).mock.calls.filter(([input]) => isListUrl(input)).length).toBeGreaterThanOrEqual(1);
+  expect(screen.getByText(/找到 4/)).toBeInTheDocument();
+});
+
+test("Postgres 57014 on counts shows dashes without retrying", async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    if (isCountOnlyUrl(input)) {
+      return new Response(JSON.stringify({ code: "57014", error: "Unable to load media" }), { status: 503 });
+    }
+    return new Response(JSON.stringify({ rows: [], total: 2 }));
+  });
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "想看" }));
+  await advanceSearchDebounce();
+
+  expect(screen.getByRole("tab", { name: /电影/ })).toHaveTextContent("—");
+  expect(vi.mocked(fetch).mock.calls.filter(([input]) => isCountOnlyUrl(input))).toHaveLength(1);
+});
+
+test("stale count responses are ignored after a newer filter change", async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  let resolveFirst: ((value: Response) => void) | undefined;
+  let countOnlyCalls = 0;
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    if (isCountOnlyUrl(input)) {
+      countOnlyCalls += 1;
+      if (countOnlyCalls === 1) {
+        return await new Promise<Response>((resolve) => {
+          resolveFirst = resolve;
+        });
+      }
+      return new Response(JSON.stringify({ counts: { movie: 1, tv_show: 0, album: 0, music: 0, book: 0 } }));
+    }
+    return new Response(JSON.stringify({ rows: [], total: 1 }));
+  });
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "想看" }));
+  await advanceSearchDebounce();
+  expect(countOnlyCalls).toBe(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "已看" }));
+  await advanceSearchDebounce();
+  expect(countOnlyCalls).toBe(2);
+
+  await act(async () => {
+    resolveFirst?.(
+      new Response(JSON.stringify({ counts: { movie: 99, tv_show: 99, album: 99, music: 99, book: 99 } })),
+    );
+    await Promise.resolve();
+  });
+
+  expect(screen.getByRole("tab", { name: /电影/ })).toHaveTextContent("1");
+  expect(screen.getByRole("tab", { name: /电影/ })).not.toHaveTextContent("99");
 });
 
 test("arrow keys move among selectable category tabs", async () => {
@@ -254,8 +427,8 @@ test("翻页时保留当前分类卡片，不立刻换成骨架屏", async () =>
   let resolvePageTwo: ((value: Response) => void) | undefined;
   vi.mocked(fetch).mockImplementation(async (input) => {
     const url = new URL(String(input), "http://localhost");
-    if (url.searchParams.get("limit") === "1") {
-      return new Response(JSON.stringify({ rows: [], total: 62 }));
+    if (url.searchParams.get("count") === "only") {
+      return new Response(JSON.stringify({ counts: { movie: 62, tv_show: 0, album: 0, music: 0, book: 0 } }));
     }
     if (url.searchParams.get("offset") === "30") {
       return await new Promise<Response>((resolve) => {
@@ -280,12 +453,13 @@ test("翻页时保留当前分类卡片，不立刻换成骨架屏", async () =>
   expect(screen.getByText("第一页电影")).toBeInTheDocument();
   expect(screen.getAllByText("第一页电影")).toHaveLength(1);
   expect(document.querySelectorAll(".search-media-card").length).toBe(1);
+  expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
 
+  await waitFor(() => {
+    expect(resolvePageTwo).toBeTypeOf("function");
+  });
   await act(async () => {
     resolvePageTwo?.(new Response(JSON.stringify({ rows: [], total: 62 })));
-  });
-  await waitFor(() => {
-    expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
   });
 });
 

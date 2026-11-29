@@ -120,3 +120,22 @@ export function buildCategoryCountQuery(searchParams: URLSearchParams, type: str
   api.set("offset", "0");
   return api.toString();
 }
+
+/**
+ * 构造 `/api/media?count=only` 查询：去掉 type／分页，保留 q 与其余筛选。
+ * 一次请求由服务端并行返回五类精确总数。
+ */
+export function buildCategoryCountsOnlyQuery(searchParams: URLSearchParams): string {
+  const params = new URLSearchParams(searchParams.toString());
+  writeFilters(params, { ...readFilters(params), type: [] });
+  params.delete("page");
+  params.delete("series");
+  params.delete("type");
+  params.delete("count");
+  const api = new URLSearchParams(buildMediaSearchQuery(params));
+  api.delete("limit");
+  api.delete("offset");
+  api.delete("type");
+  api.set("count", "only");
+  return api.toString();
+}

@@ -1,12 +1,21 @@
 import { TYPE_FILTER_ORDER, TYPE_OPTIONS } from "@/components/search/search-model";
-import { buildCategoryCountQuery, readFilters, writeFilters } from "@/lib/api/search-state";
+import {
+  buildCategoryCountQuery,
+  buildCategoryCountsOnlyQuery,
+  readFilters,
+  writeFilters,
+} from "@/lib/api/search-state";
+import { isStatementTimeoutError } from "@/lib/functions/retry";
 
-export { buildCategoryCountQuery };
+export { buildCategoryCountQuery, buildCategoryCountsOnlyQuery };
 
 /** 搜索分类标签顺序：与 TYPE_FILTER_ORDER 一致（电影／电视节目／专辑／歌曲／图书）。 */
 export const SEARCH_CATEGORY_TABS = TYPE_FILTER_ORDER;
 
 export type SearchCategoryTab = (typeof SEARCH_CATEGORY_TABS)[number];
+
+/** 筛选变更后等待再发计数／列表请求，合并连点并降低限流风险。 */
+export const SEARCH_REQUEST_DEBOUNCE_MS = 300;
 
 const CATEGORY_TAB_SET = new Set<string>(SEARCH_CATEGORY_TABS);
 
@@ -83,24 +92,59 @@ export function searchKeyWithoutPagination(apiQuery: string): string {
   return params.toString();
 }
 
+/** 各类计数不可用（限流／超时／解析失败）时返回全 null，界面显示「—」。 */
+export function unavailableCategoryCounts(): Record<SearchCategoryTab, number | null> {
+  return Object.fromEntries(SEARCH_CATEGORY_TABS.map((type) => [type, null])) as Record<
+    SearchCategoryTab,
+    number | null
+  >;
+}
+
+/** 429 或响应体带 Postgres 57014 时不可重试，直接视为计数不可用。 */
+export function isNonRetryableCountFailure(status: number, body: unknown): boolean {
+  if (status === 429) return true;
+  return isStatementTimeoutError(body);
+}
+
+function countsFromResponseBody(body: unknown): Record<SearchCategoryTab, number | null> | null {
+  if (!body || typeof body !== "object") return null;
+  const raw = (body as { counts?: unknown }).counts;
+  if (!raw || typeof raw !== "object") return null;
+  const source = raw as Record<string, unknown>;
+  return Object.fromEntries(
+    SEARCH_CATEGORY_TABS.map((type) => {
+      const value = source[type];
+      return [type, typeof value === "number" ? value : null];
+    }),
+  ) as Record<SearchCategoryTab, number | null>;
+}
+
 /**
- * 用当前筛选条件分别请求各类 `total`；`limit=1` 以尽量少拉行。
- * `Promise.allSettled`：任一失败记为 null（界面显示「—」），不影响其余。
+ * 一次请求 `/api/media?count=only` 取得五类精确总数。
+ * 429／57014／其它失败一律返回 null（不重试）；中止信号上抛，由调用方忽略。
  */
 export async function fetchSearchCategoryCounts(
   searchParams: URLSearchParams,
   signal?: AbortSignal,
 ): Promise<Record<SearchCategoryTab, number | null>> {
-  const settled = await Promise.allSettled(
-    SEARCH_CATEGORY_TABS.map(async (type) => {
-      const res = await fetch(`/api/media?${buildCategoryCountQuery(searchParams, type)}`, { signal });
-      if (!res.ok) throw new Error(`count ${type} failed: ${res.status}`);
-      const json: { total?: number } = await res.json();
-      return { type, total: typeof json.total === "number" ? json.total : 0 };
-    }),
-  );
-
-  return countsFromSettled(settled);
+  try {
+    const res = await fetch(`/api/media?${buildCategoryCountsOnlyQuery(searchParams)}`, { signal });
+    let body: unknown = null;
+    try {
+      body = await res.json();
+    } catch {
+      body = null;
+    }
+    if (isNonRetryableCountFailure(res.status, body) || !res.ok) {
+      return unavailableCategoryCounts();
+    }
+    return countsFromResponseBody(body) ?? unavailableCategoryCounts();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    if (error instanceof Error && error.name === "AbortError") throw error;
+    return unavailableCategoryCounts();
+  }
 }
 
 /** 服务端按分类取 total（不经 HTTP），供首屏选定默认标签。 */
