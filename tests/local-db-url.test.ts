@@ -14,12 +14,8 @@ describe("local-db-url", () => {
     expect(isAllowedLocalDbHost("127.0.0.1")).toBe(true);
     expect(isAllowedLocalDbHost("::1")).toBe(true);
     expect(isAllowedLocalDbHost("[::1]")).toBe(true);
-    expect(assertLocalDbUrl("postgresql://postgres:postgres@127.0.0.1:54322/postgres")).toContain(
-      "127.0.0.1",
-    );
-    expect(assertLocalDbUrl("postgresql://postgres:postgres@localhost:54322/postgres")).toContain(
-      "localhost",
-    );
+    expect(assertLocalDbUrl("postgresql://postgres:postgres@127.0.0.1:54322/postgres")).toContain("127.0.0.1");
+    expect(assertLocalDbUrl("postgresql://postgres:postgres@localhost:54322/postgres")).toContain("localhost");
     expect(assertLocalDbUrl("postgresql://postgres:postgres@[::1]:54322/postgres")).toContain("[::1]");
   });
 

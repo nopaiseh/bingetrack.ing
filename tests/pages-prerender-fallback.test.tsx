@@ -55,7 +55,10 @@ import MoviesPage from "@/app/movies/page";
 import HomePage from "@/app/page";
 
 /** 构建期仅对缺视图／缺函数（PGRST205／202）降级；运行期仍作失败。 */
-const schemaMissing = { code: "PGRST205", message: "Could not find the table 'public.v_media_cards' in the schema cache" };
+const schemaMissing = {
+  code: "PGRST205",
+  message: "Could not find the table 'public.v_media_cards' in the schema cache",
+};
 const runtimeOutage = new Error("Supabase outage");
 
 function rejectAll(error: unknown = runtimeOutage) {

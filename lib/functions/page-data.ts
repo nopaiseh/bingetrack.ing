@@ -25,10 +25,7 @@ export function isMissingSchemaCacheError(error: unknown): boolean {
  */
 export function handlePageDataError(page: string, error: unknown): void {
   if (!isBuildPhase() || !isMissingSchemaCacheError(error)) throw error;
-  console.warn(
-    `Missing schema object while fetching ${page} during build, falling back to empty content:`,
-    error,
-  );
+  console.warn(`Missing schema object while fetching ${page} during build, falling back to empty content:`, error);
 }
 
 export type PageSection<T> = {
@@ -62,10 +59,7 @@ export async function loadSettledSections<const T extends readonly unknown[]>(
     const first = settled[0];
     const reason = first.status === "rejected" ? first.reason : new Error(`Failed to fetch ${page}`);
     if (isBuildPhase()) {
-      console.warn(
-        `Missing schema object while fetching ${page} during build, falling back to empty content:`,
-        reason,
-      );
+      console.warn(`Missing schema object while fetching ${page} during build, falling back to empty content:`, reason);
       return sections.map((section) => section.fallback) as { [K in keyof T]: T[K] };
     }
     reportHandledError(`Failed to fetch ${page}:`, reason);
