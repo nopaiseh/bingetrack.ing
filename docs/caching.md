@@ -11,8 +11,9 @@
 
 | 路由                                | 渲染方式                                    | 说明                                                                                                                                    |
 | ----------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                                 | 静态 + ISR，`revalidate = 3600`             | 倒计时天数按新加坡日历日计算。24 小时会让“今天”在午夜后陈旧一整天，故缩短到 1 小时；页面本身不带缓存标签，管理写入仍按路径刷新          |
-| `/movies`、`/shows`、`/sitemap.xml` | 静态 + ISR，`revalidate = 86400`            | 页面本身不带缓存标签，由管理写入按路径刷新                                                                                              |
+| `/`                                 | 静态 + ISR，`revalidate = 3600`             | 倒计时天数按新加坡日历日计算。24 小时会让“今天”在午夜后陈旧一整天，故缩短到 1 小时；渲染时挂 `media`／`media:lists`，保存后按标签失效 |
+| `/movies`、`/shows`                 | 静态 + ISR，`revalidate = 86400`            | 统计走 `unstable_cache`（`media:lists`）；保存后按标签失效，不再对每条目录路径 `revalidatePath`                                         |
+| `/sitemap.xml`                      | 静态 + ISR，`revalidate = false`            | 媒体路径走 `public-sitemap-media-v1`（`media:lists`）；保存后按标签失效                                                                 |
 | `/movies/[id]`、`/shows/[id]`       | 按需 ISR，`generateStaticParams` 返回空数组 | 首次访问时生成，之后缓存 24 小时                                                                                                        |
 | `/shows/[id]/seasons/[seasonId]`    | 按需 ISR，`generateStaticParams` 返回空数组 | 默认季页（第 1 页、全部、升序）首次访问时生成，之后缓存 24 小时。页面不读取分页或筛选参数；节目详情、季摘要、单集分页和下一集走数据缓存 |
 | `/music/[id]`、`/people/[id]`       | 按需 ISR，`generateStaticParams` 返回空数组 | 歌曲／人物详情：只靠标签失效，不定时重建；无顶层 `/music`／`/people` 目录页                                                             |
@@ -22,7 +23,7 @@
 
 `npm run build` 输出的路由表标出了每条路由是 ○（静态）、●（SSG）还是 ƒ（动态），以及 revalidate 时间。改动公开页面后应对比前后的路由表，确认没有意外变化。
 
-首页倒计时天数在服务端用 Asia/Singapore 的日历日现算，页面 HTML 和 RSC 一起缓存，所以这个日期跟 `revalidate` 走，不能只缩短数据缓存。选 3600 秒是因为“今天”一天变一次，1 小时把午夜后的陈旧限制在大约一小时，再加过期后的第一次 stale-while-revalidate 请求。这是单条路由，有访问时最多大约每天 24 次 ISR 写入。年度统计、榜单、分布与首页继续等聚合数据是仅标签失效的数据缓存；即将上映候选池仍定时 24 小时重建。重新生成页面时通常命中这些数据缓存。候选池从 UTC 昨天起取，24 小时内仍包含新加坡的今天。管理端保存照旧 `revalidatePath("/")`。
+首页倒计时天数在服务端用 Asia/Singapore 的日历日现算，页面 HTML 和 RSC 一起缓存，所以这个日期跟 `revalidate` 走，不能只缩短数据缓存。选 3600 秒是因为“今天”一天变一次，1 小时把午夜后的陈旧限制在大约一小时，再加过期后的第一次 stale-while-revalidate 请求。这是单条路由，有访问时最多大约每天 24 次 ISR 写入。年度统计、榜单、分布与首页继续等聚合数据是仅标签失效的数据缓存；即将上映候选池仍定时 24 小时重建。重新生成页面时通常命中这些数据缓存。候选池从 UTC 昨天起取，24 小时内仍包含新加坡的今天。管理端保存只 `revalidateTag("media:lists")`（及条目／人物标签），不再对首页／目录／站点地图逐路径 `revalidatePath`，避免突发多次保存触发重建风暴。
 
 ## 数据缓存
 
@@ -44,8 +45,11 @@
 | 年度统计                     | `public-media-release-year-stats-v2`                                     | 仅标签失效 | `media`、`media:lists`                |
 | 首页继续（在看／在听／在读） | `public-media-home-continue-v2`                                          | 仅标签失效 | `media`、`media:lists`                |
 | 首页在读（单独入口）         | `public-media-currently-reading-v1`                                      | 仅标签失效 | `media`、`media:lists`                |
+| 电影目录统计                 | `public-movie-stats-v1`                                                  | 仅标签失效 | `media`、`media:lists`                |
+| 电视节目目录统计             | `public-show-stats-v1`                                                   | 仅标签失效 | `media`、`media:lists`                |
 | 图书目录统计                 | `public-book-stats-v1`                                                   | 仅标签失效 | `media`、`media:lists`                |
 | 专辑目录统计                 | `public-album-stats-v1`                                                  | 仅标签失效 | `media`、`media:lists`                |
+| 站点地图媒体路径             | `public-sitemap-media-v1`                                                | 仅标签失效 | `media`、`media:lists`                |
 | 搜索筛选选项                 | `search-options-v2`                                                      | 仅标签失效 | `media`、`media:lists`                |
 
 非法 ID 在进入数据缓存前就返回，不会写入缓存条目。电影／节目／图书详情走 `getCachedMediaById`（`public-media-detail-v4`）；专辑详情走 `getCachedAlbumDetail`（`public-album-detail-v3`）；歌曲详情走 `getCachedSongDetail`（`public-song-detail-v1`，RPC `get_song_detail`）；人物详情走 `getCachedPersonDetail`（`public-person-detail-v2`，people 行 + RPC `get_person_works`）。
@@ -66,7 +70,7 @@
 
 | 操作                                                                                   | 失效范围                                                                                                                                                                                         |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 保存、删除影视／音乐／图书条目（含级联删掉的观看记录），批量修改观看状态，修改系列成员 | `revalidateMediaItems`：条目本身、所属电视节目、曲目所属专辑、专辑下曲目、同系列其他作品各自的 `media:item:<id>`，加上 `media:lists`，再按路径刷新目录页                                         |
+| 保存、删除影视／音乐／图书条目（含级联删掉的观看记录），批量修改观看状态，修改系列成员 | `revalidateMediaItems`：条目本身、所属电视节目、曲目所属专辑、专辑下曲目、同系列其他作品各自的 `media:item:<id>`，加上 `media:lists`（目录／首页／站点地图靠该标签刷新；批次内同一 tag 只失效一次） |
 | 保存媒体（credits／作者变更）                                                          | 同上，另用 RPC 返回的 `affected_person_ids` 调用 `revalidatePersonItems`（专辑／曲目／图书／影视均如此）                                                                                         |
 | 删除媒体                                                                               | 同上，删除前经 `creditedPersonIds` 查出演职员（专辑含其曲目），再 `revalidatePersonItems`；查询失败（返回 `null`）时退回 `person` 全站标签，与 `revalidateMediaItems(null)` 对称，避免漏刷人物页 |
 | 修改或删除人物；合并人物                                                               | `revalidateMediaItems`（经 `referenceMediaIds` 找关联作品）+ `revalidatePersonItems`（编辑／删除用该人物 id；合并用保留与被删双方 id）                                                           |
@@ -78,7 +82,7 @@
 
 读取 `media_credits`（及删除前的 `album_tracks` 扩展）时用 `.range` 翻页读完，避免 PostgREST 默认 1000 行上限静默截断演职员列表，导致人物页漏刷或专辑／编辑页 credits 不完整。
 
-电影和单集的观看写入都走上面第一行，不另建标签。保存条目时评分决定已看或想看（`manage_save_media` 写 `tracking`），批量操作直接改 `tracking.status`，删除会级联去掉观看记录。成功之后 `revalidateMediaItems` 调用 `revalidateTag("media:lists", { expire: 0 })`。首页继续挂着这个标签，同时首页路径被 `revalidatePath("/")` 刷新，下一次访问不会继续用旧的 HTML，也不会从仅标签失效的数据缓存里读回旧进度。没有写进数据库的失败请求不失效。查询受影响条目失败时退回 `revalidateAllMedia`，失效 `media` 标签，首页继续同样过期。手动「刷新缓存」也走 `media` 标签。绕过网站、直接在 Supabase 里改数据（例如用 SQL 或运维脚本改 `tracking`）不会触发失效；首页继续是 `revalidate: false`，会一直用旧进度直到标签失效，请在管理台点现有的「刷新缓存」。
+电影和单集的观看写入都走上面第一行，不另建标签。保存条目时评分决定已看或想看（`manage_save_media` 写 `tracking`），批量操作直接改 `tracking.status`，删除会级联去掉观看记录。成功之后 `revalidateMediaItems` 调用 `revalidateTag("media:lists", { expire: 0 })`。首页继续与目录统计、站点地图都挂着这个标签，下一次访问不会继续用旧的 HTML／数据缓存。突发多次保存可用 `runRevalidationBatch` 合并，使同一 tag 只失效一次。没有写进数据库的失败请求不失效。查询受影响条目失败时退回 `revalidateAllMedia`，失效 `media` 标签并 `revalidatePath("/", "layout")`。手动「刷新缓存」也走 `media` 标签。绕过网站、直接在 Supabase 里改数据（例如用 SQL 或运维脚本改 `tracking`）不会触发失效；首页继续是 `revalidate: false`，会一直用旧进度直到标签失效，请在管理台点现有的「刷新缓存」。`withRetry` 不重试 SQLSTATE 57014（statement_timeout），避免超时风暴被放大。
 
 受影响条目要在保存**前后**各查一次（`affectedMediaIds`），才能覆盖移出系列或更换上级的情况。查询失败时退回全站失效。
 

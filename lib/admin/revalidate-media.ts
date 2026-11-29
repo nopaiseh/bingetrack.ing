@@ -4,11 +4,70 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { isMediaId } from "@/lib/functions/media-id";
 import { MEDIA_LISTS_TAG, MEDIA_TAG, mediaItemTag, PERSON_TAG, personItemTag } from "@/lib/functions/media-cache-tags";
 import { referenceTypes, type ReferenceType } from "@/lib/admin/catalog";
-import { ENABLED_PUBLIC_CATALOG_PATHS } from "@/lib/media-types";
 import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
 
-// 目录页与站点地图直接查询数据库、不带数据缓存标签，只能按路径失效。
-const UNTAGGED_PUBLIC_PATHS = ["/", ...ENABLED_PUBLIC_CATALOG_PATHS, "/sitemap.xml"];
+/**
+ * 目录页／首页／站点地图在渲染时已挂 `media`／`media:lists`（unstable_cache），
+ * 保存后只失效标签即可刷新 Full Route Cache 与数据缓存，不再对每条路径 revalidatePath。
+ * 这样突发多次 manage_save_media 时不会对 /, /movies, /shows, /albums, /books, /sitemap.xml
+ * 各打一遍路径失效，避免 ISR 重建风暴拖垮 get_media_stats／v_all_media。
+ */
+
+type TagOpts = { expire: number };
+
+/** 嵌套批次深度：>0 时只入队，最外层结束时一次性 flush。 */
+let batchDepth = 0;
+const pendingTags = new Map<string, TagOpts>();
+let pendingAllMedia = false;
+
+function queueTag(tag: string, opts: TagOpts) {
+  pendingTags.set(tag, opts);
+}
+
+/** 把入队的 tag 去重后真正调用 Next 缓存 API；全站失效优先。 */
+export function flushRevalidationQueue() {
+  if (pendingAllMedia) {
+    revalidateTag(MEDIA_TAG, { expire: 0 });
+    revalidatePath("/", "layout");
+    pendingAllMedia = false;
+    pendingTags.clear();
+    return;
+  }
+  for (const [tag, opts] of pendingTags) {
+    revalidateTag(tag, opts);
+  }
+  pendingTags.clear();
+}
+
+function enqueueOrFlush(apply: () => void) {
+  apply();
+  if (batchDepth === 0) flushRevalidationQueue();
+}
+
+/**
+ * 合并一批写入触发的失效：批次内多次 revalidateMediaItems／revalidatePersonItems
+ * 对同一 tag／path 只调用一次 Next API。用于管理端突发保存或循环写入。
+ */
+export function runRevalidationBatch<T>(fn: () => T): T {
+  batchDepth += 1;
+  try {
+    return fn();
+  } finally {
+    batchDepth -= 1;
+    if (batchDepth === 0) flushRevalidationQueue();
+  }
+}
+
+/** 异步批次：await 完所有写入后再 flush。 */
+export async function runRevalidationBatchAsync<T>(fn: () => Promise<T>): Promise<T> {
+  batchDepth += 1;
+  try {
+    return await fn();
+  } finally {
+    batchDepth -= 1;
+    if (batchDepth === 0) flushRevalidationQueue();
+  }
+}
 
 /** 从查询结果中取出非空 ID 列；查询失败或 data 非数组时返回 null。 */
 function column<K extends string>(
@@ -133,15 +192,20 @@ export function mergeAffected(...groups: (string[] | null)[]): string[] | null {
   return [...new Set(groups.flat() as string[])];
 }
 
-/** 只失效受影响条目的详情页和聚合数据，并按路径刷新无标签的目录页；条目未知时退回全站失效。 */
+/**
+ * 只失效受影响条目的详情标签与聚合标签（media:lists）。
+ * 目录／首页／站点地图已挂 media:lists，不再逐路径 revalidatePath。
+ * 条目未知时退回全站失效。批次内多次调用会对同一 tag 去重。
+ */
 export function revalidateMediaItems(ids: string[] | null) {
   if (ids === null) {
     revalidateAllMedia();
     return;
   }
-  for (const id of ids) revalidateTag(mediaItemTag(id), { expire: 0 });
-  revalidateTag(MEDIA_LISTS_TAG, { expire: 0 });
-  for (const path of UNTAGGED_PUBLIC_PATHS) revalidatePath(path);
+  enqueueOrFlush(() => {
+    for (const id of ids) queueTag(mediaItemTag(id), { expire: 0 });
+    queueTag(MEDIA_LISTS_TAG, { expire: 0 });
+  });
 }
 
 /**
@@ -149,17 +213,20 @@ export function revalidateMediaItems(ids: string[] | null) {
  * 传入 null 时退回 `person` 全站标签（与 `revalidateMediaItems(null)` 对称），避免查询失败漏刷。
  */
 export function revalidatePersonItems(ids: readonly string[] | null) {
-  if (ids === null) {
-    revalidateTag(PERSON_TAG, { expire: 0 });
-    return;
-  }
-  for (const id of ids) {
-    if (isMediaId(id)) revalidateTag(personItemTag(id), { expire: 0 });
-  }
+  enqueueOrFlush(() => {
+    if (ids === null) {
+      queueTag(PERSON_TAG, { expire: 0 });
+      return;
+    }
+    for (const id of ids) {
+      if (isMediaId(id)) queueTag(personItemTag(id), { expire: 0 });
+    }
+  });
 }
 
 /** 使全部公开数据与页面失效；用于影响面无法界定的写入，例如批量清理。 */
 export function revalidateAllMedia() {
-  revalidateTag(MEDIA_TAG, { expire: 0 });
-  revalidatePath("/", "layout");
+  enqueueOrFlush(() => {
+    pendingAllMedia = true;
+  });
 }

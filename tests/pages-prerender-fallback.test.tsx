@@ -1,12 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
+const connection = vi.hoisted(() => vi.fn(async () => undefined));
+const reportHandledError = vi.hoisted(() => vi.fn());
+
+vi.mock("next/server", () => ({
+  connection: () => connection(),
+}));
+vi.mock("@/lib/report-error", () => ({
+  reportHandledError: (...args: unknown[]) => reportHandledError(...args),
+}));
+
 vi.mock("@/lib/functions/media-repo", () => ({
   fetchStatsServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
   fetchMediaCardsServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
 }));
 
 vi.mock("@/lib/functions/cached-media", () => ({
+  getCachedMovieStats: vi.fn().mockRejectedValue(new Error("Supabase outage")),
+  getCachedShowStats: vi.fn().mockRejectedValue(new Error("Supabase outage")),
   getCachedReleaseYearStats: vi.fn().mockRejectedValue(new Error("Supabase outage")),
   getCachedTopMediaServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
   getCachedMediaDistributionsServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
@@ -34,6 +46,8 @@ import HomePage from "@/app/page";
 describe("Prerender graceful fallbacks", () => {
   beforeEach(() => {
     process.env.NEXT_PHASE = "phase-production-build";
+    connection.mockClear();
+    reportHandledError.mockClear();
   });
   afterEach(() => {
     delete process.env.NEXT_PHASE;
@@ -95,14 +109,22 @@ describe("Prerender graceful fallbacks", () => {
   });
 });
 
-describe("Runtime data failures", () => {
-  // 运行期失败必须抛出，ISR 才会保留上一次成功生成的页面而不是缓存空数据。
+describe("Runtime section degradation", () => {
+  // 运行期单块失败：降级该块并 connection() 退出 ISR 写入，整页仍可渲染。
+  beforeEach(() => {
+    delete process.env.NEXT_PHASE;
+    connection.mockClear();
+    reportHandledError.mockClear();
+  });
+
   it.each([
     ["SeriesPage", SeriesPage],
     ["MoviesPage", MoviesPage],
     ["HomePage", HomePage],
-  ])("%s 在运行期数据加载抛错时重新抛出", async (_name, Page) => {
-    delete process.env.NEXT_PHASE;
-    await expect(Page()).rejects.toThrow("Supabase outage");
+  ])("%s 在运行期数据加载抛错时降级渲染且不向上抛出", async (_name, Page) => {
+    const pageJsx = await Page();
+    expect(pageJsx).toBeTruthy();
+    expect(connection).toHaveBeenCalled();
+    expect(reportHandledError).toHaveBeenCalled();
   });
 });

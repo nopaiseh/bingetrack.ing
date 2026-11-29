@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isTransientError, withRetry } from "@/lib/functions/retry";
+import { isStatementTimeoutError, isTransientError, withRetry } from "@/lib/functions/retry";
 import { MediaRepositoryError } from "@/lib/functions/media-repo";
 
 describe("isTransientError", () => {
@@ -22,7 +22,14 @@ describe("isTransientError", () => {
     expect(isTransientError({ code: "ETIMEDOUT" })).toBe(true);
     expect(isTransientError({ code: "ECONNRESET" })).toBe(true);
     expect(isTransientError(new Error("socket hang up"))).toBe(true);
-    expect(isTransientError(new Error("canceling statement due to statement timeout"))).toBe(true);
+  });
+
+  it("不把 statement_timeout／57014 当作瞬时错误", () => {
+    expect(isTransientError({ code: "57014", message: "canceling statement due to statement timeout" })).toBe(false);
+    expect(isTransientError(new Error("canceling statement due to statement timeout"))).toBe(false);
+    expect(
+      isTransientError(new MediaRepositoryError("fetch media stats", { code: "57014", message: "statement timeout" })),
+    ).toBe(false);
   });
 
   it("识别深层嵌套的 cause 错误", () => {
@@ -38,6 +45,21 @@ describe("isTransientError", () => {
     expect(isTransientError({ code: "42501", message: "permission denied" })).toBe(false);
     expect(isTransientError({ code: "PGRST205", message: "table missing" })).toBe(false);
     expect(isTransientError(new Error("Record not found"))).toBe(false);
+  });
+});
+
+describe("isStatementTimeoutError", () => {
+  it("识别 code 57014 与 statement timeout 文案", () => {
+    expect(isStatementTimeoutError({ code: "57014" })).toBe(true);
+    expect(isStatementTimeoutError(new Error("canceling statement due to statement timeout"))).toBe(true);
+    expect(isStatementTimeoutError(new MediaRepositoryError("count", { code: "57014", message: "timeout" }))).toBe(
+      true,
+    );
+  });
+
+  it("对普通瞬时错误返回 false", () => {
+    expect(isStatementTimeoutError({ status: 504, message: "Gateway Timeout" })).toBe(false);
+    expect(isStatementTimeoutError({ code: "ETIMEDOUT" })).toBe(false);
   });
 });
 
@@ -68,6 +90,29 @@ describe("withRetry", () => {
     const onRetry = vi.fn();
 
     await expect(withRetry(fn, { maxRetries: 3, initialDelayMs: 10, onRetry })).rejects.toThrow("Invalid parameters");
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it("57014／statement_timeout 立即抛出，不进行重试", async () => {
+    const timeoutErr = new MediaRepositoryError("fetch media stats", {
+      code: "57014",
+      message: "canceling statement due to statement timeout",
+    });
+    const fn = vi.fn().mockRejectedValue(timeoutErr);
+    const onRetry = vi.fn();
+
+    await expect(withRetry(fn, { maxRetries: 3, initialDelayMs: 10, onRetry })).rejects.toBe(timeoutErr);
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it("count 路径包装的 57014 同样不重试（与 /api/media 分类计数共用 withRetry）", async () => {
+    const timeoutErr = Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" });
+    const fn = vi.fn().mockRejectedValue(timeoutErr);
+    const onRetry = vi.fn();
+
+    await expect(withRetry(fn, { maxRetries: 2, initialDelayMs: 10, onRetry })).rejects.toBe(timeoutErr);
     expect(fn).toHaveBeenCalledTimes(1);
     expect(onRetry).not.toHaveBeenCalled();
   });
