@@ -32,10 +32,16 @@ export function hasOnlyKnownFilterValues(searchParams: URLSearchParams): boolean
 
 /** 从 URL 读取多选筛选和年份范围，缺省排序使用日期降序。 */
 export function readFilters(searchParams: URLSearchParams): SearchFilters {
+  // 页面用 type 含 series、status 含 upcoming；API 形态则为 series=true／upcoming=true。
+  // 两者都收进筛选，便于 buildCategoryCountQuery 在页面与 API 入参上语义一致。
+  const type = readList(searchParams.get("type"));
+  if (searchParams.get("series") === "true" && !type.includes("series")) type.push("series");
+  const status = readList(searchParams.get("status"));
+  if (searchParams.get("upcoming") === "true" && !status.includes("upcoming")) status.push("upcoming");
   return {
-    type: readList(searchParams.get("type")),
+    type,
     creditRole: readList(searchParams.get("creditRole")),
-    status: readList(searchParams.get("status")),
+    status,
     genre: searchParams.get("genre")?.split(",").filter(Boolean) ?? [],
     region: searchParams.get("region")?.split(",").filter(Boolean) ?? [],
     language: searchParams.get("language")?.split(",").filter(Boolean) ?? [],
@@ -97,4 +103,20 @@ export function buildMediaSearchQuery(searchParams: URLSearchParams): string {
   params.set("limit", PAGE_SIZE.toString());
   params.set("offset", ((page - 1) * PAGE_SIZE).toString());
   return params.toString();
+}
+
+/**
+ * 为单个搜索分类构造计数用的媒体 API 查询串（limit=1）。
+ * 覆盖 type、清除页码与 series；保留 q 与其余筛选。搜索页与 `/api/media?count=only` 共用此函数。
+ */
+export function buildCategoryCountQuery(searchParams: URLSearchParams, type: string): string {
+  const params = new URLSearchParams(searchParams.toString());
+  writeFilters(params, { ...readFilters(params), type: [type] });
+  params.delete("page");
+  // writeFilters 只重写 type=，不会清掉 API 形态的 series=；删掉以免 buildMediaSearchQuery 再次并入。
+  params.delete("series");
+  const api = new URLSearchParams(buildMediaSearchQuery(params));
+  api.set("limit", "1");
+  api.set("offset", "0");
+  return api.toString();
 }

@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { buildMediaSearchQuery, hasOnlyKnownFilterValues, readFilters, writeFilters } from "@/lib/api/search-state";
+import {
+  buildCategoryCountQuery,
+  buildMediaSearchQuery,
+  hasOnlyKnownFilterValues,
+  readFilters,
+  writeFilters,
+} from "@/lib/api/search-state";
 import { parseMediaSearchParams } from "@/lib/api/media-params";
 import { EMPTY_FILTERS } from "@/components/search/search-model";
 
@@ -91,6 +97,23 @@ test(
     expect(params.upcoming).toBe(true);
   },
 );
+
+test("buildCategoryCountQuery keeps API upcoming/series flags and overrides type", () => {
+  const query = buildCategoryCountQuery(
+    new URLSearchParams("q=%E5%A4%9C&type=movie&series=true&status=watched&upcoming=true&page=2&count=only"),
+    "album",
+  );
+  const params = parseMediaSearchParams(new URLSearchParams(query));
+  expect(params).toMatchObject({
+    q: "夜",
+    type: "album",
+    seriesOnly: false,
+    status: "watched",
+    upcoming: true,
+    limit: 1,
+    offset: 0,
+  });
+});
 
 test.each(["-1", "NaN", "Infinity", "1.5"])(
   "invalid page %s uses the first page",

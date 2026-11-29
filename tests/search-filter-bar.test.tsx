@@ -24,18 +24,15 @@ function renderPanel(filters: SearchFilters = EMPTY_FILTERS, advancedVisible = f
 }
 
 describe("SearchFilterPanel", () => {
-  it("shows the primary filters and hides advanced fields until asked", () => {
+  it("shows person/status/sort and hides the type row (moved to category tabs)", () => {
     renderPanel();
-    expect(screen.getByText("分类")).toBeInTheDocument();
+    expect(screen.queryByText("分类")).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "分类" })).not.toBeInTheDocument();
     expect(screen.getByText("人物")).toBeInTheDocument();
     expect(screen.getByText("状态")).toBeInTheDocument();
     expect(screen.getByText("排序")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "电影" })).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByRole("button", { name: "专辑" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "音乐" })).not.toBeInTheDocument();
-    const typeRow = screen.getByRole("group", { name: "分类" });
-    const typeLabels = Array.from(typeRow.querySelectorAll("button")).map((button) => button.textContent?.trim());
-    expect(typeLabels).toEqual(["全部", "电影", "电视节目", "专辑", "歌曲", "图书", "系列"]);
+    expect(screen.queryByRole("button", { name: "电影" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "专辑" })).not.toBeInTheDocument();
     const personRow = screen.getByRole("group", { name: "人物" });
     const personLabels = Array.from(personRow.querySelectorAll("button")).map((button) => button.textContent?.trim());
     expect(personLabels).toEqual(["全部", "导演", "演员", "歌手", "作词", "作曲", "作者"]);
@@ -59,11 +56,11 @@ describe("SearchFilterPanel", () => {
     expect(screen.getByRole("combobox", { name: "开始年份" })).toBeInTheDocument();
   });
 
-  it("toggles a type, reverses the sort, and reveals the year range", () => {
+  it("toggles status, reverses the sort, and reveals the year range", () => {
     const setFilters = renderPanel(EMPTY_FILTERS, true);
-    fireEvent.click(screen.getByRole("button", { name: "电影" }));
+    fireEvent.click(screen.getByRole("button", { name: "想看" }));
     const toggle = setFilters.mock.calls[0][0] as (previous: SearchFilters) => SearchFilters;
-    expect(toggle(EMPTY_FILTERS).type).toEqual(["movie"]);
+    expect(toggle(EMPTY_FILTERS).status).toEqual(["want_to_watch"]);
 
     fireEvent.click(screen.getByRole("button", { name: "日期，降序" }));
     const sort = setFilters.mock.calls[1][0] as (previous: SearchFilters) => SearchFilters;
@@ -82,7 +79,7 @@ describe("SearchFilterPanel", () => {
 });
 
 describe("ActiveFilterBar", () => {
-  it("clears filters with the shared empty object and keeps the current sort", () => {
+  it("clears filters with the shared empty object and keeps the current type and sort", () => {
     const setFilters = vi.fn();
     const filters = { ...EMPTY_FILTERS, type: ["movie"], creditRole: ["author"], sort: ["rating_desc"] };
     render(
@@ -96,23 +93,15 @@ describe("ActiveFilterBar", () => {
     );
 
     expect(screen.getByText("已选条件:")).toBeInTheDocument();
+    expect(screen.queryByText("分类:")).not.toBeInTheDocument();
     expect(screen.getByText("人物:")).toBeInTheDocument();
     expect(screen.getByText("作者")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "清空筛选" }));
-    expect(setFilters).toHaveBeenCalledWith({ ...EMPTY_FILTERS, sort: ["rating_desc"] });
-  });
 
-  it("renders nothing extra when every list is empty", () => {
-    const { container } = render(
-      <ActiveFilterBar
-        filters={EMPTY_FILTERS}
-        setFilters={vi.fn()}
-        genreOptions={[]}
-        regionOptions={[]}
-        languageOptions={[]}
-      />,
-    );
-    expect(screen.getByText("已选条件:")).toBeInTheDocument();
-    expect(container.querySelectorAll("button")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "清空筛选" }));
+    expect(setFilters).toHaveBeenCalledWith({
+      ...EMPTY_FILTERS,
+      type: ["movie"],
+      sort: ["rating_desc"],
+    });
   });
 });

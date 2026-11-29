@@ -65,10 +65,11 @@ describe("search model helpers", () => {
     for (const list of Object.values(EMPTY_FILTERS)) expect(Object.isFrozen(list)).toBe(true);
   });
 
-  it("counts only filters that leave the defaults, including an empty list", () => {
+  it("counts only filters that leave the defaults; type tabs are excluded", () => {
     expect(countActiveFilters(EMPTY_FILTERS)).toBe(0);
     expect(countActiveFilters({ ...EMPTY_FILTERS, year: ["", ""] })).toBe(0);
     expect(countActiveFilters({ ...EMPTY_FILTERS, sort: ["date_desc"] })).toBe(0);
+    expect(countActiveFilters({ ...EMPTY_FILTERS, type: ["movie"] })).toBe(0);
     expect(
       countActiveFilters({
         ...EMPTY_FILTERS,
@@ -78,7 +79,7 @@ describe("search model helpers", () => {
         year: ["2020", ""],
         sort: ["rating_asc"],
       }),
-    ).toBe(6);
+    ).toBe(5);
     expect(countActiveFilters({ sort: [] })).toBe(0);
   });
 

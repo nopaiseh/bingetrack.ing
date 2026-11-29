@@ -5,6 +5,8 @@ import { withRetry } from "@/lib/functions/retry";
 import { withAlbumCoversForTracks } from "@/lib/music/track-display-cover";
 import { MediaCard, MediaDistributions, UpcomingRelease, ViewAllMediaRow, FetchMediaListOptions } from "@/lib/types";
 import { SEARCH_DB_TYPES, publicMediaDetailPath, publicPathForDbType, publicPersonDetailPath } from "@/lib/media-types";
+import { parseMediaSearchParams } from "@/lib/api/media-params";
+import { buildCategoryCountQuery } from "@/lib/api/search-state";
 import type { AlbumStats, BookStats } from "./types";
 import {
   MEDIA_CARD_COLUMNS,
@@ -402,27 +404,16 @@ export async function countMediaServer(opts: FetchMediaListOptions = {}): Promis
 
 /**
  * 按当前筛选条件并行返回五个搜索分类的精确总数。
- * 忽略请求里的 type／series／limit／offset／sort（分类各自覆盖 type；系列不是五类之一）。
+ * 各类筛选经 `buildCategoryCountQuery` 构造（与搜索页分类计数同一路径），再 `parseMediaSearchParams` + `countMediaServer`。
  * 任一分类失败则整次抛错，不静默返回部分结果。
  */
 export async function countMediaCategoriesServer(
-  opts: FetchMediaListOptions = {},
+  searchParams: URLSearchParams,
 ): Promise<Record<(typeof SEARCH_DB_TYPES)[number], number>> {
-  // 分类计数覆盖 type；series／分页／排序不影响各类总数。
-  const filters: FetchMediaListOptions = {
-    q: opts.q,
-    creditRole: opts.creditRole,
-    status: opts.status,
-    upcoming: opts.upcoming,
-    genre: opts.genre,
-    region: opts.region,
-    language: opts.language,
-    startYear: opts.startYear,
-    endYear: opts.endYear,
-  };
   const entries = await Promise.all(
     SEARCH_DB_TYPES.map(async (type) => {
-      const total = await countMediaServer({ ...filters, type });
+      const query = buildCategoryCountQuery(searchParams, type);
+      const total = await countMediaServer(parseMediaSearchParams(new URLSearchParams(query)));
       return [type, total] as const;
     }),
   );
@@ -484,11 +475,9 @@ async function fetchMediaList(
       ? db.rpc("search_media", searchArgs, options).select(columns)
       : db.from("v_all_media").select(columns, options);
 
-  let dataQuery = source(MEDIA_CARD_COLUMNS);
   let countQuery = source("id", { count: "exact", head: true });
 
   if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
-    dataQuery = dataQuery.in("type", types);
     countQuery = countQuery.in("type", types);
   }
   // 数据查询与计数查询使用相同筛选条件，保证分页总数对应当前结果集。
@@ -499,33 +488,26 @@ async function fetchMediaList(
   if (upcoming) {
     const upcomingFilter = `last_air_date.gte.${new Date().toISOString().slice(0, 10)}`;
     const filter = statuses.length > 0 ? `status.in.(${statuses.join(",")}),${upcomingFilter}` : upcomingFilter;
-    dataQuery = dataQuery.or(filter);
     countQuery = countQuery.or(filter);
   } else if (statuses.length > 0) {
-    dataQuery = dataQuery.in("status", statuses);
     countQuery = countQuery.in("status", statuses);
   }
   if (genre) {
     const genres = genre.split(",");
-    dataQuery = dataQuery.overlaps("genres", genres);
     countQuery = countQuery.overlaps("genres", genres);
   }
   if (region) {
     const regions = region.split(",");
-    dataQuery = dataQuery.overlaps("regions", regions);
     countQuery = countQuery.overlaps("regions", regions);
   }
   if (language) {
     const languages = language.split(",");
-    dataQuery = dataQuery.overlaps("languages", languages);
     countQuery = countQuery.overlaps("languages", languages);
   }
   if (startYear) {
-    dataQuery = dataQuery.gte("last_air_date", `${startYear}-01-01`);
     countQuery = countQuery.gte("last_air_date", `${startYear}-01-01`);
   }
   if (endYear) {
-    dataQuery = dataQuery.lte("first_air_date", `${endYear}-12-31`);
     countQuery = countQuery.lte("first_air_date", `${endYear}-12-31`);
   }
 
@@ -537,6 +519,33 @@ async function fetchMediaList(
       throw new MediaRepositoryError("count media", countRes.error);
     }
     return { rows: [], total: countRes.count ?? 0 };
+  }
+
+  let dataQuery = source(MEDIA_CARD_COLUMNS);
+  if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
+    dataQuery = dataQuery.in("type", types);
+  }
+  if (upcoming) {
+    const upcomingFilter = `last_air_date.gte.${new Date().toISOString().slice(0, 10)}`;
+    const filter = statuses.length > 0 ? `status.in.(${statuses.join(",")}),${upcomingFilter}` : upcomingFilter;
+    dataQuery = dataQuery.or(filter);
+  } else if (statuses.length > 0) {
+    dataQuery = dataQuery.in("status", statuses);
+  }
+  if (genre) {
+    dataQuery = dataQuery.overlaps("genres", genre.split(","));
+  }
+  if (region) {
+    dataQuery = dataQuery.overlaps("regions", region.split(","));
+  }
+  if (language) {
+    dataQuery = dataQuery.overlaps("languages", language.split(","));
+  }
+  if (startYear) {
+    dataQuery = dataQuery.gte("last_air_date", `${startYear}-01-01`);
+  }
+  if (endYear) {
+    dataQuery = dataQuery.lte("first_air_date", `${endYear}-12-31`);
   }
 
   if (sort) {

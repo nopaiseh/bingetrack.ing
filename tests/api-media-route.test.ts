@@ -84,7 +84,11 @@ describe("GET /api/media", () => {
     expect(Object.keys(body.counts).sort()).toEqual([...SEARCH_DB_TYPES].sort());
     expect(searchMediaServer).not.toHaveBeenCalled();
     expect(countMediaCategoriesServer).toHaveBeenCalledOnce();
-    expect(countMediaCategoriesServer).toHaveBeenCalledWith(expect.objectContaining({ q: "夜", status: "watched" }));
+    const passed = vi.mocked(countMediaCategoriesServer).mock.calls[0]![0] as URLSearchParams;
+    expect(passed).toBeInstanceOf(URLSearchParams);
+    expect(passed.get("q")).toBe("夜");
+    expect(passed.get("status")).toBe("watched");
+    expect(passed.get("count")).toBe("only");
   });
 
   it("count=only 把筛选条件传给分类计数", async () => {
@@ -92,14 +96,11 @@ describe("GET /api/media", () => {
       `count=only&genre=${encodeURIComponent("剧情")}&startYear=2020&endYear=2024&upcoming=true`,
     );
     expect(response.status).toBe(200);
-    expect(countMediaCategoriesServer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        genre: "剧情",
-        startYear: "2020",
-        endYear: "2024",
-        upcoming: true,
-      }),
-    );
+    const passed = vi.mocked(countMediaCategoriesServer).mock.calls[0]![0] as URLSearchParams;
+    expect(passed.get("genre")).toBe("剧情");
+    expect(passed.get("startYear")).toBe("2020");
+    expect(passed.get("endYear")).toBe("2024");
+    expect(passed.get("upcoming")).toBe("true");
   });
 
   it.each(["count=true", "count=1", "count=all", "count="])("非法 count 参数返回 400 且不缓存：%s", async (query) => {

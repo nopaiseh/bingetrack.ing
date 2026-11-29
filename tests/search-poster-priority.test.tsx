@@ -83,6 +83,7 @@ describe("search poster preload loading", () => {
     const { container } = render(
       <SearchResultSection
         filters={EMPTY_FILTERS}
+        category="movie"
         mediaItems={items}
         total={items.length}
         page={1}

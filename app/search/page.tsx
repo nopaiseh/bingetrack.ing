@@ -1,11 +1,18 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import SearchClient from "./SearchClient";
+import {
+  fetchSearchCategoryCountsServer,
+  pickDefaultCategoryTab,
+  readSingleCategoryType,
+  withCategoryType,
+  type SearchCategoryTab,
+} from "@/components/search/search-category-tabs";
 import { fetchSearchOptionsServer, hasOnlyKnownTagFilters } from "@/lib/functions/search-options";
-import { searchCachedMedia } from "@/lib/functions/cached-media";
-import { searchMediaServer } from "@/lib/functions/media-repo";
+import { countCachedMedia, searchCachedMedia } from "@/lib/functions/cached-media";
+import { countMediaServer, searchMediaServer } from "@/lib/functions/media-repo";
 import { ApiValidationError, parseMediaSearchParams } from "@/lib/api/media-params";
-import { buildMediaSearchQuery, hasOnlyKnownFilterValues } from "@/lib/api/search-state";
+import { buildMediaSearchQuery, hasOnlyKnownFilterValues, readFilters } from "@/lib/api/search-state";
 import { reportHandledError } from "@/lib/report-error";
 import type { FetchMediaListOptions, MediaCard } from "@/lib/types";
 
@@ -40,6 +47,64 @@ export async function generateMetadata({
   };
 }
 
+/** HEAD-only 分类计数；与列表相同的可缓存条件走 count 缓存，其余（年份／多选等）直查。 */
+function loadCategoryCounts(params: URLSearchParams) {
+  return fetchSearchCategoryCountsServer(params, async (query) => {
+    const parsed = parseMediaSearchParams(new URLSearchParams(query));
+    return isCacheableSearch(parsed) ? countCachedMedia(query) : countMediaServer(parsed);
+  });
+}
+
+async function loadMediaResult(key: string): Promise<{
+  rows: MediaCard[];
+  total: number;
+  key: string;
+  error: string | null;
+}> {
+  try {
+    const parsed = parseMediaSearchParams(new URLSearchParams(key));
+    const data = isCacheableSearch(parsed) ? await searchCachedMedia(key) : await searchMediaServer(parsed);
+    return { ...data, key, error: null };
+  } catch (error) {
+    const invalid = error instanceof ApiValidationError;
+    if (!invalid) reportHandledError("Initial search failed:", error);
+    return {
+      rows: [],
+      total: 0,
+      key,
+      error: invalid ? "搜索条件无效，请检查搜索词和筛选条件。" : "暂时无法加载搜索结果，请稍后重试。",
+    };
+  }
+}
+
+/**
+ * 有合法单一 type：分类计数与列表并行。
+ * 无 type：先并行拉 5 类 HEAD 计数再选默认类并查列表（无关键词计数可命中缓存）。
+ */
+async function resolveSearchPage(params: URLSearchParams): Promise<{
+  params: URLSearchParams;
+  category: SearchCategoryTab;
+  autoPicked: boolean;
+  counts: Record<SearchCategoryTab, number | null>;
+  initialResult: { rows: MediaCard[]; total: number; key: string; error: string | null };
+}> {
+  const current = readSingleCategoryType(readFilters(params).type);
+  const countsPromise = loadCategoryCounts(params);
+
+  if (current) {
+    const key = buildMediaSearchQuery(params);
+    const [counts, initialResult] = await Promise.all([countsPromise, loadMediaResult(key)]);
+    return { params, category: current, autoPicked: false, counts, initialResult };
+  }
+
+  const counts = await countsPromise;
+  const category = pickDefaultCategoryTab(counts);
+  const resolvedParams = withCategoryType(params, category);
+  const key = buildMediaSearchQuery(resolvedParams);
+  const initialResult = await loadMediaResult(key);
+  return { params: resolvedParams, category, autoPicked: true, counts, initialResult };
+}
+
 /** 分类、状态、排序或类型／地区／语言含未知值时返回 404；否则将路由参数规范化为查询字符串，校验后读取首屏结果，再传给客户端搜索组件。 */
 export default async function SearchPage({
   searchParams,
@@ -53,33 +118,28 @@ export default async function SearchPage({
     if (first !== undefined) params.set(key, first);
   }
   if (!hasOnlyKnownFilterValues(params)) notFound();
-  const key = buildMediaSearchQuery(params);
+
   const initialOptions = await fetchSearchOptionsServer();
   // notFound() 以抛错实现，须放在下方 try 之外。
-  const tags = new URLSearchParams(key);
   if (
     !hasOnlyKnownTagFilters(
-      { genre: tags.get("genre"), region: tags.get("region"), language: tags.get("language") },
+      { genre: params.get("genre"), region: params.get("region"), language: params.get("language") },
       initialOptions,
     )
   )
     notFound();
 
-  let initialResult: { rows: MediaCard[]; total: number; key: string; error: string | null };
-  try {
-    const parsed = parseMediaSearchParams(new URLSearchParams(key));
-    const data = isCacheableSearch(parsed) ? await searchCachedMedia(key) : await searchMediaServer(parsed);
-    initialResult = { ...data, key, error: null };
-  } catch (error) {
-    // 与客户端请求保持一致：参数无效提示检查条件，其他失败提示稍后重试。
-    const invalid = error instanceof ApiValidationError;
-    if (!invalid) reportHandledError("Initial search failed:", error);
-    initialResult = {
-      rows: [],
-      total: 0,
-      key,
-      error: invalid ? "搜索条件无效，请检查搜索词和筛选条件。" : "暂时无法加载搜索结果，请稍后重试。",
-    };
-  }
-  return <SearchClient key={key} initialOptions={initialOptions} initialResult={initialResult} />;
+  const resolved = await resolveSearchPage(params);
+  const key = resolved.initialResult.key;
+
+  return (
+    <SearchClient
+      key={key}
+      initialOptions={initialOptions}
+      initialResult={resolved.initialResult}
+      initialCategory={resolved.category}
+      initialAutoPicked={resolved.autoPicked}
+      initialCounts={resolved.counts}
+    />
+  );
 }
