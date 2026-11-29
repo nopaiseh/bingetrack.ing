@@ -1,6 +1,7 @@
--- 缓解生产 57014（statement timeout）：
--- 1) get_media_stats 改为直接扫基表，按类型用 enum 等值过滤（不用 type::text），避免重视图 + 毁索引的强制转换。
+-- 小幅正确性／清理优化：
+-- 1) get_media_stats 改为直接查基表，按类型用 enum 等值过滤（不再经 v_all_media）。
 -- 2) 新增瘦卡片视图 v_media_cards（各类型分支只保留列表／卡片列），列表路径改读此视图；保留 v_all_media。
+-- 注意：tv_show／album 的 status／日期聚合逻辑须与 v_all_media 手工保持同步（改一侧必改另一侧）。
 -- 幂等：CREATE OR REPLACE；无破坏性 DROP；与当前已部署应用向后兼容。
 -- 合并即自动上 prod。
 
@@ -194,7 +195,7 @@ left join public.tracking t on t.media_item_id = m.id
 where m.type = 'movie'::public.media_type
 group by m.id
 union all
--- tv_show
+-- tv_show（status／sort_date／release_year／air dates 聚合须与 v_all_media 剧集分支手工同步）
 select
   series.id,
   series.type,
@@ -231,7 +232,7 @@ left join public.tracking t on t.media_item_id = episodes.id
 where series.type = 'tv_show'::public.media_type
 group by series.id
 union all
--- album
+-- album（status 由 album_tracks＋tracking 聚合，须与 v_all_media 专辑分支手工同步）
 select
   album_item.id,
   album_item.type,
