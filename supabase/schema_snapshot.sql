@@ -2322,7 +2322,7 @@ SELECT
 
 ALTER VIEW "public"."v_media_cards" OWNER TO "postgres";
 
-COMMENT ON VIEW "public"."v_media_cards" IS '列表／卡片瘦视图：按 movie／tv_show／album／music／book 分支，只含卡片与筛选列；详情与搜索仍用 v_all_media。';
+COMMENT ON VIEW "public"."v_media_cards" IS '列表／卡片瘦视图：按 movie／tv_show／album／music／book 分支，只含卡片与筛选列（影视分支 artists 恒为 null）；详情与搜索仍用 v_all_media。';
 
 CREATE OR REPLACE VIEW "public"."v_media_season_summaries" WITH ("security_invoker"='true') AS
  SELECT "s"."id",
@@ -3724,10 +3724,7 @@ CREATE OR REPLACE VIEW "public"."v_media_cards" WITH ("security_invoker"='true')
           WHERE ("mr"."media_item_id" = "m"."id")) AS "regions",
     "m"."release_date" AS "first_air_date",
     "m"."release_date" AS "last_air_date",
-    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
-           FROM ("public"."media_credits" "mc"
-             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
-          WHERE (("mc"."media_item_id" = "m"."id") AND ("mc"."role" = 'artist'::"text"))) AS "artists"
+    NULL::"text"[] AS "artists"
    FROM ("public"."media_items" "m"
      LEFT JOIN "public"."tracking" "t" ON (("t"."media_item_id" = "m"."id")))
   WHERE ("m"."type" = 'movie'::"public"."media_type")
@@ -3765,10 +3762,7 @@ UNION ALL
           WHERE ("mr"."media_item_id" = "series"."id")) AS "regions",
     "min"("episode_media"."release_date") AS "first_air_date",
     "max"("episode_media"."release_date") AS "last_air_date",
-    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
-           FROM ("public"."media_credits" "mc"
-             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
-          WHERE (("mc"."media_item_id" = "series"."id") AND ("mc"."role" = 'artist'::"text"))) AS "artists"
+    NULL::"text"[] AS "artists"
    FROM (((("public"."media_items" "series"
      LEFT JOIN "public"."tv_seasons" "seasons" ON (("seasons"."series_id" = "series"."id")))
      LEFT JOIN "public"."tv_episodes" "episodes" ON (("episodes"."season_id" = "seasons"."id")))
