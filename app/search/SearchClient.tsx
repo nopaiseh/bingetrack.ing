@@ -15,9 +15,19 @@ import {
 } from "@/lib/api/search-state";
 import ActiveFilterBar from "@/components/search/ActiveFilterBar";
 import SearchBar from "@/components/search/SearchBar";
+import SearchCategoryTabs from "@/components/search/SearchCategoryTabs";
 import SearchFilterPanel from "@/components/search/SearchFilterPanel";
 import SearchResultSection from "@/components/search/SearchResultSection";
 import SearchScrollTop from "@/components/search/SearchScrollTop";
+import {
+  categoryCountFilterKey,
+  fetchSearchCategoryCounts,
+  readSingleCategoryType,
+  resolveCategoryAfterCounts,
+  searchKeyWithoutPagination,
+  withCategoryType,
+  type SearchCategoryTab,
+} from "@/components/search/search-category-tabs";
 import {
   countActiveFilters,
   EMPTY_FILTERS,
@@ -31,10 +41,20 @@ import SearchLoading from "./loading";
 type SearchProps = {
   initialOptions: SearchOptions;
   initialResult: { rows: MediaCard[]; total: number; key: string; error: string | null };
+  /** 服务端已解析的分类（URL 无合法单一 type 时由服务端选定）。 */
+  initialCategory: SearchCategoryTab;
+  initialAutoPicked: boolean;
+  initialCounts: Record<SearchCategoryTab, number | null>;
 };
 
 /** 以 URL 为筛选和分页状态来源，复用服务端首屏结果，并管理搜索、防抖请求和交互界面。 */
-function SearchContent({ initialOptions, initialResult }: SearchProps) {
+function SearchContent({
+  initialOptions,
+  initialResult,
+  initialCategory,
+  initialAutoPicked,
+  initialCounts,
+}: SearchProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchParamsString = searchParams.toString();
@@ -44,8 +64,6 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
     latestSearchParamsRef.current = searchParamsString;
   }, [searchParamsString]);
   const urlQuery = searchParams.get("q") || "";
-  const page = readSearchPage(new URLSearchParams(searchParamsString));
-  const apiQuery = buildMediaSearchQuery(new URLSearchParams(searchParamsString));
   const returnHref = searchParams.size > 0 ? `${pathname}?${searchParamsString}` : pathname;
 
   const [query, setQuery] = useState(urlQuery);
@@ -62,7 +80,35 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
     [searchParamsString],
   );
 
+  const urlCategory = readSingleCategoryType(filters.type);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const initialCountKey = categoryCountFilterKey(new URLSearchParams(searchParamsString));
+  const [categoryCounts, setCategoryCounts] = useState(initialCounts);
+  const [countsKey, setCountsKey] = useState(initialCountKey);
+  const [autoPickedHint, setAutoPickedHint] = useState(initialAutoPicked);
+  const countFilterKey = categoryCountFilterKey(new URLSearchParams(searchParamsString));
+  const countsReady = countsKey === countFilterKey;
+  // URL 无 type 时：计数就绪则按最新结果重选；否则沿用上一次展示的分类，避免闪回首屏默认类。
+  const [fallbackCategory, setFallbackCategory] = useState(initialCategory);
+  const selectedCategory =
+    urlCategory ?? (countsReady ? resolveCategoryAfterCounts(null, categoryCounts) : fallbackCategory);
+  if (selectedCategory !== fallbackCategory) {
+    setFallbackCategory(selectedCategory);
+  }
+  // 地址无 type 且已按计数自动选类时打开提示（避免只在 effect 里 setState）。
+  if (!urlCategory && countsReady && !autoPickedHint) {
+    setAutoPickedHint(true);
+  }
+
+  // 有效查询：URL 无合法 type 时用当前选中分类补齐；自动选类时会清掉 page，与服务端首屏一致。
+  const effectiveSearchParams = useMemo(() => {
+    const params = new URLSearchParams(searchParamsString);
+    if (readSingleCategoryType(readFilters(params).type)) return params;
+    return withCategoryType(params, selectedCategory);
+  }, [searchParamsString, selectedCategory]);
+  // 无 type 时 effective 已清 page，故分页 UI 与结果都按第 1 页，避免 /search?page=2 显示页码 2 却渲染第 1 页数据。
+  const page = readSearchPage(effectiveSearchParams);
+  const apiQuery = buildMediaSearchQuery(effectiveSearchParams);
 
   const {
     genres: genreOptions,
@@ -75,7 +121,8 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
   const { rows: mediaItems, total } = result;
   const inputTooLong = query.trim().length > MAX_SEARCH_QUERY_LENGTH;
   const queryTooLong = urlQuery.trim().length > MAX_SEARCH_QUERY_LENGTH;
-  const isLoading = !queryTooLong && result.key !== apiQuery;
+  const staleResult = result.key !== apiQuery;
+  const isLoading = !queryTooLong && staleResult;
   const requestError = queryTooLong ? null : isLoading ? null : result.error;
   const [showScrollTop, setShowScrollTop] = useState(false);
   const resultsRef = useRef<HTMLElement | null>(null);
@@ -107,6 +154,29 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
     },
     [filters, pathname, searchParams],
   );
+
+  /** 切换分类标签：写入单一 type、重置页码，并清除自动选中提示。 */
+  const selectCategory = useCallback(
+    (type: SearchCategoryTab) => {
+      setAutoPickedHint(false);
+      setFilters((prev) => ({ ...prev, type: [type] }));
+    },
+    [setFilters],
+  );
+
+  // 地址尚无 type 且计数已就绪时，写入按最新计数选出的分类（含首屏与「即将上映」等清空 type 的场景）。
+  useEffect(() => {
+    if (urlCategory || !countsReady) return;
+    const picked = resolveCategoryAfterCounts(null, categoryCounts);
+    const params = withCategoryType(new URLSearchParams(searchParamsString), picked);
+    const href = params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
+    if (params.toString() !== searchParamsString) {
+      window.history.replaceState(null, "", href);
+    }
+  }, [categoryCounts, countsReady, pathname, searchParamsString, urlCategory]);
+
+  // 无 type 等待／写入自动选类时也显示提示；有 type 后沿用 state（含服务端 initialAutoPicked）。
+  const showAutoPickedHint = autoPickedHint || (!urlCategory && countsReady);
 
   // 输入词与 URL 不一致时安排 300 毫秒防抖更新；恢复历史 URL 时不重置页码。
   useEffect(() => {
@@ -154,9 +224,44 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
+  // 按当前筛选（不含 type）拉取各类结果总数；失败项显示「—」。
+  // 换关键词后：当前 type 仍有结果则保留，否则改选最多的一类。
+  useEffect(() => {
+    if (queryTooLong) return;
+    if (countsKey === countFilterKey) return;
+    const controller = new AbortController();
+    const applyCounts = (next: Record<SearchCategoryTab, number | null>) => {
+      if (controller.signal.aborted) return;
+      setCategoryCounts(next);
+      setCountsKey(countFilterKey);
+      const params = new URLSearchParams(latestSearchParamsRef.current);
+      const urlType = readSingleCategoryType(readFilters(params).type);
+      // 无 type 时传 null，按新计数重选最多的一类，不回落到首屏 initialCategory。
+      const picked = resolveCategoryAfterCounts(urlType, next);
+      if (urlType && picked === urlType) return;
+      writeFilters(params, { ...readFilters(params), type: [picked] });
+      params.delete("page");
+      const href = params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
+      setAutoPickedHint(!urlType || picked !== urlType);
+      window.history.replaceState(null, "", href);
+    };
+    const loadCounts = async () => {
+      const next = await fetchSearchCategoryCounts(new URLSearchParams(searchParamsString), controller.signal);
+      applyCounts(next);
+    };
+    void loadCounts().catch(() => {
+      applyCounts(
+        Object.fromEntries(
+          (["movie", "tv_show", "album", "music", "book"] as const).map((type) => [type, null]),
+        ) as Record<SearchCategoryTab, number | null>,
+      );
+    });
+    return () => controller.abort();
+  }, [countFilterKey, countsKey, pathname, queryTooLong, searchParamsString]);
+
   // 查询键变化时请求新结果，并在查询再次变化或卸载时取消旧请求。
   useEffect(() => {
-    // 首屏结果与查询一致时不重复请求；换页期间保留旧卡片，查询变化时取消旧请求。
+    // 首屏结果与查询一致时不重复请求。
     if (queryTooLong || result.key === apiQuery) return;
     const controller = new AbortController();
     /** 请求媒体 API；成功时写入卡片和总数，失败时显示错误，忽略已取消请求的结果。 */
@@ -184,13 +289,18 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
     return () => controller.abort();
   }, [apiQuery, result.key, queryTooLong]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  // 分类／筛选变了才清空网格；仅翻页时保留当前卡片，避免整页骨架闪烁。
+  const filterMismatch = searchKeyWithoutPagination(result.key) !== searchKeyWithoutPagination(apiQuery);
+  const displayRows = filterMismatch ? [] : mediaItems;
+  const displayTotal = filterMismatch ? 0 : total;
+  const totalPages = Math.max(1, Math.ceil((filterMismatch ? total : displayTotal) / PAGE_SIZE));
+  const stableTotalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   useEffect(
     /* 成功加载后若当前页超出末页，将 URL 替换为最后一个有效页码。 */ () => {
-      if (!isLoading && !requestError && page > totalPages) updatePage(totalPages, true);
+      if (!isLoading && !requestError && page > stableTotalPages) updatePage(stableTotalPages, true);
     },
-    [isLoading, requestError, page, totalPages, updatePage],
+    [isLoading, requestError, page, stableTotalPages, updatePage],
   );
 
   /** 切换结果页，并滚动到搜索结果区域；系统要求减少动态效果时不做平滑动画。 */
@@ -200,8 +310,8 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
   };
 
   const hasActiveFilters = Object.entries(filters).some(
-    /* 判断是否存在非排序筛选；年份只在至少一个端点有值时算启用。 */ ([key, arr]) => {
-      if (key === "sort") return false;
+    /* 判断是否存在非排序、非分类筛选；年份只在至少一个端点有值时算启用。 */ ([key, arr]) => {
+      if (key === "sort" || key === "type") return false;
       if (key === "year") return arr.length > 0 && (arr[0] !== "" || arr[1] !== "");
       return arr.length > 0;
     },
@@ -217,21 +327,26 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
   const activeFilterCount = countActiveFilters(filters);
   const canResetSearch = activeFilterCount > 0 || urlQuery.trim().length > 0;
 
-  /** 清空搜索词和全部筛选，让无结果状态能回到完整目录。 */
+  /** 清空搜索词和全部筛选，保留当前分类标签。 */
   const clearSearchConditions = () => {
     setQuery("");
-    setFilters(EMPTY_FILTERS);
+    setFilters({
+      ...EMPTY_FILTERS,
+      type: [selectedCategory],
+    });
   };
 
   /** 用一个起步方向替换当前关键词和筛选。 */
   const suggestFilters = (partial: Partial<Pick<SearchFilters, "type" | "status">>) => {
     setQuery("");
+    setAutoPickedHint(false);
     setFilters({ ...EMPTY_FILTERS, ...partial });
   };
 
-  const heading = resultsHeading(urlQuery.trim(), total, isLoading || Boolean(requestError));
-  const rangeLabel = resultRange(page, isLoading || requestError ? 0 : total);
-  const countLabel = resultsCountLabel(total, filters.type);
+  const resultsPending = isLoading || Boolean(requestError);
+  const heading = resultsHeading(urlQuery.trim(), displayTotal, resultsPending);
+  const rangeLabel = resultRange(page, resultsPending ? 0 : displayTotal);
+  const countLabel = resultsCountLabel(displayTotal, [selectedCategory]);
 
   return (
     <div className="text-fg pt-24 pb-8 md:pb-12 selection:bg-[var(--accent-soft)] selection:text-white font-sans relative">
@@ -278,14 +393,22 @@ function SearchContent({ initialOptions, initialResult }: SearchProps) {
                 languageOptions={languageOptions}
               />
             )}
+            <SearchCategoryTabs
+              selected={selectedCategory}
+              counts={categoryCounts}
+              countsReady={countsReady}
+              onSelect={selectCategory}
+              autoPicked={showAutoPickedHint}
+            />
           </div>
 
           <SearchResultSection
             filters={filters}
-            mediaItems={mediaItems}
-            total={total}
+            category={selectedCategory}
+            mediaItems={displayRows}
+            total={displayTotal}
             page={page}
-            totalPages={totalPages}
+            totalPages={isLoading ? 1 : totalPages}
             isLoading={isLoading}
             requestError={requestError}
             queryTooLong={queryTooLong}

@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSyncExternalStore } from "react";
 import SearchClient from "@/app/search/SearchClient";
 import { buildMediaSearchQuery } from "@/lib/api/search-state";
@@ -22,7 +22,26 @@ vi.mock(
   }),
 );
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 const options = { genres: [], regions: [], languages: [], years: [] };
+
+const emptyCounts = { movie: 5, tv_show: 2, album: 1, music: 0, book: 1 } as const;
+function searchProps(
+  initialResult: { rows: MediaCard[]; total: number; error: string | null; key: string },
+  category: "movie" | "tv_show" | "album" | "music" | "book" = "movie",
+  counts: Record<string, number | null> = emptyCounts,
+) {
+  return {
+    initialOptions: options,
+    initialResult,
+    initialCategory: category,
+    initialAutoPicked: false,
+    initialCounts: counts as typeof emptyCounts,
+  };
+}
 
 const row: MediaCard = {
   id: "movie-1",
@@ -39,9 +58,13 @@ const row: MediaCard = {
 
 describe("search heading order", () => {
   it("keeps result titles as h2 directly under the page h1", () => {
-    window.history.replaceState(null, "", "/search?q=星光");
+    window.history.replaceState(null, "", "/search?q=星光&type=movie");
     const key = buildMediaSearchQuery(new URLSearchParams(window.location.search));
-    render(<SearchClient initialOptions={options} initialResult={{ rows: [row], total: 1, key, error: null }} />);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(JSON.stringify({ rows: [row], total: 1 }))),
+    );
+    render(<SearchClient {...searchProps({ rows: [row], total: 1, key, error: null })} />);
 
     const mainHeading = screen.getByRole("heading", { level: 1, name: /星光/ });
     expect(mainHeading).toBeInTheDocument();

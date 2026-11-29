@@ -8,6 +8,7 @@ import {
   getSeasonNextEpisodeNumber,
   getSeasonsBySeriesId,
   searchMediaServer,
+  countMediaServer,
   fetchTopMediaServer,
   fetchMediaDistributionsServer,
   fetchUpcomingReleasesServer,
@@ -103,6 +104,13 @@ export const searchCachedMedia = unstable_cache(
   /** 解析缓存键中的查询参数并执行媒体搜索。 */
   async (query: string) => searchMediaServer(parseMediaSearchParams(new URLSearchParams(query))),
   ["public-media-search-v3"],
+  { revalidate: 3600, tags: [MEDIA_TAG, MEDIA_LISTS_TAG] },
+);
+
+// 无关键词的分类计数：HEAD-only，按单类查询串缓存，与搜索列表同样 1 小时／标签失效。
+export const countCachedMedia = unstable_cache(
+  async (query: string) => countMediaServer(parseMediaSearchParams(new URLSearchParams(query))),
+  ["public-media-count-v1"],
   { revalidate: 3600, tags: [MEDIA_TAG, MEDIA_LISTS_TAG] },
 );
 

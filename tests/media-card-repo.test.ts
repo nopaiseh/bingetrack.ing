@@ -87,6 +87,7 @@ vi.mock(
 import {
   fetchMediaCardsServer,
   searchMediaServer,
+  countMediaServer,
   getSeasonsBySeriesId,
   fetchStatsServer,
   getBookStats,
@@ -113,6 +114,23 @@ test(
     expect(state.executed[0].columns).not.toMatch(/summary|casts|directors|runtime|\*/);
   },
 );
+
+test("countMediaServer uses a single head-only id query without card rows", async () => {
+  state.results.v_all_media = { data: null, error: null, count: 17 };
+  const total = await countMediaServer({ type: "movie", status: "watched" });
+  expect(total).toBe(17);
+  expect(state.executed).toHaveLength(1);
+  expect(state.executed[0]).toMatchObject({
+    table: "v_all_media",
+    columns: "id",
+    head: true,
+  });
+  expect(state.executed[0].ins).toEqual([
+    { column: "type", value: ["movie"] },
+    { column: "status", value: ["watched"] },
+  ]);
+  expect(state.executed[0].orders).toEqual([]);
+});
 
 test(
   "search retains exact pagination totals",

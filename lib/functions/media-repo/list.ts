@@ -395,10 +395,16 @@ export async function fetchMediaCardsServer(opts: FetchMediaListOptions = {}): P
   return withRetry(async () => (await fetchMediaList(opts, false)).rows);
 }
 
+/** 仅精确计数：`select id` + `count: exact, head: true`，不拉行、不做封面 enrichment。 */
+export async function countMediaServer(opts: FetchMediaListOptions = {}): Promise<number> {
+  return withRetry(async () => (await fetchMediaList(opts, true, true)).total);
+}
+
 /** 按关键词与分类取得候选条目，统一应用属性筛选与稳定排序，再分页读取卡片并按需查询总数。 */
 async function fetchMediaList(
   opts: FetchMediaListOptions,
   includeTotal = true,
+  countOnly = false,
 ): Promise<{ rows: MediaCard[]; total: number }> {
   const db = getSupabasePublicServer();
   const {
@@ -449,11 +455,9 @@ async function fetchMediaList(
       ? db.rpc("search_media", searchArgs, options).select(columns)
       : db.from("v_all_media").select(columns, options);
 
-  let dataQuery = source(MEDIA_CARD_COLUMNS);
   let countQuery = source("id", { count: "exact", head: true });
 
   if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
-    dataQuery = dataQuery.in("type", types);
     countQuery = countQuery.in("type", types);
   }
   // 数据查询与计数查询使用相同筛选条件，保证分页总数对应当前结果集。
@@ -464,34 +468,64 @@ async function fetchMediaList(
   if (upcoming) {
     const upcomingFilter = `last_air_date.gte.${new Date().toISOString().slice(0, 10)}`;
     const filter = statuses.length > 0 ? `status.in.(${statuses.join(",")}),${upcomingFilter}` : upcomingFilter;
-    dataQuery = dataQuery.or(filter);
     countQuery = countQuery.or(filter);
   } else if (statuses.length > 0) {
-    dataQuery = dataQuery.in("status", statuses);
     countQuery = countQuery.in("status", statuses);
   }
   if (genre) {
     const genres = genre.split(",");
-    dataQuery = dataQuery.overlaps("genres", genres);
     countQuery = countQuery.overlaps("genres", genres);
   }
   if (region) {
     const regions = region.split(",");
-    dataQuery = dataQuery.overlaps("regions", regions);
     countQuery = countQuery.overlaps("regions", regions);
   }
   if (language) {
     const languages = language.split(",");
-    dataQuery = dataQuery.overlaps("languages", languages);
     countQuery = countQuery.overlaps("languages", languages);
   }
   if (startYear) {
-    dataQuery = dataQuery.gte("last_air_date", `${startYear}-01-01`);
     countQuery = countQuery.gte("last_air_date", `${startYear}-01-01`);
   }
   if (endYear) {
-    dataQuery = dataQuery.lte("first_air_date", `${endYear}-12-31`);
     countQuery = countQuery.lte("first_air_date", `${endYear}-12-31`);
+  }
+
+  // 分类标签计数等场景只需要 HEAD 精确总数，跳过卡片行与封面 enrichment。
+  if (countOnly) {
+    const countRes = await countQuery;
+    if (countRes.error) {
+      console.error("Failed to count media:", countRes.error);
+      throw new MediaRepositoryError("count media", countRes.error);
+    }
+    return { rows: [], total: countRes.count ?? 0 };
+  }
+
+  let dataQuery = source(MEDIA_CARD_COLUMNS);
+  if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
+    dataQuery = dataQuery.in("type", types);
+  }
+  if (upcoming) {
+    const upcomingFilter = `last_air_date.gte.${new Date().toISOString().slice(0, 10)}`;
+    const filter = statuses.length > 0 ? `status.in.(${statuses.join(",")}),${upcomingFilter}` : upcomingFilter;
+    dataQuery = dataQuery.or(filter);
+  } else if (statuses.length > 0) {
+    dataQuery = dataQuery.in("status", statuses);
+  }
+  if (genre) {
+    dataQuery = dataQuery.overlaps("genres", genre.split(","));
+  }
+  if (region) {
+    dataQuery = dataQuery.overlaps("regions", region.split(","));
+  }
+  if (language) {
+    dataQuery = dataQuery.overlaps("languages", language.split(","));
+  }
+  if (startYear) {
+    dataQuery = dataQuery.gte("last_air_date", `${startYear}-01-01`);
+  }
+  if (endYear) {
+    dataQuery = dataQuery.lte("first_air_date", `${endYear}-12-31`);
   }
 
   if (sort) {

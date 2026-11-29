@@ -3,14 +3,17 @@
 import { SearchMediaCard, SearchMediaCardSkeleton } from "@/components/SearchMediaCard";
 import SearchEmptyState from "@/components/search/SearchEmptyState";
 import { sortCaption } from "@/components/search/search-model";
+import type { SearchCategoryTab } from "@/components/search/search-category-tabs";
 import { PAGE_SIZE, type SearchFilters } from "@/lib/api/search-state";
+import { MEDIA_TYPE_DEFINITIONS } from "@/lib/media-types";
 import { SEARCH_ABOVE_FOLD_COUNT } from "@/lib/poster-image-sizes";
 import type { MediaCard } from "@/lib/types";
 import { pageNumbers } from "@/lib/pagination";
 
-/** 结果说明、错误、卡片网格和分页。加载中且尚无卡片时铺满占位。 */
+/** 结果说明、错误、统一比例卡片网格和分页。加载中且尚无卡片时铺满占位。 */
 export default function SearchResultSection({
   filters,
+  category,
   mediaItems,
   total,
   page,
@@ -28,6 +31,7 @@ export default function SearchResultSection({
   onPage,
 }: {
   filters: SearchFilters;
+  category: SearchCategoryTab | null;
   mediaItems: MediaCard[];
   total: number;
   page: number;
@@ -44,8 +48,12 @@ export default function SearchResultSection({
   onSuggest: (partial: Partial<Pick<SearchFilters, "type" | "status">>) => void;
   onPage: (page: number) => void;
 }) {
+  const coverAspect = category ? MEDIA_TYPE_DEFINITIONS[category].coverAspect : "2/3";
+  const panelId = category ? `search-panel-${category}` : "search-panel";
+  const tabId = category ? `search-tab-${category}` : undefined;
+
   return (
-    <>
+    <div id={panelId} role="tabpanel" aria-labelledby={tabId} className="mt-2">
       {(mediaItems.length > 0 || (isLoading && !requestError)) && (
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 text-sm text-fg-muted">
           <p>{sortCaption(filters.sort?.[0] || "date_desc")}</p>
@@ -79,7 +87,9 @@ export default function SearchResultSection({
       >
         {isLoading && mediaItems.length === 0 ? (
           [...Array(PAGE_SIZE)].map(
-            /* 为首轮搜索加载生成一张占位卡片。 */ (_, i) => <SearchMediaCardSkeleton key={`loading-initial-${i}`} />,
+            /* 为首轮搜索加载生成一张占位卡片。 */ (_, i) => (
+              <SearchMediaCardSkeleton key={`loading-initial-${i}`} coverAspect={coverAspect} />
+            ),
           )
         ) : requestError ? null : mediaItems.length > 0 ? (
           mediaItems.map(
@@ -131,6 +141,6 @@ export default function SearchResultSection({
           </button>
         </nav>
       )}
-    </>
+    </div>
   );
 }

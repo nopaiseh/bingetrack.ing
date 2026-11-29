@@ -22,6 +22,7 @@ vi.mock("@/lib/functions/media-repo", () => ({
   getSeasonNextEpisodeNumber: vi.fn(async () => null),
   getSeasonsBySeriesId: vi.fn(async () => []),
   searchMediaServer: vi.fn(async () => ({ rows: [], total: 0 })),
+  countMediaServer: vi.fn(async () => 0),
   fetchTopMediaServer: vi.fn(async () => []),
   fetchMediaDistributionsServer: vi.fn(async () => ({})),
   fetchUpcomingReleasesServer: vi.fn(async () => []),

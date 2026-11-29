@@ -17,6 +17,7 @@ export {
   fetchMediaDistributionsServer,
   searchMediaServer,
   fetchMediaCardsServer,
+  countMediaServer,
   fetchStatsServer,
   getBookStats,
   getAlbumStats,
