@@ -1,7 +1,7 @@
-import { createServerClient } from "@supabase/ssr";
+import { combineChunks, createServerClient, parseCookieHeader, stringFromBase64URL } from "@supabase/ssr";
 import { checkRateLimit } from "@vercel/firewall";
 import { NextResponse } from "next/server";
-import { hasSupabaseAuthCookie } from "@/lib/auth/session-cookie";
+import { hasSupabaseAuthCookie, isSupabaseAuthSessionCookie } from "@/lib/auth/session-cookie";
 import { reportHandledError } from "@/lib/report-error";
 
 /** 分类计数（`count=only`）与列表请求各自的防火墙规则 ID／窗口／上限；规则本身在 Vercel 防火墙配置。 */
@@ -12,6 +12,8 @@ export const MEDIA_RATE_LIMITS = {
 
 const RATE_LIMIT_TIMEOUT_MS = 1000;
 const FAILURE_REPORT_INTERVAL_MS = 60_000;
+const BASE64_PREFIX = "base64-";
+const SESSION_STORAGE_KEY = /^sb-.+-auth-token$/;
 
 /** 进程内 fail-open 上报节流：每分钟最多一条。 */
 let lastFailureReportAt = 0;
@@ -33,36 +35,62 @@ export function clientIpFromRequest(request: Request): string {
   return "unknown";
 }
 
-/** 把 `Cookie` 头拆成 `getAll` 所需的 name／value 列表。 */
-function cookiesFromHeader(cookieHeader: string): { name: string; value: string }[] {
-  if (!cookieHeader) return [];
-  const out: { name: string; value: string }[] = [];
-  for (const part of cookieHeader.split(";")) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq === -1) {
-      out.push({ name: trimmed, value: "" });
-    } else {
-      out.push({ name: trimmed.slice(0, eq), value: trimmed.slice(eq + 1) });
+/** 解码 `@supabase/ssr` 写入的会话 Cookie（可选 `base64-` 前缀），读出 access_token。 */
+function accessTokenFromSessionValue(raw: string): string | null {
+  let jsonText = raw;
+  if (raw.startsWith(BASE64_PREFIX)) {
+    try {
+      jsonText = stringFromBase64URL(raw.slice(BASE64_PREFIX.length));
+    } catch {
+      return null;
     }
   }
-  return out;
+  try {
+    const parsed = JSON.parse(jsonText) as { access_token?: unknown };
+    return typeof parsed.access_token === "string" && parsed.access_token.length > 0 ? parsed.access_token : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
- * 仅在请求带 `sb-*-auth-token` 会话 Cookie 时，用与 proxy 相同的本地 `getClaims()` 验 JWT 取 `sub`。
- * `setAll` 为空操作，且关闭自动刷新，避免触发 token 刷新或写 Set-Cookie；失败则返回 null。
+ * 从 `sb-*-auth-token`（含分片）只读取出 access_token，不经过 getSession／refresh。
+ * 找不到或解析失败返回 null。
  */
-async function userIdFromSessionClaims(request: Request): Promise<string | null> {
+export async function accessTokenFromRequestCookies(request: Request): Promise<string | null> {
   const cookieHeader = request.headers.get("cookie") ?? "";
   if (!hasSupabaseAuthCookie(cookieHeader)) return null;
+
+  const jar = parseCookieHeader(cookieHeader);
+  const byName = new Map(jar.map((cookie) => [cookie.name, cookie.value]));
+  const bases = new Set<string>();
+  for (const { name } of jar) {
+    if (!isSupabaseAuthSessionCookie(name)) continue;
+    const base = name.replace(/\.\d+$/, "");
+    if (SESSION_STORAGE_KEY.test(base)) bases.add(base);
+  }
+
+  for (const key of bases) {
+    const raw = await combineChunks(key, (name) => byName.get(name) ?? null);
+    if (!raw) continue;
+    const token = accessTokenFromSessionValue(raw);
+    if (token) return token;
+  }
+  return null;
+}
+
+/**
+ * 仅在有会话 Cookie 时，把 Cookie 里的 access_token 传给 `getClaims(jwt)` 本地验签取 `sub`。
+ * 显式传 JWT，避免无参 getClaims → getSession 触发刷新；客户端不挂会话 Cookie，setAll 为空操作。
+ */
+async function userIdFromSessionClaims(request: Request): Promise<string | null> {
+  const accessToken = await accessTokenFromRequestCookies(request);
+  if (!accessToken) return null;
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !anonKey) return null;
 
-  const jar = cookiesFromHeader(cookieHeader);
   const db = createServerClient(url, anonKey, {
     auth: {
       autoRefreshToken: false,
@@ -70,7 +98,7 @@ async function userIdFromSessionClaims(request: Request): Promise<string | null>
       detectSessionInUrl: false,
     },
     cookies: {
-      getAll: () => jar,
+      getAll: () => [],
       setAll: () => {
         // 故意不写：限流路径不得刷新会话或下发 Set-Cookie。
       },
@@ -78,7 +106,7 @@ async function userIdFromSessionClaims(request: Request): Promise<string | null>
   });
 
   try {
-    const { data, error } = await db.auth.getClaims();
+    const { data, error } = await db.auth.getClaims(accessToken);
     if (error) return null;
     const sub = data?.claims?.sub;
     return typeof sub === "string" && sub.length > 0 ? sub : null;

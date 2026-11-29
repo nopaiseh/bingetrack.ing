@@ -66,7 +66,7 @@
 
 ### `/api/media` 限流
 
-`GET /api/media` 在查库前调用 `@vercel/firewall` 的 `checkRateLimit`（实现见 `lib/api/media-rate-limit.ts`，超时 1 秒）。限流键：请求带 `sb-*-auth-token` 会话 Cookie 时用本地 `getClaims()` 验 JWT 取用户 ID（不刷新令牌、不写 Set-Cookie）；无 Cookie 或验证失败则用客户端 IP。`count=only` 走 `media-count`（60 秒 20 次），其余列表请求走 `media-list`（60 秒 60 次）。超限返回 **429**，带 `Retry-After: 60` 与 `Cache-Control: no-store`；SDK 抛错／超时时 fail-open（放行；Sentry 每进程每分钟最多一条，`not-found` 不上报）。
+`GET /api/media` 在查库前调用 `@vercel/firewall` 的 `checkRateLimit`（实现见 `lib/api/media-rate-limit.ts`，超时 1 秒）。限流键：请求带 `sb-*-auth-token` 会话 Cookie 时，从 Cookie 只读取出 `access_token`，再调用 `getClaims(jwt)` 本地验签取用户 ID（显式传 JWT，避免无参路径走 `getSession` 刷新；不写 Set-Cookie）；无 Cookie、解析失败或验证失败则用客户端 IP。`count=only` 走 `media-count`（60 秒 20 次），其余列表请求走 `media-list`（60 秒 60 次）。超限返回 **429**，带 `Retry-After: 60` 与 `Cache-Control: no-store`；SDK 抛错／超时时 fail-open（放行；Sentry 每进程每分钟最多一条，`not-found` 不上报）。
 
 限流只对**未命中边缘 CDN 缓存**的请求生效（命中 `s-maxage` 的响应不会进入函数，也就不会调用 `checkRateLimit`）。计数按 **Vercel 区域**分别累计，跨区域流量可能合计超过单区上限。防火墙规则本身不在仓库配置，须在 Vercel 防火墙按上述 ID／窗口／上限另行创建 `@vercel/firewall` 条件规则。
 

@@ -13,12 +13,16 @@ const authCtx = vi.hoisted(() => ({
   setAll: vi.fn(),
 }));
 
-vi.mock("@supabase/ssr", () => ({
-  createServerClient: (_url: string, _key: string, options: { cookies: { setAll: typeof authCtx.setAll } }) => {
-    authCtx.setAll = options.cookies.setAll;
-    return { auth: { getClaims: authCtx.getClaims } };
-  },
-}));
+vi.mock("@supabase/ssr", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@supabase/ssr")>();
+  return {
+    ...actual,
+    createServerClient: (_url: string, _key: string, options: { cookies: { setAll: typeof authCtx.setAll } }) => {
+      authCtx.setAll = options.cookies.setAll;
+      return { auth: { getClaims: authCtx.getClaims } };
+    },
+  };
+});
 
 vi.mock("@/lib/functions/search-options", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/functions/search-options")>()),
@@ -46,7 +50,10 @@ import { SEARCH_DB_TYPES } from "@/lib/media-types";
 const get = (query: string, init?: RequestInit) =>
   GET(new Request(`https://www.bingetrack.ing/api/media?${query}`, init));
 
-const SESSION_COOKIE = "sb-testdbref-auth-token=fake-session";
+const FAKE_ACCESS_TOKEN = "fake-access-token";
+const SESSION_COOKIE = `sb-testdbref-auth-token=${encodeURIComponent(
+  JSON.stringify({ access_token: FAKE_ACCESS_TOKEN, refresh_token: "fake-refresh" }),
+)}`;
 
 describe("GET /api/media", () => {
   beforeEach(() => {
@@ -239,7 +246,7 @@ describe("GET /api/media", () => {
     });
   });
 
-  it("带会话 Cookie 且 getClaims 成功时以 sub 作为限流键，且 setAll 为空操作", async () => {
+  it("带会话 Cookie 时把 access_token 传给 getClaims，以 sub 作限流键，且 setAll 为空操作", async () => {
     authCtx.getClaims.mockResolvedValue({ data: { claims: { sub: "user-fake-1" } }, error: null });
 
     const response = await get("q=test", {
@@ -248,6 +255,7 @@ describe("GET /api/media", () => {
 
     expect(response.status).toBe(200);
     expect(authCtx.getClaims).toHaveBeenCalledOnce();
+    expect(authCtx.getClaims).toHaveBeenCalledWith(FAKE_ACCESS_TOKEN);
     expect(checkRateLimit).toHaveBeenCalledWith("media-list", {
       request: expect.any(Request),
       rateLimitKey: "user-fake-1",
@@ -268,6 +276,24 @@ describe("GET /api/media", () => {
 
     expect(response.status).toBe(200);
     expect(authCtx.getClaims).toHaveBeenCalledOnce();
+    expect(authCtx.getClaims).toHaveBeenCalledWith(FAKE_ACCESS_TOKEN);
+    expect(checkRateLimit).toHaveBeenCalledWith("media-list", {
+      request: expect.any(Request),
+      rateLimitKey: "203.0.113.10",
+      timeout: 1000,
+    });
+  });
+
+  it("会话 Cookie 无法解析出 access_token 时不调用 getClaims，退回 IP", async () => {
+    const response = await get("q=test", {
+      headers: {
+        cookie: "sb-testdbref-auth-token=not-json",
+        "x-real-ip": "203.0.113.10",
+      },
+    });
+
+    expect(response.status).toBe(200);
+    expect(authCtx.getClaims).not.toHaveBeenCalled();
     expect(checkRateLimit).toHaveBeenCalledWith("media-list", {
       request: expect.any(Request),
       rateLimitKey: "203.0.113.10",
