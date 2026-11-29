@@ -24,12 +24,15 @@ describe("isTransientError", () => {
     expect(isTransientError(new Error("socket hang up"))).toBe(true);
   });
 
-  it("不把 statement_timeout／57014 当作瞬时错误", () => {
+  it("不把 code 57014 当作瞬时错误", () => {
     expect(isTransientError({ code: "57014", message: "canceling statement due to statement timeout" })).toBe(false);
-    expect(isTransientError(new Error("canceling statement due to statement timeout"))).toBe(false);
     expect(
       isTransientError(new MediaRepositoryError("fetch media stats", { code: "57014", message: "statement timeout" })),
     ).toBe(false);
+  });
+
+  it("仅有 statement timeout 文案、无 code 57014 时仍可按瞬时错误重试", () => {
+    expect(isTransientError(new Error("canceling statement due to statement timeout"))).toBe(true);
   });
 
   it("识别深层嵌套的 cause 错误", () => {
@@ -49,13 +52,20 @@ describe("isTransientError", () => {
 });
 
 describe("isStatementTimeoutError", () => {
-  it("识别 code 57014 与 statement timeout 文案", () => {
+  it("仅认 code 57014（含嵌套 cause）", () => {
     expect(isStatementTimeoutError({ code: "57014" })).toBe(true);
-    expect(isStatementTimeoutError(new Error("canceling statement due to statement timeout"))).toBe(true);
     expect(isStatementTimeoutError(new MediaRepositoryError("count", { code: "57014", message: "timeout" }))).toBe(
       true,
     );
-    expect(isStatementTimeoutError({ message: "SQLSTATE 57014" })).toBe(true);
+    expect(isStatementTimeoutError({ code: "57014", message: "canceling statement due to statement timeout" })).toBe(
+      true,
+    );
+  });
+
+  it("文案含 statement timeout／57014、但无 code 时返回 false", () => {
+    expect(isStatementTimeoutError(new Error("canceling statement due to statement timeout"))).toBe(false);
+    expect(isStatementTimeoutError({ message: "SQLSTATE 57014" })).toBe(false);
+    expect(isStatementTimeoutError("canceling statement due to statement timeout")).toBe(false);
   });
 
   it("对普通瞬时错误返回 false", () => {

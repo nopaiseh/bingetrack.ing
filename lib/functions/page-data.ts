@@ -40,6 +40,7 @@ export async function loadSettledSections<const T extends readonly unknown[]>(
       console.error(`Failed to fetch ${page} data during build, falling back to empty content:`, reason);
       return sections.map((section) => section.fallback) as { [K in keyof T]: T[K] };
     }
+    reportHandledError(`Failed to fetch ${page}:`, reason);
     throw reason;
   }
 

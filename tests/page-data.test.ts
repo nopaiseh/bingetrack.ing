@@ -68,7 +68,7 @@ describe("loadSettledSections", () => {
     expect(connection).toHaveBeenCalledTimes(1);
   });
 
-  it("运行期全部失败时抛出，保留 ISR 旧页", async () => {
+  it("运行期全部失败时先 reportHandledError 一次再抛出，保留 ISR 旧页", async () => {
     const boom = new Error("all down");
     await expect(
       loadSettledSections("home", [
@@ -88,6 +88,8 @@ describe("loadSettledSections", () => {
         },
       ]),
     ).rejects.toBe(boom);
+    expect(reportHandledError).toHaveBeenCalledTimes(1);
+    expect(reportHandledError).toHaveBeenCalledWith("Failed to fetch home:", boom);
     expect(connection).not.toHaveBeenCalled();
   });
 

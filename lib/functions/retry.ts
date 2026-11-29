@@ -1,39 +1,23 @@
 /**
  * 识别 Postgres statement_timeout（SQLSTATE 57014）。
- * 超时是负载过重的结果，重试只会放大压力，不能当作瞬时网络抖动。
+ * 仅认错误对象的 `code` 字段（及嵌套 cause／error）；超时是负载过重的结果，
+ * 重试只会放大压力，不能当作瞬时网络抖动。
  */
 export function isStatementTimeoutError(error: unknown, depth = 0): boolean {
   if (!error || depth > 4) return false;
-
-  if (typeof error === "string") {
-    return isStatementTimeoutMessage(error);
-  }
   if (typeof error !== "object") return false;
 
   const err = error as {
     code?: unknown;
-    message?: unknown;
-    details?: unknown;
-    hint?: unknown;
     cause?: unknown;
     error?: unknown;
   };
 
-  // 优先认 Postgres／PostgREST 的 code 字段；勿对 message 做裸 includes("57014")。
   if (String(err.code ?? "") === "57014") return true;
-  if (typeof err.message === "string" && isStatementTimeoutMessage(err.message)) return true;
-  if (typeof err.details === "string" && isStatementTimeoutMessage(err.details)) return true;
-  if (typeof err.hint === "string" && isStatementTimeoutMessage(err.hint)) return true;
   if (err.cause && isStatementTimeoutError(err.cause, depth + 1)) return true;
   if (err.error && isStatementTimeoutError(err.error, depth + 1)) return true;
 
   return false;
-}
-
-function isStatementTimeoutMessage(msg: string): boolean {
-  const lower = msg.toLowerCase();
-  // 文案含 statement timeout，或以独立词边界出现 57014（避免误伤 157014x 一类数字串）。
-  return lower.includes("statement timeout") || /\b57014\b/.test(lower);
 }
 
 /**
@@ -42,7 +26,7 @@ function isStatementTimeoutMessage(msg: string): boolean {
  */
 export function isTransientError(error: unknown, depth = 0): boolean {
   if (!error || depth > 4) return false;
-  // 先排除语句超时，避免 message 里的 “timeout” 被当成可重试瞬时错误。
+  // 先排除语句超时（仅 code 57014），避免被当成可重试瞬时错误。
   if (isStatementTimeoutError(error, depth)) return false;
 
   if (typeof error !== "object") {
