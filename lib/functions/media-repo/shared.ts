@@ -16,15 +16,18 @@ export class MediaRepositoryError extends Error {
 }
 
 // 列表只读取卡片需要的字段，避免把简介和演职员等详情数据传到客户端。
-// 不选 authors：仅控制列表载荷大小；生产 v_all_media 已暴露该列（自 books_backend／后续视图重建起）。
-// 详情仍走 select("*")，会带上 authors。
+// 目录浏览走 v_media_cards（瘦视图）；不选 authors／regions（regions 仍可在视图上 overlaps 筛选）。
+// 详情仍走 v_all_media 的 select("*")，会带上 authors。
 export const MEDIA_CARD_COLUMNS =
   "id,type,title,sort_date,first_air_date,last_air_date,release_year,rating,genres,languages,cover_url,status,artists";
-// 榜单精选读取卡片字段、简介摘要与 authors（v_all_media 自 books_backend／后续视图重建起已暴露该列）。
+// 榜单精选读取卡片字段、简介摘要与 authors（仍读 v_all_media，因其含 summary／authors）。
 export const TOP_MEDIA_COLUMNS =
   "id,type,title,sort_date,first_air_date,last_air_date,release_year,rating,genres,languages,cover_url,status,summary,artists,authors";
 
-// v_all_media 实际输出的观看／阅读状态。
+/** 目录列表／卡片查询的瘦视图（不含详情列）；关键词搜索仍用 search_media → v_all_media。 */
+export const MEDIA_CARD_VIEW = "v_media_cards";
+
+// v_media_cards／v_all_media 实际输出的观看／阅读状态。
 export const WATCH_STATUSES = new Set(["want_to_watch", "watching", "watched", "in_progress"]);
 
 /** 缺少任一端年份时返回 undefined，同年显示单年，跨年显示起止范围。 */

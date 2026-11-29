@@ -106,7 +106,7 @@ beforeEach(
 test(
   "catalog requests omit exact counts and detail columns",
   /* 验证目录卡片查询不请求精确总数，也不读取详情专用字段。 */ async () => {
-    state.results.v_all_media = { data: [{ id: "m", type: "movie", title: "Movie" }], error: null, count: 50 };
+    state.results.v_media_cards = { data: [{ id: "m", type: "movie", title: "Movie" }], error: null, count: 50 };
     const rows = await fetchMediaCardsServer({ type: "movie", limit: 10 });
     expect(rows).toHaveLength(1);
     expect(state.executed).toHaveLength(1);
@@ -116,12 +116,12 @@ test(
 );
 
 test("countMediaServer uses a single head-only id query without card rows", async () => {
-  state.results.v_all_media = { data: null, error: null, count: 17 };
+  state.results.v_media_cards = { data: null, error: null, count: 17 };
   const total = await countMediaServer({ type: "movie", status: "watched" });
   expect(total).toBe(17);
   expect(state.executed).toHaveLength(1);
   expect(state.executed[0]).toMatchObject({
-    table: "v_all_media",
+    table: "v_media_cards",
     columns: "id",
     head: true,
   });
@@ -135,7 +135,7 @@ test("countMediaServer uses a single head-only id query without card rows", asyn
 test(
   "search retains exact pagination totals",
   /* 验证搜索仍执行计数请求，并保留精确分页总数。 */ async () => {
-    state.results.v_all_media = { data: [{ id: "m", type: "movie" }], error: null, count: 50 };
+    state.results.v_media_cards = { data: [{ id: "m", type: "movie" }], error: null, count: 50 };
     expect((await searchMediaServer()).total).toBe(50);
     expect(state.executed.filter(/* 选出仅请求计数头的查询记录。 */ (query) => query.head)).toHaveLength(1);
   },
@@ -144,11 +144,11 @@ test(
 test(
   "series card years use aggregates without transferring episodes",
   /* 验证电视节目卡片从聚合视图读取年份范围，不传输逐集数据。 */ async () => {
-    state.results.v_all_media = { data: [{ id: "s", type: "tv_show", release_year: "2020 - Present" }], error: null };
+    state.results.v_media_cards = { data: [{ id: "s", type: "tv_show", release_year: "2020 - Present" }], error: null };
     state.results.v_media_series_years = { data: [{ series_id: "s", first_year: 2020, last_year: 2027 }], error: null };
     expect((await fetchMediaCardsServer())[0].release_year).toBe("2020 - 2027");
     expect(state.executed.map(/* 提取查询表名以断言实际访问的数据源。 */ (query) => query.table)).toEqual([
-      "v_all_media",
+      "v_media_cards",
       "v_media_series_years",
     ]);
   },
@@ -200,13 +200,13 @@ test("aggregate view errors throw MediaRepositoryError and do not scan episodes"
   expect(state.executed.map((query) => query.table)).toEqual(["v_media_season_summaries"]);
 
   state.executed = [];
-  state.results.v_all_media = { data: [{ id: "s", type: "tv_show", release_year: "2020" }], error: null };
+  state.results.v_media_cards = { data: [{ id: "s", type: "tv_show", release_year: "2020" }], error: null };
   state.results.v_media_series_years = { data: null, error: { code: "42P01" } };
   await expect(fetchMediaCardsServer()).rejects.toMatchObject({
     name: "MediaRepositoryError",
     message: "Media repository operation failed: fetch series year aggregates",
   });
-  expect(state.executed.map((query) => query.table)).toEqual(["v_all_media", "v_media_series_years"]);
+  expect(state.executed.map((query) => query.table)).toEqual(["v_media_cards", "v_media_series_years"]);
 });
 
 test(
@@ -399,7 +399,7 @@ test("getAlbumStats throws MediaRepositoryError when album RPC fails", async () 
 test("fetchMediaCardsServer retries on transient gateway timeout and succeeds on retry", async () => {
   let attempt = 0;
   // @ts-expect-error test dynamic mock function
-  state.results.v_all_media = () => {
+  state.results.v_media_cards = () => {
     attempt++;
     if (attempt === 1) {
       return { data: null, error: { message: "Gateway Timeout" }, count: 0 };
@@ -414,9 +414,9 @@ test("fetchMediaCardsServer retries on transient gateway timeout and succeeds on
 });
 
 test("fetchMediaCardsServer applies compound date sort with sort_date, first_air_date and id", async () => {
-  state.results.v_all_media = { data: [{ id: "s1", type: "tv_show" }], error: null };
+  state.results.v_media_cards = { data: [{ id: "s1", type: "tv_show" }], error: null };
   await fetchMediaCardsServer({ type: "tv_show", sort: "date_desc", limit: 10 });
-  const query = state.executed.find((req) => req.table === "v_all_media");
+  const query = state.executed.find((req) => req.table === "v_media_cards");
   expect(query?.orders).toEqual([
     { column: "sort_date", ascending: false, nullsFirst: false },
     { column: "first_air_date", ascending: false, nullsFirst: false },
@@ -425,15 +425,15 @@ test("fetchMediaCardsServer applies compound date sort with sort_date, first_air
 });
 
 test("fetchMediaCardsServer applies decoupled year interval filter on last_air_date and first_air_date", async () => {
-  state.results.v_all_media = { data: [{ id: "s1", type: "tv_show" }], error: null };
+  state.results.v_media_cards = { data: [{ id: "s1", type: "tv_show" }], error: null };
   await fetchMediaCardsServer({ type: "tv_show", startYear: "2010", endYear: "2015", limit: 10 });
-  const query = state.executed.find((req) => req.table === "v_all_media");
+  const query = state.executed.find((req) => req.table === "v_media_cards");
   expect(query?.gtes).toEqual([{ column: "last_air_date", value: "2010-01-01" }]);
   expect(query?.ltes).toEqual([{ column: "first_air_date", value: "2015-12-31" }]);
 });
 
 test("searchMediaServer filters music singles by type, year, and listened/want status", async () => {
-  state.results.v_all_media = { data: [{ id: "t1", type: "music", title: "单曲" }], error: null, count: 1 };
+  state.results.v_media_cards = { data: [{ id: "t1", type: "music", title: "单曲" }], error: null, count: 1 };
   await searchMediaServer({
     type: "music",
     status: "watched",
@@ -441,7 +441,7 @@ test("searchMediaServer filters music singles by type, year, and listened/want s
     endYear: "2082",
     limit: 30,
   });
-  const query = state.executed.find((req) => req.table === "v_all_media" && !req.head);
+  const query = state.executed.find((req) => req.table === "v_media_cards" && !req.head);
   expect(query?.ins).toEqual([
     { column: "type", value: ["music"] },
     { column: "status", value: ["watched"] },
@@ -456,7 +456,7 @@ test("searchMediaServer filters music singles by type, year, and listened/want s
     startYear: "2082",
     endYear: "2082",
   });
-  const wantQuery = state.executed.find((req) => req.table === "v_all_media" && !req.head);
+  const wantQuery = state.executed.find((req) => req.table === "v_media_cards" && !req.head);
   expect(wantQuery?.ins).toEqual([
     { column: "type", value: ["music"] },
     { column: "status", value: ["want_to_watch"] },
@@ -503,7 +503,7 @@ test("series-only browsing uses the database function; plain catalogs keep the v
 
   state.executed = [];
   await searchMediaServer({ type: "movie" });
-  expect(state.executed.every((query) => query.table === "v_all_media")).toBe(true);
+  expect(state.executed.every((query) => query.table === "v_media_cards")).toBe(true);
   expect(state.executed[0].ins).toEqual([{ column: "type", value: ["movie"] }]);
 });
 
@@ -550,7 +550,7 @@ test("type-only keyword search still forwards types to search_media", async () =
 test(
   "upcoming filter is OR-combined with watch statuses",
   /* 验证“即将上映”与观看状态同选时按任一满足合并，数据与计数查询一致。 */ async () => {
-    state.results.v_all_media = { data: [], error: null, count: 0 };
+    state.results.v_media_cards = { data: [], error: null, count: 0 };
     await searchMediaServer({ status: "want_to_watch", upcoming: true });
     const [dataQuery, countQuery] = state.executed;
     expect(dataQuery.ors).toEqual([
@@ -563,7 +563,7 @@ test(
 test(
   "status values outside the allowlist never reach the or() expression",
   /* 验证即使调用方未校验，拼入 .or() 的状态也只保留允许值，防止 PostgREST 过滤注入。 */ async () => {
-    state.results.v_all_media = { data: [], error: null, count: 0 };
+    state.results.v_media_cards = { data: [], error: null, count: 0 };
     await searchMediaServer({ status: "watched,id.neq.0),title.eq.x", upcoming: true });
     expect(state.executed[0].ors).toEqual([
       expect.stringMatching(/^status\.in\.\(watched\),last_air_date\.gte\.\d{4}-\d{2}-\d{2}$/),
