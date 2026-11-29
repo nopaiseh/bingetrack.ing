@@ -7,7 +7,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-LOCAL_DB_URL="${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+# Fail-fast：拒绝非本机 LOCAL_DB_URL（仅 localhost／127.0.0.1／::1）。
+LOCAL_DB_URL="$(node "$ROOT/scripts/lib/local-db-url.mjs")"
 OUT_DIR="${OUT_DIR:-/tmp/bingetrack-explain}"
 mkdir -p "$OUT_DIR"
 

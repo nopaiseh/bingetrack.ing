@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MediaRepositoryError } from "@/lib/functions/media-repo/shared";
 
 const connection = vi.hoisted(() => vi.fn(async () => undefined));
 const reportHandledError = vi.hoisted(() => vi.fn());
@@ -6,11 +7,35 @@ const reportHandledError = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({
   connection: () => connection(),
 }));
-vi.mock("@/lib/report-error", () => ({
-  reportHandledError: (...args: unknown[]) => reportHandledError(...args),
-}));
+vi.mock("@/lib/report-error", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/report-error")>("@/lib/report-error");
+  return {
+    ...actual,
+    reportHandledError: (...args: unknown[]) => reportHandledError(...args),
+  };
+});
 
-const { handlePageDataError, loadSettledSections } = await import("@/lib/functions/page-data");
+const { handlePageDataError, isMissingSchemaCacheError, loadSettledSections } =
+  await import("@/lib/functions/page-data");
+
+describe("isMissingSchemaCacheError", () => {
+  it("识别假夹具上的 PGRST205／PGRST202（含 MediaRepositoryError.cause）", () => {
+    expect(isMissingSchemaCacheError({ code: "PGRST205", message: "Could not find the table" })).toBe(true);
+    expect(isMissingSchemaCacheError({ code: "PGRST202", message: "Could not find the function" })).toBe(true);
+    expect(
+      isMissingSchemaCacheError(
+        new MediaRepositoryError("fetch media list", {
+          code: "PGRST205",
+          message: "Could not find the table 'public.v_media_cards' in the schema cache",
+        }),
+      ),
+    ).toBe(true);
+    expect(isMissingSchemaCacheError({ code: "57014", message: "canceling statement due to statement timeout" })).toBe(
+      false,
+    );
+    expect(isMissingSchemaCacheError(new Error("db down"))).toBe(false);
+  });
+});
 
 describe("页面数据加载失败", () => {
   afterEach(() => {
@@ -25,12 +50,21 @@ describe("页面数据加载失败", () => {
     expect(() => handlePageDataError("home", error)).toThrow(error);
   });
 
-  it("构建期只记录并降级，避免数据库不可用阻断构建", () => {
+  it("构建期对 PGRST205 只 warn 并降级，不阻断构建", () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const error = { code: "PGRST205", message: "Could not find the table 'public.v_media_cards' in the schema cache" };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(() => handlePageDataError("sitemap", error)).not.toThrow();
+    expect(warn).toHaveBeenCalledWith(
+      "Missing schema object while fetching sitemap during build, falling back to empty content:",
+      error,
+    );
+  });
+
+  it("构建期其它错误仍抛出，不吞掉", () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const error = new Error("db down");
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(() => handlePageDataError("home", error)).not.toThrow();
-    expect(log).toHaveBeenCalledWith("Failed to fetch home data during build, falling back to empty content:", error);
+    expect(() => handlePageDataError("home", error)).toThrow(error);
   });
 });
 
@@ -93,14 +127,15 @@ describe("loadSettledSections", () => {
     expect(connection).not.toHaveBeenCalled();
   });
 
-  it("构建期单块失败时用 fallback，不抛出、不 connection", async () => {
+  it("构建期 PGRST205 单块失败时用 fallback + warn，不抛出、不 connection", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const missing = { code: "PGRST205", message: "Could not find the table" };
     const values = await loadSettledSections("series page", [
       {
         label: "stats",
         load: async () => {
-          throw new Error("outage");
+          throw new MediaRepositoryError("fetch media stats", missing);
         },
         fallback: null,
       },
@@ -108,7 +143,24 @@ describe("loadSettledSections", () => {
     ]);
     expect(values).toEqual([null, ["a"]]);
     expect(connection).not.toHaveBeenCalled();
-    expect(log).toHaveBeenCalled();
-    log.mockRestore();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("构建期非 schema-cache 错误仍抛出", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const boom = new Error("outage");
+    await expect(
+      loadSettledSections("series page", [
+        {
+          label: "stats",
+          load: async () => {
+            throw boom;
+          },
+          fallback: null,
+        },
+        { label: "cards", load: async () => ["a"], fallback: [] },
+      ]),
+    ).rejects.toBe(boom);
   });
 });

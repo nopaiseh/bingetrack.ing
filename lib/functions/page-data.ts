@@ -1,5 +1,8 @@
-import { reportHandledError } from "@/lib/report-error";
+import { findDbErrorFields, reportHandledError } from "@/lib/report-error";
 import { skipFullRouteCacheForDegrade } from "@/lib/functions/cache-degrade";
+
+/** PostgREST：关系未进 schema cache（PGRST205）或函数缺失（PGRST202）。 */
+const MISSING_SCHEMA_CACHE_CODES = new Set(["PGRST205", "PGRST202"]);
 
 /** 判断当前是否处于 `next build` 预渲染阶段。 */
 function isBuildPhase(): boolean {
@@ -7,12 +10,25 @@ function isBuildPhase(): boolean {
 }
 
 /**
- * 页面数据加载失败时的统一处理：构建期记录后降级为空数据，避免数据库不可用阻断构建；
- * 运行期重新抛出，让 ISR 继续提供上一次成功生成的页面，并由 Sentry 的 onRequestError 上报。
+ * 识别「迁移尚未落地／schema cache 未刷新」类错误（假夹具用 `{ code: "PGRST205" }` 即可）。
+ * 沿 MediaRepositoryError.cause 链查找 code。
+ */
+export function isMissingSchemaCacheError(error: unknown): boolean {
+  const code = findDbErrorFields(error)?.code;
+  return code != null && MISSING_SCHEMA_CACHE_CODES.has(code);
+}
+
+/**
+ * 页面数据加载失败时的统一处理：
+ * - 构建期仅对 PGRST205／PGRST202（缺视图／缺函数）降级为空数据并 console.warn，避免应用先于迁移部署时阻断构建；
+ * - 其它错误一律重新抛出（构建期也不吞）；运行期抛出，由 ISR／onRequestError 处理。
  */
 export function handlePageDataError(page: string, error: unknown): void {
-  if (!isBuildPhase()) throw error;
-  console.error(`Failed to fetch ${page} data during build, falling back to empty content:`, error);
+  if (!isBuildPhase() || !isMissingSchemaCacheError(error)) throw error;
+  console.warn(
+    `Missing schema object while fetching ${page} during build, falling back to empty content:`,
+    error,
+  );
 }
 
 export type PageSection<T> = {
@@ -23,21 +39,33 @@ export type PageSection<T> = {
 
 /**
  * 并行加载互不依赖的区块（Promise.allSettled）。
- * - 全部失败：运行期抛出（保留 ISR 旧页）；构建期用 fallback。
- * - 部分失败：失败块用 fallback；运行期上报并 connection() 退出 Full Route Cache。
+ * - 构建期：仅 PGRST205／PGRST202 用 fallback + console.warn；其它失败重新抛出。
+ * - 运行期全部失败：抛出（保留 ISR 旧页）；部分失败：失败块用 fallback 并 connection() 退出 Full Route Cache。
  */
 export async function loadSettledSections<const T extends readonly unknown[]>(
   page: string,
   sections: { [K in keyof T]: PageSection<T[K]> },
 ): Promise<{ [K in keyof T]: T[K] }> {
   const settled = await Promise.allSettled(sections.map((section) => section.load()));
+
+  if (isBuildPhase()) {
+    for (const result of settled) {
+      if (result.status === "rejected" && !isMissingSchemaCacheError(result.reason)) {
+        throw result.reason;
+      }
+    }
+  }
+
   const allFailed = settled.every((result) => result.status === "rejected");
 
   if (allFailed) {
     const first = settled[0];
     const reason = first.status === "rejected" ? first.reason : new Error(`Failed to fetch ${page}`);
     if (isBuildPhase()) {
-      console.error(`Failed to fetch ${page} data during build, falling back to empty content:`, reason);
+      console.warn(
+        `Missing schema object while fetching ${page} during build, falling back to empty content:`,
+        reason,
+      );
       return sections.map((section) => section.fallback) as { [K in keyof T]: T[K] };
     }
     reportHandledError(`Failed to fetch ${page}:`, reason);
@@ -50,8 +78,8 @@ export async function loadSettledSections<const T extends readonly unknown[]>(
     if (result.status === "fulfilled") return result.value;
     anyFailed = true;
     if (isBuildPhase()) {
-      console.error(
-        `Failed to fetch ${page} ${section.label} during build, falling back to empty content:`,
+      console.warn(
+        `Missing schema object while fetching ${page} ${section.label} during build, falling back to empty content:`,
         result.reason,
       );
     } else {

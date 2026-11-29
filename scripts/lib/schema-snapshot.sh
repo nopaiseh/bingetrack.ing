@@ -3,7 +3,8 @@
 set -euo pipefail
 
 SCHEMA_SNAPSHOT_PATH="${SCHEMA_SNAPSHOT_PATH:-supabase/schema_snapshot.sql}"
-LOCAL_DB_URL="${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+# Fail-fast：拒绝非本机 LOCAL_DB_URL（仅 localhost／127.0.0.1／::1）。
+LOCAL_DB_URL="$(node "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/local-db-url.mjs")"
 
 normalize_schema_sql() {
   # Strip dump noise that is not structural: comments, psql meta, blank-run padding,
