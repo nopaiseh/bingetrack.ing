@@ -3,6 +3,8 @@ import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { useSyncExternalStore } from "react";
 import SearchClient from "@/app/search/SearchClient";
 import { buildMediaSearchQuery } from "@/lib/api/search-state";
+import type { MediaCard } from "@/lib/types";
+import type { SearchCategoryTab } from "@/components/search/search-category-tabs";
 
 vi.mock(
   "next/navigation",
@@ -39,6 +41,21 @@ afterEach(() => {
 
 const options = { genres: [], regions: [], languages: [], years: [] };
 
+function searchProps(
+  initialResult: { rows: MediaCard[]; total: number; error: string | null; key: string },
+  category: SearchCategoryTab = "movie",
+  counts: Record<SearchCategoryTab, number | null>,
+  autoPicked = false,
+) {
+  return {
+    initialOptions: options,
+    initialResult,
+    initialCategory: category,
+    initialAutoPicked: autoPicked,
+    initialCounts: counts,
+  };
+}
+
 /** 首屏结果键与当前 URL 对齐。 */
 const resultFor = (search: string, total = 0) => ({
   rows: [],
@@ -61,24 +78,26 @@ function mockCountsAndResults(totals: Record<string, number | "fail">) {
 
 test("tabs render per-category counts from parallel /api/media requests", async () => {
   window.history.replaceState(null, "", "/search?q=夜&type=movie");
-  mockCountsAndResults({ movie: 12, tv_show: 6, album: 7, music: 0, book: 3 });
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?q=夜&type=movie", 12)} />);
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  mockCountsAndResults(counts);
+  render(<SearchClient {...searchProps(resultFor("?q=夜&type=movie", 12), "movie", counts)} />);
 
   const tablist = await screen.findByRole("tablist", { name: "按分类查看搜索结果" });
-  await waitFor(() => {
-    expect(within(tablist).getByRole("tab", { name: /电影/ })).toHaveTextContent("12");
-    expect(within(tablist).getByRole("tab", { name: /电视节目/ })).toHaveTextContent("6");
-    expect(within(tablist).getByRole("tab", { name: /专辑/ })).toHaveTextContent("7");
-    expect(within(tablist).getByRole("tab", { name: /歌曲/ })).toHaveTextContent("0");
-    expect(within(tablist).getByRole("tab", { name: /图书/ })).toHaveTextContent("3");
-  });
+  expect(within(tablist).getByRole("tab", { name: /电影/ })).toHaveTextContent("12");
+  expect(within(tablist).getByRole("tab", { name: /电视节目/ })).toHaveTextContent("6");
+  expect(within(tablist).getByRole("tab", { name: /专辑/ })).toHaveTextContent("7");
+  expect(within(tablist).getByRole("tab", { name: /歌曲/ })).toHaveTextContent("0");
+  expect(within(tablist).getByRole("tab", { name: /图书/ })).toHaveTextContent("3");
   expect(within(tablist).getByRole("tab", { name: /电影/ })).toHaveAttribute("aria-selected", "true");
+  expect(within(tablist).getByRole("tab", { name: /电影/ })).toHaveAttribute("aria-controls", "search-panel-movie");
+  expect(within(tablist).getByRole("tab", { name: /专辑/ })).not.toHaveAttribute("aria-controls");
 });
 
 test("default tab is the category with the largest count when type is missing", async () => {
   window.history.replaceState(null, "", "/search?q=夜");
-  mockCountsAndResults({ movie: 3, tv_show: 12, album: 7, music: 1, book: 0 });
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?q=夜", 23)} />);
+  const counts = { movie: 3, tv_show: 12, album: 7, music: 1, book: 0 };
+  mockCountsAndResults(counts);
+  render(<SearchClient {...searchProps(resultFor("?q=夜&type=tv_show", 12), "tv_show", counts, true)} />);
 
   await waitFor(() => {
     expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
@@ -90,11 +109,12 @@ test("default tab is the category with the largest count when type is missing", 
 
 test("empty category tab is disabled and not selectable", async () => {
   window.history.replaceState(null, "", "/search?q=夜&type=movie");
-  mockCountsAndResults({ movie: 12, tv_show: 6, album: 0, music: 0, book: 3 });
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?q=夜&type=movie", 12)} />);
+  const counts = { movie: 12, tv_show: 6, album: 0, music: 0, book: 3 };
+  mockCountsAndResults(counts);
+  render(<SearchClient {...searchProps(resultFor("?q=夜&type=movie", 12), "movie", counts)} />);
 
-  const album = await screen.findByRole("tab", { name: /专辑/ });
-  await waitFor(() => expect(album).toBeDisabled());
+  const album = screen.getByRole("tab", { name: /专辑/ });
+  expect(album).toBeDisabled();
   expect(album).toHaveAttribute("aria-selected", "false");
   fireEvent.click(album);
   expect(new URLSearchParams(window.location.search).get("type")).toBe("movie");
@@ -102,12 +122,11 @@ test("empty category tab is disabled and not selectable", async () => {
 
 test("clicking a tab updates the URL type and resets page", async () => {
   window.history.replaceState(null, "", "/search?q=夜&type=movie&page=2&status=watched");
-  mockCountsAndResults({ movie: 40, tv_show: 6, album: 7, music: 1, book: 3 });
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?q=夜&type=movie&page=2&status=watched", 40)} />);
+  const counts = { movie: 40, tv_show: 6, album: 7, music: 1, book: 3 };
+  mockCountsAndResults(counts);
+  render(<SearchClient {...searchProps(resultFor("?q=夜&type=movie&page=2&status=watched", 40), "movie", counts)} />);
 
-  const album = await screen.findByRole("tab", { name: /专辑/ });
-  await waitFor(() => expect(album).not.toBeDisabled());
-  fireEvent.click(album);
+  fireEvent.click(screen.getByRole("tab", { name: /专辑/ }));
 
   await waitFor(() => {
     const params = new URLSearchParams(window.location.search);
@@ -121,24 +140,42 @@ test("clicking a tab updates the URL type and resets page", async () => {
 
 test("failed category count shows a dash instead of breaking other tabs", async () => {
   window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: null, album: 7, music: 0, book: 3 };
   mockCountsAndResults({ movie: 12, tv_show: "fail", album: 7, music: 0, book: 3 });
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie", 12)} />);
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
 
-  const tablist = await screen.findByRole("tablist", { name: "按分类查看搜索结果" });
+  const tablist = screen.getByRole("tablist", { name: "按分类查看搜索结果" });
+  expect(within(tablist).getByRole("tab", { name: /电视节目/ })).toHaveTextContent("—");
+  expect(within(tablist).getByRole("tab", { name: /电影/ })).toHaveTextContent("12");
+  expect(within(tablist).getByRole("tab", { name: /专辑/ })).toHaveTextContent("7");
+});
+
+test("changing the query shows ellipsis until new counts arrive, and re-picks when current type is empty", async () => {
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  mockCountsAndResults({ movie: 0, tv_show: 9, album: 0, music: 0, book: 0 });
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
+
+  fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "新词" } });
   await waitFor(() => {
-    expect(within(tablist).getByRole("tab", { name: /电视节目/ })).toHaveTextContent("—");
-    expect(within(tablist).getByRole("tab", { name: /电影/ })).toHaveTextContent("12");
-    expect(within(tablist).getByRole("tab", { name: /专辑/ })).toHaveTextContent("7");
+    expect(screen.getByRole("tab", { name: /电影/ })).toHaveTextContent("…");
+  });
+  await waitFor(() => {
+    expect(screen.getByRole("tab", { name: /电视节目/ })).toHaveTextContent("9");
+  });
+  await waitFor(() => {
+    expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
   });
 });
 
 test("arrow keys move among selectable category tabs", async () => {
   window.history.replaceState(null, "", "/search?type=movie");
-  mockCountsAndResults({ movie: 12, tv_show: 6, album: 0, music: 1, book: 0 });
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie", 12)} />);
+  const counts = { movie: 12, tv_show: 6, album: 0, music: 1, book: 0 };
+  mockCountsAndResults(counts);
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
 
-  const movie = await screen.findByRole("tab", { name: /电影/ });
-  await waitFor(() => expect(screen.getByRole("tab", { name: /歌曲/ })).not.toBeDisabled());
+  const movie = screen.getByRole("tab", { name: /电影/ });
+  expect(screen.getByRole("tab", { name: /歌曲/ })).not.toBeDisabled();
   movie.focus();
   const tablist = screen.getByRole("tablist", { name: "按分类查看搜索结果" });
   fireEvent.keyDown(tablist, { key: "ArrowRight" });
@@ -157,8 +194,9 @@ test("arrow keys move among selectable category tabs", async () => {
 
 test("filter panel no longer exposes a duplicate type multi-select", async () => {
   window.history.replaceState(null, "", "/search?type=movie");
-  mockCountsAndResults({ movie: 1, tv_show: 0, album: 0, music: 0, book: 0 });
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie", 1)} />);
+  const counts = { movie: 1, tv_show: 0, album: 0, music: 0, book: 0 };
+  mockCountsAndResults(counts);
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 1), "movie", counts)} />);
 
   expect(screen.queryByRole("group", { name: "分类" })).not.toBeInTheDocument();
   expect(screen.getByRole("tablist", { name: "按分类查看搜索结果" })).toBeInTheDocument();

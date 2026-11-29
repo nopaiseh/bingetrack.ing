@@ -5,6 +5,7 @@ import {
   fetchSearchCategoryCounts,
   pickDefaultCategoryTab,
   readSingleCategoryType,
+  resolveCategoryAfterCounts,
   SEARCH_CATEGORY_TABS,
   searchCategoryLabel,
 } from "@/components/search/search-category-tabs";
@@ -12,19 +13,14 @@ import {
 describe("search category tabs helpers", () => {
   it("lists media categories with existing Chinese labels", () => {
     expect([...SEARCH_CATEGORY_TABS]).toEqual(["movie", "tv_show", "album", "music", "book"]);
-    expect(SEARCH_CATEGORY_TABS.map(searchCategoryLabel)).toEqual([
-      "电影",
-      "电视节目",
-      "专辑",
-      "歌曲",
-      "图书",
-    ]);
+    expect(SEARCH_CATEGORY_TABS.map(searchCategoryLabel)).toEqual(["电影", "电视节目", "专辑", "歌曲", "图书"]);
   });
 
-  it("reads only a single media category from type=", () => {
+  it("requires a strict single category value from type=", () => {
     expect(readSingleCategoryType([])).toBeNull();
     expect(readSingleCategoryType(["movie"])).toBe("movie");
     expect(readSingleCategoryType(["movie", "tv_show"])).toBeNull();
+    expect(readSingleCategoryType(["movie", "series"])).toBeNull();
     expect(readSingleCategoryType(["series"])).toBeNull();
     expect(readSingleCategoryType(["music"])).toBe("music");
   });
@@ -41,6 +37,14 @@ describe("search category tabs helpers", () => {
     ).toBe("tv_show");
     expect(pickDefaultCategoryTab({ movie: 0, tv_show: 0, album: 0, music: 0, book: 0 })).toBe("movie");
     expect(pickDefaultCategoryTab({ movie: null, tv_show: null, album: 2, music: null, book: null })).toBe("album");
+  });
+
+  it("keeps the current type after counts refresh only when it still has results", () => {
+    const counts = { movie: 0, tv_show: 4, album: 1, music: 0, book: 2 };
+    expect(resolveCategoryAfterCounts("movie", counts)).toBe("tv_show");
+    expect(resolveCategoryAfterCounts("book", counts)).toBe("book");
+    expect(resolveCategoryAfterCounts("album", { ...counts, album: null })).toBe("tv_show");
+    expect(resolveCategoryAfterCounts(null, counts)).toBe("tv_show");
   });
 
   it("builds a limit=1 count query for one type while keeping other filters", () => {

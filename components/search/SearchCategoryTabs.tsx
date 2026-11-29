@@ -11,11 +11,14 @@ import {
 export default function SearchCategoryTabs({
   selected,
   counts,
+  countsReady,
   onSelect,
   autoPicked,
 }: {
   selected: SearchCategoryTab | null;
   counts: Readonly<Partial<Record<SearchCategoryTab, number | null>>> | null;
+  /** 当前筛选的计数是否已对齐；未对齐时显示「…」避免挂旧数字。 */
+  countsReady: boolean;
   onSelect: (type: SearchCategoryTab) => void;
   /** 无 ?type= 时由计数自动选中最佳分类后提示一句。 */
   autoPicked?: boolean;
@@ -33,7 +36,7 @@ export default function SearchCategoryTabs({
     if (tabRect.left < listRect.left || tabRect.right > listRect.right) {
       activeButton.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
     }
-  }, [selected, counts]);
+  }, [selected, counts, countsReady]);
 
   /** 仅在可选（非空）标签间移动；Home／End 跳到两端可选标签。 */
   function onTabListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -41,7 +44,7 @@ export default function SearchCategoryTabs({
     if (key !== "ArrowLeft" && key !== "ArrowRight" && key !== "Home" && key !== "End") return;
 
     const selectable = SEARCH_CATEGORY_TABS.filter((type) => {
-      const count = counts?.[type];
+      const count = countsReady ? counts?.[type] : undefined;
       if (type === selected) return true;
       return count !== 0;
     });
@@ -72,11 +75,11 @@ export default function SearchCategoryTabs({
       >
         <div className="flex w-max min-w-full items-center gap-2 py-0.5">
           {SEARCH_CATEGORY_TABS.map((type) => {
-            const count = counts?.[type];
-            const countLabel = counts == null ? "…" : count === null ? "—" : String(count);
+            const count = countsReady ? counts?.[type] : undefined;
+            const countLabel = !countsReady || count === undefined ? "…" : count === null ? "—" : String(count);
             const isSelected = selected === type;
-            const isEmpty = count === 0;
-            const disabled = isEmpty && !isSelected;
+            const isEmpty = countsReady && count === 0;
+            const disabled = Boolean(isEmpty && !isSelected);
             return (
               <button
                 key={type}
@@ -86,7 +89,7 @@ export default function SearchCategoryTabs({
                 type="button"
                 role="tab"
                 id={`search-tab-${type}`}
-                aria-controls={`search-panel-${type}`}
+                aria-controls={isSelected ? `search-panel-${type}` : undefined}
                 aria-selected={isSelected}
                 tabIndex={isSelected ? 0 : -1}
                 disabled={disabled}
@@ -107,9 +110,7 @@ export default function SearchCategoryTabs({
           })}
         </div>
       </div>
-      {autoPicked ? (
-        <p className="mt-2 text-xs text-fg-muted">已为你打开匹配最好的分类。空分类不可选。</p>
-      ) : null}
+      {autoPicked ? <p className="mt-2 text-xs text-fg-muted">已为你打开匹配最好的分类。空分类不可选。</p> : null}
     </div>
   );
 }

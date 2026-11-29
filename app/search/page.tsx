@@ -1,11 +1,18 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import SearchClient from "./SearchClient";
+import {
+  fetchSearchCategoryCountsServer,
+  pickDefaultCategoryTab,
+  readSingleCategoryType,
+  withCategoryType,
+  type SearchCategoryTab,
+} from "@/components/search/search-category-tabs";
 import { fetchSearchOptionsServer, hasOnlyKnownTagFilters } from "@/lib/functions/search-options";
 import { searchCachedMedia } from "@/lib/functions/cached-media";
 import { searchMediaServer } from "@/lib/functions/media-repo";
 import { ApiValidationError, parseMediaSearchParams } from "@/lib/api/media-params";
-import { buildMediaSearchQuery, hasOnlyKnownFilterValues } from "@/lib/api/search-state";
+import { buildMediaSearchQuery, hasOnlyKnownFilterValues, readFilters } from "@/lib/api/search-state";
 import { reportHandledError } from "@/lib/report-error";
 import type { FetchMediaListOptions, MediaCard } from "@/lib/types";
 
@@ -40,6 +47,30 @@ export async function generateMetadata({
   };
 }
 
+/** 无合法单一 type 时按各类总数选默认分类，直接查该类结果，避免先查混合结果再丢掉。 */
+async function resolveCategoryForSearch(params: URLSearchParams): Promise<{
+  params: URLSearchParams;
+  category: SearchCategoryTab;
+  autoPicked: boolean;
+  counts: Record<SearchCategoryTab, number | null>;
+}> {
+  const current = readSingleCategoryType(readFilters(params).type);
+  if (current) {
+    const counts = await fetchSearchCategoryCountsServer(params, async (query) => {
+      const data = await searchMediaServer(parseMediaSearchParams(new URLSearchParams(query)));
+      return data.total;
+    });
+    return { params, category: current, autoPicked: false, counts };
+  }
+
+  const counts = await fetchSearchCategoryCountsServer(params, async (query) => {
+    const data = await searchMediaServer(parseMediaSearchParams(new URLSearchParams(query)));
+    return data.total;
+  });
+  const category = pickDefaultCategoryTab(counts);
+  return { params: withCategoryType(params, category), category, autoPicked: true, counts };
+}
+
 /** 分类、状态、排序或类型／地区／语言含未知值时返回 404；否则将路由参数规范化为查询字符串，校验后读取首屏结果，再传给客户端搜索组件。 */
 export default async function SearchPage({
   searchParams,
@@ -53,17 +84,19 @@ export default async function SearchPage({
     if (first !== undefined) params.set(key, first);
   }
   if (!hasOnlyKnownFilterValues(params)) notFound();
-  const key = buildMediaSearchQuery(params);
+
   const initialOptions = await fetchSearchOptionsServer();
   // notFound() 以抛错实现，须放在下方 try 之外。
-  const tags = new URLSearchParams(key);
   if (
     !hasOnlyKnownTagFilters(
-      { genre: tags.get("genre"), region: tags.get("region"), language: tags.get("language") },
+      { genre: params.get("genre"), region: params.get("region"), language: params.get("language") },
       initialOptions,
     )
   )
     notFound();
+
+  const resolved = await resolveCategoryForSearch(params);
+  const key = buildMediaSearchQuery(resolved.params);
 
   let initialResult: { rows: MediaCard[]; total: number; key: string; error: string | null };
   try {
@@ -81,5 +114,14 @@ export default async function SearchPage({
       error: invalid ? "搜索条件无效，请检查搜索词和筛选条件。" : "暂时无法加载搜索结果，请稍后重试。",
     };
   }
-  return <SearchClient key={key} initialOptions={initialOptions} initialResult={initialResult} />;
+  return (
+    <SearchClient
+      key={key}
+      initialOptions={initialOptions}
+      initialResult={initialResult}
+      initialCategory={resolved.category}
+      initialAutoPicked={resolved.autoPicked}
+      initialCounts={resolved.counts}
+    />
+  );
 }

@@ -1,23 +1,26 @@
 import { TYPE_FILTER_ORDER, TYPE_OPTIONS } from "@/components/search/search-model";
 import { buildMediaSearchQuery, readFilters, writeFilters } from "@/lib/api/search-state";
-import { isSearchDbMediaType, type SearchDbMediaType } from "@/lib/media-types";
 
 /** 搜索分类标签顺序：与 TYPE_FILTER_ORDER 一致（电影／电视节目／专辑／歌曲／图书）。 */
 export const SEARCH_CATEGORY_TABS = TYPE_FILTER_ORDER;
 
 export type SearchCategoryTab = (typeof SEARCH_CATEGORY_TABS)[number];
 
+const CATEGORY_TAB_SET = new Set<string>(SEARCH_CATEGORY_TABS);
+
 /** 分类标签中文名；专辑用「专辑」以区别于顶栏「音乐」。 */
 export function searchCategoryLabel(type: SearchCategoryTab): string {
   return TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
 }
 
-/** URL `type=` 恰好对应一个可搜索分类时返回该分类，否则 null（多选／系列／空）。 */
+/**
+ * URL `type=` 必须恰好一个分类标签值才算选中；多值、混入 series、或非法值一律视为无 type。
+ * （例如 `movie,series` 不能当成电影标签，否则 series 条件会残留在查询里。）
+ */
 export function readSingleCategoryType(types: readonly string[]): SearchCategoryTab | null {
-  const mediaTypes = types.filter((type): type is SearchDbMediaType => isSearchDbMediaType(type));
-  if (mediaTypes.length !== 1) return null;
-  const only = mediaTypes[0];
-  return SEARCH_CATEGORY_TABS.includes(only) ? only : null;
+  if (types.length !== 1) return null;
+  const only = types[0];
+  return CATEGORY_TAB_SET.has(only) ? (only as SearchCategoryTab) : null;
 }
 
 /** 计数失败用 null；有结果时取最大，平手按 SEARCH_CATEGORY_TABS 顺序；全空或全失败时取第一个。 */
@@ -35,6 +38,21 @@ export function pickDefaultCategoryTab(
     }
   }
   return best;
+}
+
+/**
+ * 计数刷新后是否保留当前 URL 分类：该类仍有结果（>0）则保留，否则改选最多的一类。
+ * 计数失败（null）时也改选，避免停在未知／空分类。
+ */
+export function resolveCategoryAfterCounts(
+  current: SearchCategoryTab | null,
+  counts: Readonly<Partial<Record<SearchCategoryTab, number | null>>>,
+): SearchCategoryTab {
+  if (current != null) {
+    const count = counts[current];
+    if (typeof count === "number" && count > 0) return current;
+  }
+  return pickDefaultCategoryTab(counts);
 }
 
 /** 生成计数请求键：去掉分页与 type／series，保留 q 与其余筛选。 */
@@ -55,6 +73,14 @@ export function buildCategoryCountQuery(searchParams: URLSearchParams, type: Sea
   return api.toString();
 }
 
+/** 写入单一分类并清除页码，供服务端解析与客户端同步 URL。 */
+export function withCategoryType(searchParams: URLSearchParams, type: SearchCategoryTab): URLSearchParams {
+  const params = new URLSearchParams(searchParams.toString());
+  writeFilters(params, { ...readFilters(params), type: [type] });
+  params.delete("page");
+  return params;
+}
+
 /**
  * 用当前筛选条件分别请求各类 `total`；`limit=1` 以尽量少拉行。
  * `Promise.allSettled`：任一失败记为 null（界面显示「—」），不影响其余。
@@ -72,6 +98,26 @@ export async function fetchSearchCategoryCounts(
     }),
   );
 
+  return countsFromSettled(settled);
+}
+
+/** 服务端按分类取 total（不经 HTTP），供首屏选定默认标签。 */
+export async function fetchSearchCategoryCountsServer(
+  searchParams: URLSearchParams,
+  fetchTotal: (query: string) => Promise<number>,
+): Promise<Record<SearchCategoryTab, number | null>> {
+  const settled = await Promise.allSettled(
+    SEARCH_CATEGORY_TABS.map(async (type) => {
+      const total = await fetchTotal(buildCategoryCountQuery(searchParams, type));
+      return { type, total };
+    }),
+  );
+  return countsFromSettled(settled);
+}
+
+function countsFromSettled(
+  settled: PromiseSettledResult<{ type: SearchCategoryTab; total: number }>[],
+): Record<SearchCategoryTab, number | null> {
   const counts = Object.fromEntries(SEARCH_CATEGORY_TABS.map((type) => [type, null])) as Record<
     SearchCategoryTab,
     number | null

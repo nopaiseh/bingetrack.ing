@@ -3,6 +3,7 @@ import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { useSyncExternalStore } from "react";
 import SearchClient from "@/app/search/SearchClient";
 import { buildMediaSearchQuery } from "@/lib/api/search-state";
+import type { MediaCard } from "@/lib/types";
 
 vi.mock(
   "next/navigation",
@@ -48,6 +49,21 @@ afterEach(
 );
 
 const options = { genres: [], regions: [], languages: [], years: [] };
+
+const emptyCounts = { movie: 5, tv_show: 2, album: 1, music: 0, book: 1 } as const;
+function searchProps(
+  initialResult: { rows: MediaCard[]; total: number; error: string | null; key: string },
+  category: "movie" | "tv_show" | "album" | "music" | "book" = "movie",
+  counts: Record<string, number | null> = emptyCounts,
+) {
+  return {
+    initialOptions: options,
+    initialResult,
+    initialCategory: category,
+    initialAutoPicked: false,
+    initialCounts: counts as typeof emptyCounts,
+  };
+}
 /** 构造带指定 URL 查询键的空首屏结果，并提供可分页的固定总数。 */
 const resultFor = (search: string, total = 62) => ({
   rows: [],
@@ -62,7 +78,7 @@ test(
     vi.useFakeTimers();
     try {
       window.history.replaceState(null, "", "/search?q=电影&type=movie&page=2");
-      const props = { initialOptions: options, initialResult: resultFor(window.location.search) };
+      const props = searchProps(resultFor(window.location.search));
       const view = render(<SearchClient {...props} />);
       await act(/* 推进模拟时间，让首轮挂载的防抖任务完成。 */ () => vi.advanceTimersByTimeAsync(500));
       expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
@@ -87,15 +103,17 @@ test(
   "editing the query resets pagination and requests the new URL",
   /* 验证修改搜索词会清除旧页码，并为新查询发起媒体请求。 */ async () => {
     window.history.replaceState(null, "", "/search?type=movie&page=2");
-    render(<SearchClient initialOptions={options} initialResult={resultFor(window.location.search)} />);
+    render(<SearchClient {...searchProps(resultFor(window.location.search))} />);
     fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "王家卫" } });
-    await waitFor(/* 等待新关键词的媒体请求。 */ () => {
-      const mediaCall = vi.mocked(fetch).mock.calls.find((call) => {
-        const url = new URL(String(call[0]), "http://localhost");
-        return url.searchParams.get("q") === "王家卫" && url.searchParams.get("limit") !== "1";
-      });
-      expect(mediaCall).toBeTruthy();
-    });
+    await waitFor(
+      /* 等待新关键词的媒体请求。 */ () => {
+        const mediaCall = vi.mocked(fetch).mock.calls.find((call) => {
+          const url = new URL(String(call[0]), "http://localhost");
+          return url.searchParams.get("q") === "王家卫" && url.searchParams.get("limit") !== "1";
+        });
+        expect(mediaCall).toBeTruthy();
+      },
+    );
     expect(new URLSearchParams(window.location.search).has("page")).toBe(false);
     await screen.findByText("找到 5 部作品");
   },
@@ -105,19 +123,21 @@ test(
   "history restoration updates the query without deleting its page",
   /* 验证历史地址恢复时输入词同步更新，同时保留历史页码。 */ async () => {
     window.history.replaceState(null, "", "/search?q=新&type=movie&page=1");
-    render(<SearchClient initialOptions={options} initialResult={resultFor(window.location.search)} />);
+    render(<SearchClient {...searchProps(resultFor(window.location.search))} />);
     act(
       /* 在 React 更新边界内恢复旧搜索词和第二页地址。 */ () => {
         window.history.replaceState(null, "", "/search?q=旧&type=movie&page=2");
       },
     );
-    await waitFor(/* 等待历史地址变化触发的媒体请求。 */ () => {
-      const mediaCall = vi.mocked(fetch).mock.calls.find((call) => {
-        const url = new URL(String(call[0]), "http://localhost");
-        return url.searchParams.get("q") === "旧" && url.searchParams.get("limit") !== "1";
-      });
-      expect(mediaCall).toBeTruthy();
-    });
+    await waitFor(
+      /* 等待历史地址变化触发的媒体请求。 */ () => {
+        const mediaCall = vi.mocked(fetch).mock.calls.find((call) => {
+          const url = new URL(String(call[0]), "http://localhost");
+          return url.searchParams.get("q") === "旧" && url.searchParams.get("limit") !== "1";
+        });
+        expect(mediaCall).toBeTruthy();
+      },
+    );
     expect(screen.getByRole("textbox", { name: "搜索媒体" })).toHaveValue("旧");
     expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
     await screen.findByText("找到 5 部作品");
@@ -136,7 +156,7 @@ test(
       }
       throw new TypeError("offline");
     });
-    render(<SearchClient initialOptions={options} initialResult={resultFor("?q=旧&type=movie")} />);
+    render(<SearchClient {...searchProps(resultFor("?q=旧&type=movie"))} />);
     fireEvent.click(await screen.findByRole("button", { name: "重试" }));
     vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ rows: [], total: 0 })));
     fireEvent.click(await screen.findByRole("button", { name: "重试" }));
@@ -148,7 +168,7 @@ test(
   "overlong shared query explains the limit without requesting",
   /* 超长链接不再触发无效请求，修改后可恢复。 */ async () => {
     window.history.replaceState(null, "", `/search?q=${"a".repeat(101)}&type=movie`);
-    render(<SearchClient initialOptions={options} initialResult={resultFor(window.location.search)} />);
+    render(<SearchClient {...searchProps(resultFor(window.location.search))} />);
     expect(screen.getByRole("tooltip")).toHaveTextContent("搜索词最多 100 个字符，请缩短后再搜索。");
     expect(screen.getByRole("textbox", { name: "搜索媒体" })).toHaveAttribute("aria-invalid", "true");
     expect(fetch).not.toHaveBeenCalled();
@@ -168,7 +188,7 @@ test(
       }
       return new Response("{}", { status: 400 });
     });
-    render(<SearchClient initialOptions={options} initialResult={resultFor("?q=旧&type=movie")} />);
+    render(<SearchClient {...searchProps(resultFor("?q=旧&type=movie"))} />);
     expect(await screen.findByRole("alert")).toHaveTextContent("搜索条件无效");
   },
 );
@@ -177,7 +197,7 @@ test(
   "filter selection and sort direction are accessible",
   /* 验证切换后读屏可识别选中状态及排序方向。 */ async () => {
     window.history.replaceState(null, "", "/search?type=movie");
-    render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie", 0)} />);
+    render(<SearchClient {...searchProps(resultFor("?type=movie", 0))} />);
     const director = screen.getByRole("button", { name: "导演" });
     expect(director).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(director);
@@ -196,7 +216,7 @@ test(
   "search limit tooltip only appears above 100 characters",
   /* 正常输入不占提示空间，超长输入不更新地址或发送媒体请求，缩短后隐藏提示。 */ async () => {
     window.history.replaceState(null, "", "/search?type=movie");
-    render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie", 0)} />);
+    render(<SearchClient {...searchProps(resultFor("?type=movie", 0))} />);
     const input = screen.getByRole("textbox", { name: "搜索媒体" });
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
     vi.useFakeTimers();
@@ -207,10 +227,13 @@ test(
       fireEvent.change(input, { target: { value: "a".repeat(101) } });
       expect(screen.getByRole("tooltip")).toHaveTextContent("最多 100 个字符");
       await act(/* 等待防抖窗口，确认没有超长媒体请求。 */ () => vi.advanceTimersByTimeAsync(500));
-      const mediaCalls = vi.mocked(fetch).mock.calls.slice(mediaCallsBefore).filter((call) => {
-        const url = new URL(String(call[0]), "http://localhost");
-        return url.searchParams.get("limit") !== "1" && (url.searchParams.get("q")?.length ?? 0) > 100;
-      });
+      const mediaCalls = vi
+        .mocked(fetch)
+        .mock.calls.slice(mediaCallsBefore)
+        .filter((call) => {
+          const url = new URL(String(call[0]), "http://localhost");
+          return url.searchParams.get("limit") !== "1" && (url.searchParams.get("q")?.length ?? 0) > 100;
+        });
       expect(mediaCalls).toHaveLength(0);
       expect(new URLSearchParams(window.location.search).get("q")).toBeNull();
       fireEvent.change(input, { target: { value: "a".repeat(100) } });
@@ -225,9 +248,7 @@ test(
   "active filter chips display status and can be cleared while keeping type tab",
   /* 验证已选标签栏展示状态，清空后保留分类标签。 */ async () => {
     window.history.replaceState(null, "", "/search?type=movie&status=want_to_watch");
-    render(
-      <SearchClient initialOptions={options} initialResult={resultFor("?type=movie&status=want_to_watch", 0)} />,
-    );
+    render(<SearchClient {...searchProps(resultFor("?type=movie&status=want_to_watch", 0))} />);
 
     expect(screen.getByText("已选条件:")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "移除分类筛选：电影" })).not.toBeInTheDocument();
@@ -288,7 +309,7 @@ test("renders media status badge on search result cards", async () => {
   };
 
   window.history.replaceState(null, "", "/search?type=movie");
-  render(<SearchClient initialOptions={options} initialResult={resultWithStatus} />);
+  render(<SearchClient {...searchProps(resultWithStatus)} />);
 
   await waitFor(() => {
     expect(screen.getAllByTestId("media-card-status-badge").length).toBeGreaterThan(0);
@@ -301,7 +322,7 @@ test("the results heading follows the committed URL query, not unsubmitted input
   vi.useFakeTimers();
   try {
     window.history.replaceState(null, "", "/search?q=旧词&type=movie");
-    render(<SearchClient initialOptions={options} initialResult={resultFor(window.location.search)} />);
+    render(<SearchClient {...searchProps(resultFor(window.location.search))} />);
     fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "新词" } });
     // 防抖尚未写入地址前，标题仍对应当前结果。
     expect(screen.getByRole("heading", { name: /旧词/ })).toBeInTheDocument();
@@ -315,7 +336,7 @@ test("the results heading follows the committed URL query, not unsubmitted input
 test("无结果时给出说明、清除筛选和建议，清除按钮留在输入框内", async () => {
   window.history.replaceState(null, "", "/search?q=zzqxjw不存在&type=movie");
   vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ rows: [], total: 0 })));
-  render(<SearchClient initialOptions={options} initialResult={{ ...resultFor(window.location.search, 0) }} />);
+  render(<SearchClient {...searchProps({ ...resultFor(window.location.search, 0) })} />);
 
   const input = screen.getByRole("textbox", { name: "搜索媒体" });
   const clear = screen.getByRole("button", { name: "清除搜索" });
@@ -343,7 +364,7 @@ test("无结果时给出说明、清除筛选和建议，清除按钮留在输�
 test("无结果建议会换成对应筛选并清掉关键词", async () => {
   window.history.replaceState(null, "", "/search?q=没有这部&type=book");
   vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ rows: [], total: 0 })));
-  render(<SearchClient initialOptions={options} initialResult={{ ...resultFor(window.location.search, 0) }} />);
+  render(<SearchClient {...searchProps({ ...resultFor(window.location.search, 0) })} />);
   fireEvent.click(within(await screen.findByRole("status")).getByRole("button", { name: "电影" }));
   await waitFor(() => {
     const params = new URLSearchParams(window.location.search);
@@ -355,7 +376,7 @@ test("无结果建议会换成对应筛选并清掉关键词", async () => {
 test("无结果时音乐建议会筛选专辑并清掉关键词", async () => {
   window.history.replaceState(null, "", "/search?q=没有这张&type=movie");
   vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ rows: [], total: 0 })));
-  render(<SearchClient initialOptions={options} initialResult={{ ...resultFor(window.location.search, 0) }} />);
+  render(<SearchClient {...searchProps({ ...resultFor(window.location.search, 0) })} />);
   fireEvent.click(within(await screen.findByRole("status")).getByRole("button", { name: "音乐" }));
   await waitFor(() => {
     const params = new URLSearchParams(window.location.search);
@@ -366,7 +387,7 @@ test("无结果时音乐建议会筛选专辑并清掉关键词", async () => {
 
 test("筛选按钮展开类型和年份，收起后高级条件对读屏隐藏", async () => {
   window.history.replaceState(null, "", "/search?type=movie");
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie", 0)} />);
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 0))} />);
   const toggle = screen.getByRole("button", { name: "筛选" });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
   expect(screen.queryByRole("group", { name: "分类" })).not.toBeInTheDocument();
@@ -382,7 +403,7 @@ test("筛选按钮展开类型和年份，收起后高级条件对读屏隐藏",
 
 test("筛选按钮的 aria-controls 在收起和展开时都指向存在的元素", () => {
   window.history.replaceState(null, "", "/search?type=movie");
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie", 0)} />);
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 0))} />);
 
   const collapsed = screen.getByRole("button", { name: "筛选" });
   expect(collapsed).toHaveAttribute("aria-expanded", "false");
@@ -405,6 +426,6 @@ test("筛选按钮的 aria-controls 在收起和展开时都指向存在的元�
 
 test("the hidden back-to-top button is removed from keyboard focus", () => {
   window.history.replaceState(null, "", "/search?type=movie");
-  render(<SearchClient initialOptions={options} initialResult={resultFor("?type=movie")} />);
+  render(<SearchClient {...searchProps(resultFor("?type=movie"))} />);
   expect(screen.getByLabelText("返回页面顶部", { selector: "button" })).toHaveAttribute("inert");
 });

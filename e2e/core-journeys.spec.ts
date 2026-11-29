@@ -40,16 +40,13 @@ test(
 
 test(
   "type and year filters update the URL and results",
-  /* 验证媒体分类和年份筛选同时更新地址与结果。 */ async ({ page }) => {
+  /* 验证分类标签与年份筛选同时更新地址与结果。 */ async ({ page }) => {
     await page.goto("/search");
-    // 不绑定种子条目总数（夹具会随图书／专辑扩展）；只确认结果区已加载且含固定影视种子。
-    await expect(page.getByText(/找到 \d+ 部作品/)).toBeVisible();
-    await expect(page.getByRole("link", { name: /测试电影：星光档案/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /测试剧集：城市信号/ })).toBeVisible();
+    // 不绑定种子条目总数；首屏由服务端选定默认分类标签，再点电视节目标签。
+    await expect(page.getByRole("tablist", { name: "按分类查看搜索结果" })).toBeVisible();
+    await expect(page.getByText(/找到 \d+ (部作品|首|本)/)).toBeVisible();
 
-    const filtersToggle = page.getByRole("button", { name: /^筛选(\s\(\d+\))?$/ });
-    if (await filtersToggle.isVisible()) await filtersToggle.click();
-    await page.getByRole("button", { name: "电视节目", exact: true }).click();
+    await page.getByRole("tab", { name: /电视节目/ }).click();
     await expect(page).toHaveURL(/type=tv_show/);
     await expect(page.getByText("找到 1 部作品")).toBeVisible();
     await expect(page.getByRole("link", { name: /测试剧集：城市信号/ })).toBeVisible();
@@ -178,9 +175,11 @@ test(
       },
     );
 
+    // 无 type 时服务端选定默认分类并直接渲染该类结果，水合前 HTML 已含卡片。
     await page.goto("/search?q=星光档案");
     await expect(page.getByRole("heading", { name: "测试电影：星光档案", exact: true })).toBeVisible();
     await expect(page.getByText("找到 1 部作品")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /电影/ })).toBeVisible();
     expect(mediaRequests).toEqual([]);
   },
 );
