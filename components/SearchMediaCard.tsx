@@ -48,11 +48,15 @@ function detailHref(item: MediaCard, returnHref: string): string | null {
   return `${path}?from=${encodeURIComponent(returnHref)}`;
 }
 
-/** 搜索结果加载时的卡片骨架，外形与目录卡一致。 */
-export function SearchMediaCardSkeleton() {
+/** 搜索结果加载时的卡片骨架；`coverAspect` 与当前分类标签一致（影视／图书 2:3，专辑／歌曲 1:1）。 */
+export function SearchMediaCardSkeleton({ coverAspect = "2/3" }: { coverAspect?: "2/3" | "1/1" }) {
   return (
     <div className="search-media-card surface-card flex flex-col overflow-hidden rounded-xl">
-      <div className="image-placeholder relative flex aspect-2/3 w-full items-center justify-center overflow-hidden">
+      <div
+        className={`image-placeholder relative flex w-full items-center justify-center overflow-hidden ${
+          coverAspect === "1/1" ? "aspect-square" : "aspect-2/3"
+        }`}
+      >
         <SkeletonBlock className="absolute inset-0 rounded-none bg-transparent" />
         <span
           className="i-material-symbols-image-outline-rounded inline-block size-8 text-white/15"

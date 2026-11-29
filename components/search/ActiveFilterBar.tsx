@@ -7,12 +7,11 @@ import {
   EMPTY_FILTERS,
   optionLabel,
   STATUS_OPTIONS,
-  TYPE_OPTIONS,
   statusFilterLabel,
 } from "@/components/search/search-model";
 import type { SearchFilters } from "@/lib/api/search-state";
 
-/** 已选条件标签。排序不在这里出现；清空时保留当前排序。 */
+/** 已选条件标签。分类由标签栏管理，不在此出现；排序不在这里出现；清空时保留当前分类与排序。 */
 export default function ActiveFilterBar({
   filters,
   setFilters,
@@ -38,25 +37,6 @@ export default function ActiveFilterBar({
         已选条件:
       </span>
 
-      {filters.type?.map((t) => (
-        <FilterChip
-          key={`chip-type-${t}`}
-          category="分类"
-          label={optionLabel(TYPE_OPTIONS, t)}
-          accent
-          onRemove={() =>
-            setFilters((prev) =>
-              toggleSearchFilter(
-                prev,
-                "type",
-                t,
-                true,
-                TYPE_OPTIONS.map((option) => option.value),
-              ),
-            )
-          }
-        />
-      ))}
       {filters.creditRole?.map((role) => (
         <FilterChip
           key={`chip-credit-${role}`}
@@ -143,7 +123,13 @@ export default function ActiveFilterBar({
 
       <button
         type="button"
-        onClick={() => setFilters({ ...EMPTY_FILTERS, sort: filters.sort || EMPTY_FILTERS.sort })}
+        onClick={() =>
+          setFilters({
+            ...EMPTY_FILTERS,
+            type: filters.type || EMPTY_FILTERS.type,
+            sort: filters.sort || EMPTY_FILTERS.sort,
+          })
+        }
         className="ml-auto inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-secondary transition-colors hover:text-fg cursor-pointer"
       >
         <span className="i-material-symbols-restart-alt-rounded size-3.5 inline-block" aria-hidden="true" />

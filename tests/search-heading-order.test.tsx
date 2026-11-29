@@ -1,5 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSyncExternalStore } from "react";
 import SearchClient from "@/app/search/SearchClient";
 import { buildMediaSearchQuery } from "@/lib/api/search-state";
@@ -22,6 +22,10 @@ vi.mock(
   }),
 );
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 const options = { genres: [], regions: [], languages: [], years: [] };
 
 const row: MediaCard = {
@@ -39,8 +43,9 @@ const row: MediaCard = {
 
 describe("search heading order", () => {
   it("keeps result titles as h2 directly under the page h1", () => {
-    window.history.replaceState(null, "", "/search?q=星光");
+    window.history.replaceState(null, "", "/search?q=星光&type=movie");
     const key = buildMediaSearchQuery(new URLSearchParams(window.location.search));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ rows: [row], total: 1 }))));
     render(<SearchClient initialOptions={options} initialResult={{ rows: [row], total: 1, key, error: null }} />);
 
     const mainHeading = screen.getByRole("heading", { level: 1, name: /星光/ });

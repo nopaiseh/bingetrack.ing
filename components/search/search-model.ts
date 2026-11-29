@@ -69,8 +69,11 @@ export function statusFilterOptions(selectedTypes: readonly string[] = []) {
   }));
 }
 
+/**
+ * 筛选面板主行：分类已并入结果区标签栏，此处不再重复。
+ * 「系列」等旧 type 多选入口一并收起；标签栏只保留媒体类型。
+ */
 export const PRIMARY_CATEGORIES = [
-  { id: "type", label: "分类", options: TYPE_OPTIONS, multiSelect: true },
   {
     id: "creditRole",
     label: "人物",
@@ -101,9 +104,12 @@ export function optionLabel(options: { value: string; label: string }[], value: 
   return options.find(/* 查找与规范值对应的选项。 */ (option) => option.value === value)?.label ?? value;
 }
 
-/** 统计偏离默认值的筛选项，供手机端「筛选 (n)」展示。排序只在离开默认日期降序时计入。 */
+/**
+ * 统计偏离默认值的筛选项，供手机端「筛选 (n)」展示。
+ * 分类由标签栏单选，不计入；排序只在离开默认日期降序时计入。
+ */
 export function countActiveFilters(filters: SearchFilters) {
-  const listed = ["type", "creditRole", "status", "genre", "region", "language"].reduce(
+  const listed = ["creditRole", "status", "genre", "region", "language"].reduce(
     (sum, key) => sum + (filters[key]?.length ?? 0),
     0,
   );
