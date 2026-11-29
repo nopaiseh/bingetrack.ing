@@ -54,7 +54,7 @@ describe("loadSettledSections", () => {
   it("运行期单块失败时用 fallback 降级，并 connection 退出 Full Route Cache", async () => {
     const boom = new Error("timeout");
     const values = await loadSettledSections("movies page", [
-      { label: "stats", load: async () => ({ total: 3 }), fallback: { total: 0 } },
+      { label: "stats", load: async () => ({ total: 3 }), fallback: null },
       {
         label: "watched cards",
         load: async () => {
@@ -68,6 +68,29 @@ describe("loadSettledSections", () => {
     expect(connection).toHaveBeenCalledTimes(1);
   });
 
+  it("运行期全部失败时抛出，保留 ISR 旧页", async () => {
+    const boom = new Error("all down");
+    await expect(
+      loadSettledSections("home", [
+        {
+          label: "a",
+          load: async () => {
+            throw boom;
+          },
+          fallback: 0,
+        },
+        {
+          label: "b",
+          load: async () => {
+            throw new Error("also down");
+          },
+          fallback: "",
+        },
+      ]),
+    ).rejects.toBe(boom);
+    expect(connection).not.toHaveBeenCalled();
+  });
+
   it("构建期单块失败时用 fallback，不抛出、不 connection", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -77,11 +100,11 @@ describe("loadSettledSections", () => {
         load: async () => {
           throw new Error("outage");
         },
-        fallback: { total: 0 },
+        fallback: null,
       },
       { label: "cards", load: async () => ["a"], fallback: [] },
     ]);
-    expect(values).toEqual([{ total: 0 }, ["a"]]);
+    expect(values).toEqual([null, ["a"]]);
     expect(connection).not.toHaveBeenCalled();
     expect(log).toHaveBeenCalled();
     log.mockRestore();

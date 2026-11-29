@@ -34,7 +34,11 @@ const EMPTY_DISTRIBUTIONS = buildMediaDistributions([]);
 const EMPTY_CARDS: MediaCard[] = [];
 const EMPTY_SUMMARY: Summary[] = [];
 const EMPTY_UPCOMING: UpcomingRelease[] = [];
-const EMPTY_CONTINUE = { watching: [] as ContinueWatchingCard[], listening: [] as ContinueListeningCard[], reading: [] as CurrentlyReadingCard[] };
+const EMPTY_CONTINUE = {
+  watching: [] as ContinueWatchingCard[],
+  listening: [] as ContinueListeningCard[],
+  reading: [] as CurrentlyReadingCard[],
+};
 
 /**
  * 丢掉 lastWatchedAt。该字段目前是上映日，不是观看时间，不能交给界面。
@@ -74,56 +78,48 @@ function currentlyReadingCards(items: readonly CurrentlyReadingItem[]): Currentl
 
 /** 并行读取年度统计、榜单、分布、即将上映和继续；单块失败时降级该块，不拖垮整页。 */
 export default async function HomePage() {
-  const [
-    summary,
-    topMovies,
-    topSeries,
-    topAlbums,
-    topBooks,
-    distributions,
-    upcoming,
-    continueBlocks,
-  ] = await loadSettledSections("home", [
-    { label: "release year stats", load: () => getCachedReleaseYearStats(), fallback: EMPTY_SUMMARY },
-    {
-      label: "top movies",
-      load: async () => (await getCachedTopMediaServer("movie", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-      fallback: EMPTY_CARDS,
-    },
-    {
-      label: "top series",
-      load: async () => (await getCachedTopMediaServer("tv_show", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-      fallback: EMPTY_CARDS,
-    },
-    {
-      label: "top albums",
-      load: async () => (await getCachedTopMediaServer("album", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-      fallback: EMPTY_CARDS,
-    },
-    {
-      label: "top books",
-      load: async () => (await getCachedTopMediaServer("book", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-      fallback: EMPTY_CARDS,
-    },
-    {
-      label: "distributions",
-      load: () => getCachedMediaDistributionsServer(),
-      fallback: EMPTY_DISTRIBUTIONS,
-    },
-    { label: "upcoming", load: () => getCachedUpcomingReleasesServer(), fallback: EMPTY_UPCOMING },
-    {
-      label: "continue",
-      load: async () => {
-        const homeContinue = await getCachedHomeContinue();
-        return {
-          watching: continueWatchingCards(homeContinue.watching),
-          listening: continueListeningCards(homeContinue.listening),
-          reading: currentlyReadingCards(homeContinue.reading ?? []),
-        };
+  const [summary, topMovies, topSeries, topAlbums, topBooks, distributions, upcoming, continueBlocks] =
+    await loadSettledSections("home", [
+      { label: "release year stats", load: () => getCachedReleaseYearStats(), fallback: EMPTY_SUMMARY },
+      {
+        label: "top movies",
+        load: async () => (await getCachedTopMediaServer("movie", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
       },
-      fallback: EMPTY_CONTINUE,
-    },
-  ]);
+      {
+        label: "top series",
+        load: async () => (await getCachedTopMediaServer("tv_show", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
+      },
+      {
+        label: "top albums",
+        load: async () => (await getCachedTopMediaServer("album", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
+      },
+      {
+        label: "top books",
+        load: async () => (await getCachedTopMediaServer("book", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
+      },
+      {
+        label: "distributions",
+        load: () => getCachedMediaDistributionsServer(),
+        fallback: EMPTY_DISTRIBUTIONS,
+      },
+      { label: "upcoming", load: () => getCachedUpcomingReleasesServer(), fallback: EMPTY_UPCOMING },
+      {
+        label: "continue",
+        load: async () => {
+          const homeContinue = await getCachedHomeContinue();
+          return {
+            watching: continueWatchingCards(homeContinue.watching),
+            listening: continueListeningCards(homeContinue.listening),
+            reading: currentlyReadingCards(homeContinue.reading ?? []),
+          };
+        },
+        fallback: EMPTY_CONTINUE,
+      },
+    ]);
 
   const now = new Date();
 

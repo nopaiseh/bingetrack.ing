@@ -19,7 +19,8 @@ export function isStatementTimeoutError(error: unknown, depth = 0): boolean {
     error?: unknown;
   };
 
-  if (String(err.code ?? "").toLowerCase() === "57014") return true;
+  // 优先认 Postgres／PostgREST 的 code 字段；勿对 message 做裸 includes("57014")。
+  if (String(err.code ?? "") === "57014") return true;
   if (typeof err.message === "string" && isStatementTimeoutMessage(err.message)) return true;
   if (typeof err.details === "string" && isStatementTimeoutMessage(err.details)) return true;
   if (typeof err.hint === "string" && isStatementTimeoutMessage(err.hint)) return true;
@@ -31,7 +32,8 @@ export function isStatementTimeoutError(error: unknown, depth = 0): boolean {
 
 function isStatementTimeoutMessage(msg: string): boolean {
   const lower = msg.toLowerCase();
-  return lower.includes("statement timeout") || lower.includes("57014");
+  // 文案含 statement timeout，或以独立词边界出现 57014（避免误伤 157014x 一类数字串）。
+  return lower.includes("statement timeout") || /\b57014\b/.test(lower);
 }
 
 /**

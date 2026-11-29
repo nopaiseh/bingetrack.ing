@@ -11,9 +11,9 @@ export const metadata = {
 };
 
 // 目录的即将上映数量按当天日期计算，保留每天重建一次；统计挂 media:lists，保存时按标签失效。
+// 必须调用 getCachedMovieStats，页面才会挂上 media:lists，保存后才能随标签失效。
 export const revalidate = 86400;
 
-const DEFAULT_MOVIE_STATS = { total: 0, watched: 0, want: 0, upcoming: 0 };
 const EMPTY_CARDS: MediaCard[] = [];
 
 /** 并行读取电影统计及最近的已看、想看卡片；单块失败时降级该块，不拖垮整页。 */
@@ -30,7 +30,7 @@ export default async function MoviesPage() {
           upcoming: stats.upcoming,
         };
       },
-      fallback: DEFAULT_MOVIE_STATS,
+      fallback: null,
     },
     {
       label: "watched cards",

@@ -55,11 +55,18 @@ describe("isStatementTimeoutError", () => {
     expect(isStatementTimeoutError(new MediaRepositoryError("count", { code: "57014", message: "timeout" }))).toBe(
       true,
     );
+    expect(isStatementTimeoutError({ message: "SQLSTATE 57014" })).toBe(true);
   });
 
   it("对普通瞬时错误返回 false", () => {
     expect(isStatementTimeoutError({ status: 504, message: "Gateway Timeout" })).toBe(false);
     expect(isStatementTimeoutError({ code: "ETIMEDOUT" })).toBe(false);
+  });
+
+  it("message 仅含 157014x 一类数字串时不当作语句超时，仍可按瞬时错误重试", () => {
+    expect(isStatementTimeoutError({ message: "ref 157014x" })).toBe(false);
+    expect(isTransientError({ message: "gateway timeout ref=157014x" })).toBe(true);
+    expect(isTransientError({ code: "ETIMEDOUT", message: "order 157014x stalled" })).toBe(true);
   });
 });
 

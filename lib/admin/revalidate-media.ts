@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { isMediaId } from "@/lib/functions/media-id";
@@ -15,58 +16,62 @@ import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
 
 type TagOpts = { expire: number };
 
-/** 嵌套批次深度：>0 时只入队，最外层结束时一次性 flush。 */
-let batchDepth = 0;
-const pendingTags = new Map<string, TagOpts>();
-let pendingAllMedia = false;
+type BatchStore = {
+  tags: Map<string, TagOpts>;
+  allMedia: boolean;
+};
 
-function queueTag(tag: string, opts: TagOpts) {
-  pendingTags.set(tag, opts);
-}
+/** 按请求隔离的失效队列；并发请求各有独立 store，不会互相抢占或合并。 */
+const batchStorage = new AsyncLocalStorage<BatchStore>();
 
-/** 把入队的 tag 去重后真正调用 Next 缓存 API；全站失效优先。 */
-export function flushRevalidationQueue() {
-  if (pendingAllMedia) {
+function flushStore(store: BatchStore) {
+  if (store.allMedia) {
     revalidateTag(MEDIA_TAG, { expire: 0 });
     revalidatePath("/", "layout");
-    pendingAllMedia = false;
-    pendingTags.clear();
     return;
   }
-  for (const [tag, opts] of pendingTags) {
+  for (const [tag, opts] of store.tags) {
     revalidateTag(tag, opts);
   }
-  pendingTags.clear();
 }
 
-function enqueueOrFlush(apply: () => void) {
-  apply();
-  if (batchDepth === 0) flushRevalidationQueue();
+function queueTag(tag: string, opts: TagOpts) {
+  const store = batchStorage.getStore();
+  if (store) {
+    if (store.allMedia) return;
+    store.tags.set(tag, opts);
+    return;
+  }
+  revalidateTag(tag, opts);
 }
 
 /**
- * 合并一批写入触发的失效：批次内多次 revalidateMediaItems／revalidatePersonItems
- * 对同一 tag／path 只调用一次 Next API。用于管理端突发保存或循环写入。
+ * 合并一批写入触发的失效：同一请求内多次 revalidateMediaItems／revalidatePersonItems
+ * 对同一 tag 只调用一次 Next API。基于 AsyncLocalStorage，请求间互不干扰。
  */
 export function runRevalidationBatch<T>(fn: () => T): T {
-  batchDepth += 1;
-  try {
-    return fn();
-  } finally {
-    batchDepth -= 1;
-    if (batchDepth === 0) flushRevalidationQueue();
-  }
+  if (batchStorage.getStore()) return fn();
+  const store: BatchStore = { tags: new Map(), allMedia: false };
+  return batchStorage.run(store, () => {
+    try {
+      return fn();
+    } finally {
+      flushStore(store);
+    }
+  });
 }
 
-/** 异步批次：await 完所有写入后再 flush。 */
+/** 异步批次：await 完所有写入后再 flush。嵌套时并入外层 store。 */
 export async function runRevalidationBatchAsync<T>(fn: () => Promise<T>): Promise<T> {
-  batchDepth += 1;
-  try {
-    return await fn();
-  } finally {
-    batchDepth -= 1;
-    if (batchDepth === 0) flushRevalidationQueue();
-  }
+  if (batchStorage.getStore()) return fn();
+  const store: BatchStore = { tags: new Map(), allMedia: false };
+  return batchStorage.run(store, async () => {
+    try {
+      return await fn();
+    } finally {
+      flushStore(store);
+    }
+  });
 }
 
 /** 从查询结果中取出非空 ID 列；查询失败或 data 非数组时返回 null。 */
@@ -195,17 +200,15 @@ export function mergeAffected(...groups: (string[] | null)[]): string[] | null {
 /**
  * 只失效受影响条目的详情标签与聚合标签（media:lists）。
  * 目录／首页／站点地图已挂 media:lists，不再逐路径 revalidatePath。
- * 条目未知时退回全站失效。批次内多次调用会对同一 tag 去重。
+ * 条目未知时退回全站失效。处于 runRevalidationBatch 时入队去重，否则立即失效。
  */
 export function revalidateMediaItems(ids: string[] | null) {
   if (ids === null) {
     revalidateAllMedia();
     return;
   }
-  enqueueOrFlush(() => {
-    for (const id of ids) queueTag(mediaItemTag(id), { expire: 0 });
-    queueTag(MEDIA_LISTS_TAG, { expire: 0 });
-  });
+  for (const id of new Set(ids)) queueTag(mediaItemTag(id), { expire: 0 });
+  queueTag(MEDIA_LISTS_TAG, { expire: 0 });
 }
 
 /**
@@ -213,20 +216,23 @@ export function revalidateMediaItems(ids: string[] | null) {
  * 传入 null 时退回 `person` 全站标签（与 `revalidateMediaItems(null)` 对称），避免查询失败漏刷。
  */
 export function revalidatePersonItems(ids: readonly string[] | null) {
-  enqueueOrFlush(() => {
-    if (ids === null) {
-      queueTag(PERSON_TAG, { expire: 0 });
-      return;
-    }
-    for (const id of ids) {
-      if (isMediaId(id)) queueTag(personItemTag(id), { expire: 0 });
-    }
-  });
+  if (ids === null) {
+    queueTag(PERSON_TAG, { expire: 0 });
+    return;
+  }
+  for (const id of new Set(ids)) {
+    if (isMediaId(id)) queueTag(personItemTag(id), { expire: 0 });
+  }
 }
 
 /** 使全部公开数据与页面失效；用于影响面无法界定的写入，例如批量清理。 */
 export function revalidateAllMedia() {
-  enqueueOrFlush(() => {
-    pendingAllMedia = true;
-  });
+  const store = batchStorage.getStore();
+  if (store) {
+    store.allMedia = true;
+    store.tags.clear();
+    return;
+  }
+  revalidateTag(MEDIA_TAG, { expire: 0 });
+  revalidatePath("/", "layout");
 }

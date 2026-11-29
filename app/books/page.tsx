@@ -11,9 +11,9 @@ export const metadata = {
 };
 
 // 图书统计挂 media:lists；保存时按标签失效，不定时重建。
+// 必须调用 getCachedBookStats，页面才会挂上 media:lists，保存后才能随标签失效。
 export const revalidate = false;
 
-const DEFAULT_STATS = { total: 0, reading: 0, read: 0, want: 0 };
 const EMPTY_CARDS: MediaCard[] = [];
 
 /** 并行读取图书统计与在读／读过／想读卡片；单块失败时降级该块，不拖垮整页。 */
@@ -30,7 +30,7 @@ export default async function BooksPage() {
           want: bookStats.wantToWatch,
         };
       },
-      fallback: DEFAULT_STATS,
+      fallback: null,
     },
     {
       label: "reading cards",

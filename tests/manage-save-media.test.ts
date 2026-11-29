@@ -21,6 +21,8 @@ vi.mock("@/lib/admin/revalidate-media", () => ({
   revalidateMediaItems: vi.fn(),
   revalidatePersonItems: vi.fn(),
   revalidateAllMedia: vi.fn(),
+  runRevalidationBatchAsync: <T>(fn: () => Promise<T>) => fn(),
+  runRevalidationBatch: <T>(fn: () => T) => fn(),
 }));
 vi.mock("@/lib/admin/save-music-media", () => ({
   saveMusicMedia: vi.fn(async () => ({

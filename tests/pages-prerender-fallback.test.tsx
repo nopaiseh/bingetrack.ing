@@ -3,6 +3,14 @@ import { render } from "@testing-library/react";
 
 const connection = vi.hoisted(() => vi.fn(async () => undefined));
 const reportHandledError = vi.hoisted(() => vi.fn());
+const getCachedMovieStats = vi.hoisted(() => vi.fn());
+const getCachedShowStats = vi.hoisted(() => vi.fn());
+const fetchMediaCardsServer = vi.hoisted(() => vi.fn());
+const getCachedReleaseYearStats = vi.hoisted(() => vi.fn());
+const getCachedTopMediaServer = vi.hoisted(() => vi.fn());
+const getCachedMediaDistributionsServer = vi.hoisted(() => vi.fn());
+const getCachedUpcomingReleasesServer = vi.hoisted(() => vi.fn());
+const getCachedHomeContinue = vi.hoisted(() => vi.fn());
 
 vi.mock("next/server", () => ({
   connection: () => connection(),
@@ -13,20 +21,19 @@ vi.mock("@/lib/report-error", () => ({
 
 vi.mock("@/lib/functions/media-repo", () => ({
   fetchStatsServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
-  fetchMediaCardsServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
+  fetchMediaCardsServer: (...args: unknown[]) => fetchMediaCardsServer(...args),
 }));
 
 vi.mock("@/lib/functions/cached-media", () => ({
-  getCachedMovieStats: vi.fn().mockRejectedValue(new Error("Supabase outage")),
-  getCachedShowStats: vi.fn().mockRejectedValue(new Error("Supabase outage")),
-  getCachedReleaseYearStats: vi.fn().mockRejectedValue(new Error("Supabase outage")),
-  getCachedTopMediaServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
-  getCachedMediaDistributionsServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
-  getCachedUpcomingReleasesServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
-  getCachedHomeContinue: vi.fn().mockRejectedValue(new Error("Supabase outage")),
+  getCachedMovieStats: (...args: unknown[]) => getCachedMovieStats(...args),
+  getCachedShowStats: (...args: unknown[]) => getCachedShowStats(...args),
+  getCachedReleaseYearStats: (...args: unknown[]) => getCachedReleaseYearStats(...args),
+  getCachedTopMediaServer: (...args: unknown[]) => getCachedTopMediaServer(...args),
+  getCachedMediaDistributionsServer: (...args: unknown[]) => getCachedMediaDistributionsServer(...args),
+  getCachedUpcomingReleasesServer: (...args: unknown[]) => getCachedUpcomingReleasesServer(...args),
+  getCachedHomeContinue: (...args: unknown[]) => getCachedHomeContinue(...args),
 }));
 
-// Mock catalog and dashboard components to inspect props
 vi.mock("@/app/shows/ShowsCatalog", () => ({
   default: (props: unknown) => <div data-testid="series-catalog" data-props={JSON.stringify(props)} />,
 }));
@@ -43,11 +50,24 @@ import SeriesPage from "@/app/shows/page";
 import MoviesPage from "@/app/movies/page";
 import HomePage from "@/app/page";
 
+function rejectAll() {
+  const outage = new Error("Supabase outage");
+  getCachedMovieStats.mockRejectedValue(outage);
+  getCachedShowStats.mockRejectedValue(outage);
+  fetchMediaCardsServer.mockRejectedValue(outage);
+  getCachedReleaseYearStats.mockRejectedValue(outage);
+  getCachedTopMediaServer.mockRejectedValue(outage);
+  getCachedMediaDistributionsServer.mockRejectedValue(outage);
+  getCachedUpcomingReleasesServer.mockRejectedValue(outage);
+  getCachedHomeContinue.mockRejectedValue(outage);
+}
+
 describe("Prerender graceful fallbacks", () => {
   beforeEach(() => {
     process.env.NEXT_PHASE = "phase-production-build";
     connection.mockClear();
     reportHandledError.mockClear();
+    rejectAll();
   });
   afterEach(() => {
     delete process.env.NEXT_PHASE;
@@ -63,7 +83,7 @@ describe("Prerender graceful fallbacks", () => {
       expect(props.watched).toEqual([]);
       expect(props.watching).toEqual([]);
       expect(props.want).toEqual([]);
-      expect(props.stats).toEqual({ total: 0, watched: 0, watching: 0, want: 0, upcoming: 0 });
+      expect(props.stats).toBeNull();
     } finally {
       errorSpy.mockRestore();
     }
@@ -78,7 +98,7 @@ describe("Prerender graceful fallbacks", () => {
       const props = JSON.parse(catalogEl.getAttribute("data-props") || "{}");
       expect(props.watched).toEqual([]);
       expect(props.want).toEqual([]);
-      expect(props.stats).toEqual({ total: 0, watched: 0, want: 0, upcoming: 0 });
+      expect(props.stats).toBeNull();
     } finally {
       errorSpy.mockRestore();
     }
@@ -110,20 +130,28 @@ describe("Prerender graceful fallbacks", () => {
 });
 
 describe("Runtime section degradation", () => {
-  // 运行期单块失败：降级该块并 connection() 退出 ISR 写入，整页仍可渲染。
   beforeEach(() => {
     delete process.env.NEXT_PHASE;
     connection.mockClear();
     reportHandledError.mockClear();
   });
 
-  it.each([
-    ["SeriesPage", SeriesPage],
-    ["MoviesPage", MoviesPage],
-    ["HomePage", HomePage],
-  ])("%s 在运行期数据加载抛错时降级渲染且不向上抛出", async (_name, Page) => {
-    const pageJsx = await Page();
-    expect(pageJsx).toBeTruthy();
+  it("全部区块失败时抛出，保留 ISR 旧页", async () => {
+    rejectAll();
+    await expect(MoviesPage()).rejects.toThrow("Supabase outage");
+    await expect(SeriesPage()).rejects.toThrow("Supabase outage");
+    await expect(HomePage()).rejects.toThrow("Supabase outage");
+    expect(connection).not.toHaveBeenCalled();
+  });
+
+  it("仅统计失败时降级渲染且 stats 为 null", async () => {
+    getCachedMovieStats.mockRejectedValue(new Error("stats timeout"));
+    fetchMediaCardsServer.mockResolvedValue([]);
+    const pageJsx = await MoviesPage();
+    const { getByTestId } = render(pageJsx);
+    const props = JSON.parse(getByTestId("movies-catalog").getAttribute("data-props") || "{}");
+    expect(props.stats).toBeNull();
+    expect(props.watched).toEqual([]);
     expect(connection).toHaveBeenCalled();
     expect(reportHandledError).toHaveBeenCalled();
   });

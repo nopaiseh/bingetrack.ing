@@ -2,7 +2,12 @@
 import { requireOwner } from "@/lib/auth/server";
 import { isNameIssueItemId, normalizeNameIssueItemId } from "@/lib/admin/name-issue-item-id";
 import { isReportKind, reports } from "@/lib/admin/reports";
-import { referenceMediaIds, revalidateMediaItems, revalidatePersonItems } from "@/lib/admin/revalidate-media";
+import {
+  referenceMediaIds,
+  revalidateMediaItems,
+  revalidatePersonItems,
+  runRevalidationBatchAsync,
+} from "@/lib/admin/revalidate-media";
 import { isMediaId } from "@/lib/functions/media-id";
 import { isExpectedDbError, reportHandledError } from "@/lib/report-error";
 import { redirect } from "next/navigation";
@@ -10,32 +15,34 @@ import type { ActionResult } from "./actions";
 
 /** 批量删除报告中的全部闲置资料；确认数量须与当前报告一致，避免删除页面未显示的新增项目。 */
 export async function deleteUnused(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const { db } = await requireOwner();
-  const report = String(form.get("report") ?? "");
-  if (!isReportKind(report)) return { error: "不支持的报告。" };
-  const config = reports[report];
-  if (!("bulkDelete" in config)) return { error: "这份报告不支持批量删除。" };
-  const expected = Number(form.get("confirm_count"));
-  const { count, error: countError } = await db.from(config.view).select("id", { count: "exact", head: true });
-  if (countError) {
-    if (!isExpectedDbError(countError.code)) {
-      reportHandledError(`manage deleteUnused count failed for report ${report}:`, countError);
+  return runRevalidationBatchAsync(async () => {
+    const { db } = await requireOwner();
+    const report = String(form.get("report") ?? "");
+    if (!isReportKind(report)) return { error: "不支持的报告。" };
+    const config = reports[report];
+    if (!("bulkDelete" in config)) return { error: "这份报告不支持批量删除。" };
+    const expected = Number(form.get("confirm_count"));
+    const { count, error: countError } = await db.from(config.view).select("id", { count: "exact", head: true });
+    if (countError) {
+      if (!isExpectedDbError(countError.code)) {
+        reportHandledError(`manage deleteUnused count failed for report ${report}:`, countError);
+      }
+      return { error: "无法读取报告，请重试。" };
     }
-    return { error: "无法读取报告，请重试。" };
-  }
-  // 确认数量不符是用户可预期的校验，不上报。
-  if (!Number.isInteger(expected) || expected !== count)
-    return { error: `请输入当前数量 ${count ?? 0} 以确认删除；如数量有变化，请刷新后再确认。` };
-  const { data, error } = await db.rpc("manage_delete_unused", { p_kind: config.bulkDelete });
-  if (error) {
-    if (!isExpectedDbError(error.code)) {
-      reportHandledError(`manage deleteUnused failed for report ${report}:`, error);
+    // 确认数量不符是用户可预期的校验，不上报。
+    if (!Number.isInteger(expected) || expected !== count)
+      return { error: `请输入当前数量 ${count ?? 0} 以确认删除；如数量有变化，请刷新后再确认。` };
+    const { data, error } = await db.rpc("manage_delete_unused", { p_kind: config.bulkDelete });
+    if (error) {
+      if (!isExpectedDbError(error.code)) {
+        reportHandledError(`manage deleteUnused failed for report ${report}:`, error);
+      }
+      return { error: error.code === "23503" ? "部分资料仍被其他内容引用，请刷新后重试。" : "删除失败，请重试。" };
     }
-    return { error: error.code === "23503" ? "部分资料仍被其他内容引用，请刷新后重试。" : "删除失败，请重试。" };
-  }
-  // 闲置资料没有被任何作品引用，详情页不受影响；只刷新聚合数据，让筛选选项去掉已删除的项目。
-  revalidateMediaItems([]);
-  redirect(`/manage/reports/${report}?deleted=${Number(data) || 0}&n=${Date.now()}`);
+    // 闲置资料没有被任何作品引用，详情页不受影响；只刷新聚合数据，让筛选选项去掉已删除的项目。
+    revalidateMediaItems([]);
+    redirect(`/manage/reports/${report}?deleted=${Number(data) || 0}&n=${Date.now()}`);
+  });
 }
 
 // 一组疑似重复人物远少于此数；上限防止构造的请求让「不是同一人」写入的配对数按平方增长。
@@ -49,26 +56,29 @@ function personIds(form: FormData, key: string) {
 
 /** 合并疑似重复人物：其余人物的演职关联并入保留的人物后删除；数据库一次完成，失败不改动任何资料。 */
 export async function mergePeople(_previous: ActionResult, form: FormData): Promise<ActionResult> {
-  const { db } = await requireOwner();
-  const keep = String(form.get("keep") ?? "").toLowerCase();
-  const remove = personIds(form, "remove")?.filter((id) => id !== keep);
-  if (!isMediaId(keep) || !remove?.length) return { error: "请选择要保留的人物。" };
-  // 合并会删除其余人物及其演职关联，须在合并前查出这些人物参与的作品。
-  const affected = await referenceMediaIds(db, "people", [keep, ...remove]);
-  const { error } = await db.rpc("manage_merge_people", { p_keep: keep, p_remove: remove });
-  if (error) {
-    if (!isExpectedDbError(error.code)) {
-      reportHandledError(`manage mergePeople failed for keep ${keep}:`, error);
+  return runRevalidationBatchAsync(async () => {
+    const { db } = await requireOwner();
+    const keep = String(form.get("keep") ?? "").toLowerCase();
+    const remove = personIds(form, "remove")?.filter((id) => id !== keep);
+    if (!isMediaId(keep) || !remove?.length) return { error: "请选择要保留的人物。" };
+    // 合并会删除其余人物及其演职关联，须在合并前查出这些人物参与的作品。
+    const affected = await referenceMediaIds(db, "people", [keep, ...remove]);
+    const { error } = await db.rpc("manage_merge_people", { p_keep: keep, p_remove: remove });
+    if (error) {
+      if (!isExpectedDbError(error.code)) {
+        reportHandledError(`manage mergePeople failed for keep ${keep}:`, error);
+      }
+      if (error.code === "23503") return { error: "其中有人物仍是专辑艺术家，请先在专辑中更换艺术家。" };
+      if (error.code === "23505")
+        return { error: "保留的人物沿用别名后会与另一位同名同别名的人物重复，请先修改别名。" };
+      if (error.code === "P0002") return { error: "人物已不存在，请刷新后重试。" };
+      return { error: "合并失败，请重试。" };
     }
-    if (error.code === "23503") return { error: "其中有人物仍是专辑艺术家，请先在专辑中更换艺术家。" };
-    if (error.code === "23505") return { error: "保留的人物沿用别名后会与另一位同名同别名的人物重复，请先修改别名。" };
-    if (error.code === "P0002") return { error: "人物已不存在，请刷新后重试。" };
-    return { error: "合并失败，请重试。" };
-  }
-  revalidateMediaItems(affected);
-  // 保留与被删人物的详情页都要失效。
-  revalidatePersonItems([keep, ...remove]);
-  redirect(`/manage/reports/similar-people?merged=${remove.length}&n=${Date.now()}`);
+    revalidateMediaItems(affected);
+    // 保留与被删人物的详情页都要失效。
+    revalidatePersonItems([keep, ...remove]);
+    redirect(`/manage/reports/similar-people?merged=${remove.length}&n=${Date.now()}`);
+  });
 }
 
 /** 标记一组人物不是同一人：记录组内每一对，之后不再出现在疑似重复人物报告中。 */

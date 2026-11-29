@@ -23,14 +23,26 @@ export type PageSection<T> = {
 
 /**
  * 并行加载互不依赖的区块（Promise.allSettled）。
- * 任一失败：构建期记日志并用 fallback；运行期上报、用 fallback，并 connection() 退出
- * Full Route Cache，避免把残缺页写入 ISR。整页仍可渲染，不因单块超时拖垮。
+ * - 全部失败：运行期抛出（保留 ISR 旧页）；构建期用 fallback。
+ * - 部分失败：失败块用 fallback；运行期上报并 connection() 退出 Full Route Cache。
  */
 export async function loadSettledSections<const T extends readonly unknown[]>(
   page: string,
   sections: { [K in keyof T]: PageSection<T[K]> },
 ): Promise<{ [K in keyof T]: T[K] }> {
   const settled = await Promise.allSettled(sections.map((section) => section.load()));
+  const allFailed = settled.every((result) => result.status === "rejected");
+
+  if (allFailed) {
+    const first = settled[0];
+    const reason = first.status === "rejected" ? first.reason : new Error(`Failed to fetch ${page}`);
+    if (isBuildPhase()) {
+      console.error(`Failed to fetch ${page} data during build, falling back to empty content:`, reason);
+      return sections.map((section) => section.fallback) as { [K in keyof T]: T[K] };
+    }
+    throw reason;
+  }
+
   let anyFailed = false;
   const values = settled.map((result, index) => {
     const section = sections[index];
