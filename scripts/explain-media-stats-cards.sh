@@ -7,12 +7,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-LOCAL_DB_URL="${LOCAL_DB_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}"
+# Fail-fast：拒绝非本机 LOCAL_DB_URL（仅 localhost／127.0.0.1／::1）。
+LOCAL_DB_URL="$(node "$ROOT/scripts/lib/local-db-url.mjs")"
+if [[ -z "${LOCAL_DB_URL}" ]]; then
+  echo "local-db-url helper produced empty LOCAL_DB_URL; refusing to continue." >&2
+  exit 1
+fi
+LOCAL_DB_URL_SAFE="$(node "$ROOT/scripts/lib/local-db-url.mjs" --redact)"
 OUT_DIR="${OUT_DIR:-/tmp/bingetrack-explain}"
 mkdir -p "$OUT_DIR"
 
 if ! psql -X "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null 2>&1; then
-  echo "Local DB not reachable at ${LOCAL_DB_URL}" >&2
+  echo "Local DB not reachable at ${LOCAL_DB_URL_SAFE}" >&2
   exit 1
 fi
 

@@ -15,12 +15,16 @@ const getCachedHomeContinue = vi.hoisted(() => vi.fn());
 vi.mock("next/server", () => ({
   connection: () => connection(),
 }));
-vi.mock("@/lib/report-error", () => ({
-  reportHandledError: (...args: unknown[]) => reportHandledError(...args),
-}));
+vi.mock("@/lib/report-error", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/report-error")>();
+  return {
+    ...actual,
+    reportHandledError: (...args: unknown[]) => reportHandledError(...args),
+  };
+});
 
 vi.mock("@/lib/functions/media-repo", () => ({
-  fetchStatsServer: vi.fn().mockRejectedValue(new Error("Supabase outage")),
+  fetchStatsServer: vi.fn().mockRejectedValue({ code: "PGRST205", message: "Could not find the table" }),
   fetchMediaCardsServer: (...args: unknown[]) => fetchMediaCardsServer(...args),
 }));
 
@@ -50,16 +54,22 @@ import SeriesPage from "@/app/shows/page";
 import MoviesPage from "@/app/movies/page";
 import HomePage from "@/app/page";
 
-function rejectAll() {
-  const outage = new Error("Supabase outage");
-  getCachedMovieStats.mockRejectedValue(outage);
-  getCachedShowStats.mockRejectedValue(outage);
-  fetchMediaCardsServer.mockRejectedValue(outage);
-  getCachedReleaseYearStats.mockRejectedValue(outage);
-  getCachedTopMediaServer.mockRejectedValue(outage);
-  getCachedMediaDistributionsServer.mockRejectedValue(outage);
-  getCachedUpcomingReleasesServer.mockRejectedValue(outage);
-  getCachedHomeContinue.mockRejectedValue(outage);
+/** 构建期仅对缺视图／缺函数（PGRST205／202）降级；运行期仍作失败。 */
+const schemaMissing = {
+  code: "PGRST205",
+  message: "Could not find the table 'public.v_media_cards' in the schema cache",
+};
+const runtimeOutage = new Error("Supabase outage");
+
+function rejectAll(error: unknown = runtimeOutage) {
+  getCachedMovieStats.mockRejectedValue(error);
+  getCachedShowStats.mockRejectedValue(error);
+  fetchMediaCardsServer.mockRejectedValue(error);
+  getCachedReleaseYearStats.mockRejectedValue(error);
+  getCachedTopMediaServer.mockRejectedValue(error);
+  getCachedMediaDistributionsServer.mockRejectedValue(error);
+  getCachedUpcomingReleasesServer.mockRejectedValue(error);
+  getCachedHomeContinue.mockRejectedValue(error);
 }
 
 describe("Prerender graceful fallbacks", () => {
@@ -67,14 +77,14 @@ describe("Prerender graceful fallbacks", () => {
     process.env.NEXT_PHASE = "phase-production-build";
     connection.mockClear();
     reportHandledError.mockClear();
-    rejectAll();
+    rejectAll(schemaMissing);
   });
   afterEach(() => {
     delete process.env.NEXT_PHASE;
   });
 
-  it("SeriesPage 在数据加载抛错时不抛出异常并返回降级内容", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("SeriesPage 在 schema cache 缺失时不抛出异常并返回降级内容", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const pageJsx = await SeriesPage();
       const { getByTestId } = render(pageJsx);
@@ -84,13 +94,14 @@ describe("Prerender graceful fallbacks", () => {
       expect(props.watching).toEqual([]);
       expect(props.want).toEqual([]);
       expect(props.stats).toBeNull();
+      expect(warnSpy).toHaveBeenCalled();
     } finally {
-      errorSpy.mockRestore();
+      warnSpy.mockRestore();
     }
   });
 
-  it("MoviesPage 在数据加载抛错时不抛出异常并返回降级内容", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("MoviesPage 在 schema cache 缺失时不抛出异常并返回降级内容", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const pageJsx = await MoviesPage();
       const { getByTestId } = render(pageJsx);
@@ -99,13 +110,14 @@ describe("Prerender graceful fallbacks", () => {
       expect(props.watched).toEqual([]);
       expect(props.want).toEqual([]);
       expect(props.stats).toBeNull();
+      expect(warnSpy).toHaveBeenCalled();
     } finally {
-      errorSpy.mockRestore();
+      warnSpy.mockRestore();
     }
   });
 
-  it("HomePage 在数据加载抛错时不抛出异常并返回降级内容", async () => {
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("HomePage 在 schema cache 缺失时不抛出异常并返回降级内容", async () => {
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const pageJsx = await HomePage();
       const { getByTestId, container } = render(pageJsx);
@@ -123,8 +135,9 @@ describe("Prerender graceful fallbacks", () => {
       expect(props.continueWatching).toEqual([]);
       expect(props.continueListening).toEqual([]);
       expect(props.distributions).toBeDefined();
+      expect(warnSpy).toHaveBeenCalled();
     } finally {
-      errorSpy.mockRestore();
+      warnSpy.mockRestore();
     }
   });
 });

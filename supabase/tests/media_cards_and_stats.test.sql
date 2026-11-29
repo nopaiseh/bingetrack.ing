@@ -1,6 +1,6 @@
 -- pgTAP：五类型小夹具（含剧集／专辑聚合）下，v_media_cards 与 get_media_stats 相对 v_all_media 非平凡对齐。
 begin;
-select plan(15);
+select plan(17);
 
 select has_view('public', 'v_media_cards', 'v_media_cards view exists');
 
@@ -197,6 +197,38 @@ select results_eq(
     where media.type::text = 'album'
   $$,
   'get_media_stats(album) matches v_all_media status aggregates'
+);
+
+select results_eq(
+  $$select * from public.get_media_stats('music')$$,
+  $$
+    select
+      count(*) as total,
+      count(*) filter (where media.status = 'watched') as watched,
+      count(*) filter (where media.status = 'watching') as watching,
+      count(*) filter (where media.status = 'want_to_watch') as want,
+      count(*) filter (where media.sort_date >= current_date) as upcoming,
+      count(*) filter (where media.status = 'in_progress') as in_progress
+    from public.v_all_media as media
+    where media.type::text = 'music'
+  $$,
+  'get_media_stats(music) matches v_all_media semantics'
+);
+
+select results_eq(
+  $$select * from public.get_media_stats('book')$$,
+  $$
+    select
+      count(*) as total,
+      count(*) filter (where media.status = 'watched') as watched,
+      count(*) filter (where media.status = 'watching') as watching,
+      count(*) filter (where media.status = 'want_to_watch') as want,
+      count(*) filter (where media.sort_date >= current_date) as upcoming,
+      count(*) filter (where media.status = 'in_progress') as in_progress
+    from public.v_all_media as media
+    where media.type::text = 'book'
+  $$,
+  'get_media_stats(book) matches v_all_media semantics'
 );
 
 -- 函数体不再引用 v_all_media（确认基表重写）。
