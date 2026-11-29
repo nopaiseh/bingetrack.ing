@@ -166,6 +166,30 @@ describe("SearchPage", () => {
     expect(searchCachedMedia).not.toHaveBeenCalled();
   });
 
+  it("计数缓存与列表共用 isCacheableSearch：年份／多选直查，单值无关键词才缓存", async () => {
+    await renderSearch({ startYear: "2020", type: "movie" });
+    expect(countCachedMedia).not.toHaveBeenCalled();
+    expect(countMediaServer).toHaveBeenCalledTimes(5);
+
+    vi.mocked(countMediaServer).mockClear();
+    vi.mocked(countCachedMedia).mockClear();
+    await renderSearch({ endYear: "2020", type: "movie" });
+    expect(countCachedMedia).not.toHaveBeenCalled();
+    expect(countMediaServer).toHaveBeenCalledTimes(5);
+
+    vi.mocked(countMediaServer).mockClear();
+    vi.mocked(countCachedMedia).mockClear();
+    await renderSearch({ genre: "剧情,喜剧", type: "movie" });
+    expect(countCachedMedia).not.toHaveBeenCalled();
+    expect(countMediaServer).toHaveBeenCalledTimes(5);
+
+    vi.mocked(countMediaServer).mockClear();
+    vi.mocked(countCachedMedia).mockClear();
+    await renderSearch({ genre: "剧情", type: "movie" });
+    expect(countCachedMedia).toHaveBeenCalledTimes(5);
+    expect(countMediaServer).not.toHaveBeenCalled();
+  });
+
   it("无参数搜索页可索引，任意查询参数则为 noindex 且允许跟随", async () => {
     await expect(generateMetadata({ searchParams: Promise.resolve({}) })).resolves.toEqual({
       robots: { index: true, follow: true },

@@ -47,12 +47,11 @@ export async function generateMetadata({
   };
 }
 
-/** HEAD-only 分类计数；无关键词走 count 缓存，有关键词直查。 */
+/** HEAD-only 分类计数；与列表相同的可缓存条件走 count 缓存，其余（年份／多选等）直查。 */
 function loadCategoryCounts(params: URLSearchParams) {
-  const emptyKeyword = !params.get("q")?.trim();
   return fetchSearchCategoryCountsServer(params, async (query) => {
     const parsed = parseMediaSearchParams(new URLSearchParams(query));
-    return emptyKeyword ? countCachedMedia(query) : countMediaServer(parsed);
+    return isCacheableSearch(parsed) ? countCachedMedia(query) : countMediaServer(parsed);
   });
 }
 
