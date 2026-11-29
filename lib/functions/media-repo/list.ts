@@ -5,6 +5,8 @@ import { withRetry } from "@/lib/functions/retry";
 import { withAlbumCoversForTracks } from "@/lib/music/track-display-cover";
 import { MediaCard, MediaDistributions, UpcomingRelease, ViewAllMediaRow, FetchMediaListOptions } from "@/lib/types";
 import { SEARCH_DB_TYPES, publicMediaDetailPath, publicPathForDbType, publicPersonDetailPath } from "@/lib/media-types";
+import { parseMediaSearchParams } from "@/lib/api/media-params";
+import { buildCategoryCountQuery } from "@/lib/api/search-state";
 import type { AlbumStats, BookStats } from "./types";
 import {
   MEDIA_CARD_COLUMNS,
@@ -399,6 +401,24 @@ export async function fetchMediaCardsServer(opts: FetchMediaListOptions = {}): P
 /** 仅精确计数：`select id` + `count: exact, head: true`，不拉行、不做封面 enrichment。 */
 export async function countMediaServer(opts: FetchMediaListOptions = {}): Promise<number> {
   return withRetry(async () => (await fetchMediaList(opts, true, true)).total);
+}
+
+/**
+ * 按当前筛选条件并行返回五个搜索分类的精确总数。
+ * 各类筛选经 `buildCategoryCountQuery` 构造（与搜索页分类计数同一路径），再 `parseMediaSearchParams` + `countMediaServer`。
+ * 任一分类失败则整次抛错，不静默返回部分结果。
+ */
+export async function countMediaCategoriesServer(
+  searchParams: URLSearchParams,
+): Promise<Record<(typeof SEARCH_DB_TYPES)[number], number>> {
+  const entries = await Promise.all(
+    SEARCH_DB_TYPES.map(async (type) => {
+      const query = buildCategoryCountQuery(searchParams, type);
+      const total = await countMediaServer(parseMediaSearchParams(new URLSearchParams(query)));
+      return [type, total] as const;
+    }),
+  );
+  return Object.fromEntries(entries) as Record<(typeof SEARCH_DB_TYPES)[number], number>;
 }
 
 /** 按关键词与分类取得候选条目，统一应用属性筛选与稳定排序，再分页读取卡片并按需查询总数。 */

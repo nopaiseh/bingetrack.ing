@@ -12,19 +12,31 @@ vi.mock("@/lib/functions/search-options", async (importOriginal) => ({
 }));
 vi.mock("@/lib/functions/media-repo", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/functions/media-repo")>();
-  return { ...actual, searchMediaServer: vi.fn() };
+  return {
+    ...actual,
+    searchMediaServer: vi.fn(),
+    countMediaCategoriesServer: vi.fn(),
+  };
 });
 
 import * as Sentry from "@sentry/nextjs";
 import { GET } from "@/app/api/media/route";
 import { fetchSearchOptionsServer } from "@/lib/functions/search-options";
-import { MediaRepositoryError, searchMediaServer } from "@/lib/functions/media-repo";
+import { MediaRepositoryError, countMediaCategoriesServer, searchMediaServer } from "@/lib/functions/media-repo";
+import { SEARCH_DB_TYPES } from "@/lib/media-types";
 
 const get = (query: string) => GET(new Request(`https://www.bingetrack.ing/api/media?${query}`));
 
 describe("GET /api/media", () => {
   beforeEach(() => {
     vi.mocked(searchMediaServer).mockReset().mockResolvedValue({ rows: [], total: 0 });
+    vi.mocked(countMediaCategoriesServer).mockReset().mockResolvedValue({
+      movie: 12,
+      tv_show: 4,
+      album: 7,
+      book: 3,
+      music: 1,
+    });
     vi.mocked(fetchSearchOptionsServer).mockClear();
     vi.mocked(Sentry.captureException).mockClear();
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -35,6 +47,7 @@ describe("GET /api/media", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toContain("s-maxage=30");
     expect(searchMediaServer).toHaveBeenCalledOnce();
+    expect(countMediaCategoriesServer).not.toHaveBeenCalled();
   });
 
   it("没有类型／地区／语言筛选时不读取选项", async () => {
@@ -50,6 +63,78 @@ describe("GET /api/media", () => {
     const response = await get(query);
     expect(response.status).toBe(400);
     expect(searchMediaServer).not.toHaveBeenCalled();
+    expect(countMediaCategoriesServer).not.toHaveBeenCalled();
+  });
+
+  it("count=only 返回五类精确总数并允许 CDN 缓存", async () => {
+    const response = await get("count=only&q=%E5%A4%9C&status=watched");
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("s-maxage=30");
+    expect(body).toEqual({
+      counts: {
+        movie: 12,
+        tv_show: 4,
+        album: 7,
+        book: 3,
+        music: 1,
+      },
+    });
+    expect(Object.keys(body.counts).sort()).toEqual([...SEARCH_DB_TYPES].sort());
+    expect(searchMediaServer).not.toHaveBeenCalled();
+    expect(countMediaCategoriesServer).toHaveBeenCalledOnce();
+    const passed = vi.mocked(countMediaCategoriesServer).mock.calls[0]![0] as URLSearchParams;
+    expect(passed).toBeInstanceOf(URLSearchParams);
+    expect(passed.get("q")).toBe("夜");
+    expect(passed.get("status")).toBe("watched");
+    expect(passed.get("count")).toBe("only");
+  });
+
+  it("count=only 把筛选条件传给分类计数", async () => {
+    const response = await get(
+      `count=only&genre=${encodeURIComponent("剧情")}&startYear=2020&endYear=2024&upcoming=true`,
+    );
+    expect(response.status).toBe(200);
+    const passed = vi.mocked(countMediaCategoriesServer).mock.calls[0]![0] as URLSearchParams;
+    expect(passed.get("genre")).toBe("剧情");
+    expect(passed.get("startYear")).toBe("2020");
+    expect(passed.get("endYear")).toBe("2024");
+    expect(passed.get("upcoming")).toBe("true");
+  });
+
+  it.each(["count=true", "count=1", "count=all", "count="])("非法 count 参数返回 400 且不缓存：%s", async (query) => {
+    const response = await get(query);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "Invalid count" });
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(searchMediaServer).not.toHaveBeenCalled();
+    expect(countMediaCategoriesServer).not.toHaveBeenCalled();
+  });
+
+  it("count=only 遇到未知筛选值同样 400", async () => {
+    const response = await get(`count=only&region=${encodeURIComponent("火星")}`);
+    expect(response.status).toBe(400);
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(countMediaCategoriesServer).not.toHaveBeenCalled();
+  });
+
+  it("count=only 查询失败返回 503 且不缓存", async () => {
+    const db = {
+      code: "57014",
+      message: "canceling statement due to statement timeout",
+      details: null as string | null,
+      hint: null as string | null,
+    };
+    vi.mocked(countMediaCategoriesServer).mockRejectedValue(new MediaRepositoryError("count media", db));
+
+    const response = await get("count=only&q=test");
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body).toEqual({ error: "Unable to load media" });
+    expect(response.headers.get("cache-control")).toBeNull();
+    expect(Sentry.captureException).toHaveBeenCalledOnce();
   });
 
   it("数据库查询失败时 Sentry 含 PostgREST 字段，客户端响应不含", async () => {
@@ -66,6 +151,7 @@ describe("GET /api/media", () => {
 
     expect(response.status).toBe(503);
     expect(body).toEqual({ error: "Unable to load media" });
+    expect(response.headers.get("cache-control")).toBeNull();
     expect(JSON.stringify(body)).not.toContain("42703");
     expect(JSON.stringify(body)).not.toContain("does not exist");
     expect(JSON.stringify(body)).not.toContain("v_all_media");

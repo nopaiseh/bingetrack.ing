@@ -88,6 +88,7 @@ import {
   fetchMediaCardsServer,
   searchMediaServer,
   countMediaServer,
+  countMediaCategoriesServer,
   getSeasonsBySeriesId,
   fetchStatsServer,
   getBookStats,
@@ -95,6 +96,9 @@ import {
   fetchUpcomingReleasesServer,
   MediaRepositoryError,
 } from "@/lib/functions/media-repo";
+import { buildCategoryCountQuery } from "@/lib/api/search-state";
+import { parseMediaSearchParams } from "@/lib/api/media-params";
+import { SEARCH_DB_TYPES } from "@/lib/media-types";
 
 beforeEach(
   /* 在每个测试前清空执行记录和模拟表结果。 */ () => {
@@ -130,6 +134,66 @@ test("countMediaServer uses a single head-only id query without card rows", asyn
     { column: "status", value: ["watched"] },
   ]);
   expect(state.executed[0].orders).toEqual([]);
+});
+
+test("countMediaCategoriesServer uses buildCategoryCountQuery for each type", async () => {
+  const countsByType: Record<string, number> = {
+    movie: 12,
+    tv_show: 4,
+    album: 7,
+    book: 3,
+    music: 1,
+  };
+  const resolveCount = (request: {
+    args?: { p_types?: string[] };
+    ins: Array<{ column: string; value: unknown }>;
+    ors?: string[];
+  }) => {
+    const fromIn = request.ins.find((entry) => entry.column === "type")?.value as string[] | undefined;
+    const type = fromIn?.[0] ?? request.args?.p_types?.[0] ?? "";
+    return { data: null, error: null, count: countsByType[type] ?? 0 };
+  };
+  // 有关键词时走 search_media RPC（类型在 p_types）；无关键词走 v_all_media。
+  state.results.v_all_media = resolveCount as never;
+  state.results["rpc:search_media"] = resolveCount as never;
+
+  const input = new URLSearchParams("q=%E5%A4%9C&type=movie&series=true&status=watched&upcoming=true&page=3");
+  const counts = await countMediaCategoriesServer(input);
+
+  expect(counts).toEqual({
+    movie: 12,
+    tv_show: 4,
+    album: 7,
+    book: 3,
+    music: 1,
+  });
+  expect(state.executed).toHaveLength(SEARCH_DB_TYPES.length);
+  expect(state.executed.every((query) => query.head === true && query.columns === "id")).toBe(true);
+  expect(state.executed.every((query) => query.table === "rpc:search_media")).toBe(true);
+  expect(
+    state.executed
+      .map((query) => {
+        const types = query.args?.p_types;
+        return Array.isArray(types) ? String(types[0]) : "";
+      })
+      .sort(),
+  ).toEqual([...SEARCH_DB_TYPES].sort());
+
+  // 与搜索页同一构造函数：各类查询应等于 buildCategoryCountQuery 的解析结果。
+  for (const type of SEARCH_DB_TYPES) {
+    const expected = parseMediaSearchParams(new URLSearchParams(buildCategoryCountQuery(input, type)));
+    expect(expected.type).toBe(type);
+    expect(expected.seriesOnly).toBe(false);
+    expect(expected.q).toBe("夜");
+    expect(expected.status).toBe("watched");
+    expect(expected.upcoming).toBe(true);
+    expect(expected.limit).toBe(1);
+    expect(expected.offset).toBe(0);
+  }
+  // upcoming + status → .or(status.in.(...),last_air_date.gte....)，不走单独的 .in("status")。
+  expect(state.executed.every((query) => query.ors?.some((filter) => filter.includes("status.in.(watched)")))).toBe(
+    true,
+  );
 });
 
 test(

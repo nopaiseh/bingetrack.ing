@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { ApiValidationError, parseMediaSearchParams, parseTopMediaParams } from "../lib/api/media-params.ts";
+import {
+  ApiValidationError,
+  parseCountMode,
+  parseMediaSearchParams,
+  parseTopMediaParams,
+} from "../lib/api/media-params.ts";
 
 test(
   "parses and clamps valid media search parameters",
@@ -101,4 +106,12 @@ test("accepts book and music person credit roles including lyricist and composer
     "author,artist,lyricist,composer",
   );
   assert.throws(() => parseMediaSearchParams(new URLSearchParams({ creditRole: "producer" })), ApiValidationError);
+});
+
+test("parseCountMode accepts only or absent", () => {
+  assert.equal(parseCountMode(new URLSearchParams()), false);
+  assert.equal(parseCountMode(new URLSearchParams({ q: "夜" })), false);
+  assert.equal(parseCountMode(new URLSearchParams({ count: "only" })), true);
+  assert.throws(() => parseCountMode(new URLSearchParams({ count: "true" })), ApiValidationError);
+  assert.throws(() => parseCountMode(new URLSearchParams({ count: "" })), ApiValidationError);
 });

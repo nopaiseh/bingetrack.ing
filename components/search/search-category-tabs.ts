@@ -1,5 +1,7 @@
 import { TYPE_FILTER_ORDER, TYPE_OPTIONS } from "@/components/search/search-model";
-import { buildMediaSearchQuery, readFilters, writeFilters } from "@/lib/api/search-state";
+import { buildCategoryCountQuery, readFilters, writeFilters } from "@/lib/api/search-state";
+
+export { buildCategoryCountQuery };
 
 /** 搜索分类标签顺序：与 TYPE_FILTER_ORDER 一致（电影／电视节目／专辑／歌曲／图书）。 */
 export const SEARCH_CATEGORY_TABS = TYPE_FILTER_ORDER;
@@ -64,17 +66,6 @@ export function categoryCountFilterKey(searchParams: URLSearchParams): string {
   const params = new URLSearchParams(searchParams.toString());
   for (const key of ["page", "type", "series", "limit", "offset"]) params.delete(key);
   return params.toString();
-}
-
-/** 为单个分类构造 `limit=1` 的媒体 API 查询（复用现有筛选映射）。 */
-export function buildCategoryCountQuery(searchParams: URLSearchParams, type: SearchCategoryTab): string {
-  const params = new URLSearchParams(searchParams.toString());
-  writeFilters(params, { ...readFilters(params), type: [type] });
-  params.delete("page");
-  const api = new URLSearchParams(buildMediaSearchQuery(params));
-  api.set("limit", "1");
-  api.set("offset", "0");
-  return api.toString();
 }
 
 /** 写入单一分类并清除页码，供服务端解析与客户端同步 URL。 */
