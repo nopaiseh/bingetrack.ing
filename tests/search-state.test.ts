@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   buildCategoryCountQuery,
+  buildCategoryCountsOnlyQuery,
   buildMediaSearchQuery,
   hasOnlyKnownFilterValues,
   readFilters,
@@ -113,6 +114,21 @@ test("buildCategoryCountQuery keeps API upcoming/series flags and overrides type
     limit: 1,
     offset: 0,
   });
+});
+
+test("buildCategoryCountsOnlyQuery keeps filters and sets count=only without type", () => {
+  const query = buildCategoryCountsOnlyQuery(
+    new URLSearchParams("q=%E5%A4%9C&type=movie&series=true&status=watched&upcoming=true&page=2"),
+  );
+  const params = new URLSearchParams(query);
+  expect(params.get("count")).toBe("only");
+  expect(params.get("q")).toBe("夜");
+  expect(params.get("status")).toBe("watched");
+  expect(params.get("upcoming")).toBe("true");
+  expect(params.has("type")).toBe(false);
+  expect(params.has("series")).toBe(false);
+  expect(params.has("page")).toBe(false);
+  expect(params.has("limit")).toBe(false);
 });
 
 test.each(["-1", "NaN", "Infinity", "1.5"])(

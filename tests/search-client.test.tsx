@@ -85,7 +85,7 @@ test(
       const mediaCalls = () =>
         vi.mocked(fetch).mock.calls.filter((call) => {
           const url = new URL(String(call[0]), "http://localhost");
-          return url.searchParams.get("limit") !== "1";
+          return url.searchParams.get("count") !== "only";
         });
       expect(mediaCalls()).toHaveLength(0);
       view.unmount();
@@ -109,7 +109,7 @@ test(
       /* 等待新关键词的媒体请求。 */ () => {
         const mediaCall = vi.mocked(fetch).mock.calls.find((call) => {
           const url = new URL(String(call[0]), "http://localhost");
-          return url.searchParams.get("q") === "王家卫" && url.searchParams.get("limit") !== "1";
+          return url.searchParams.get("q") === "王家卫" && url.searchParams.get("count") !== "only";
         });
         expect(mediaCall).toBeTruthy();
       },
@@ -123,6 +123,14 @@ test(
   "history restoration updates the query without deleting its page",
   /* 验证历史地址恢复时输入词同步更新，同时保留历史页码。 */ async () => {
     window.history.replaceState(null, "", "/search?q=新&type=movie&page=1");
+    // total 需足够支撑第 2 页，避免加载完成后被纠回第 1 页。
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.searchParams.get("count") === "only") {
+        return new Response(JSON.stringify({ counts: { movie: 62, tv_show: 0, album: 0, music: 0, book: 0 } }));
+      }
+      return new Response(JSON.stringify({ rows: [], total: 62 }));
+    });
     render(<SearchClient {...searchProps(resultFor(window.location.search))} />);
     act(
       /* 在 React 更新边界内恢复旧搜索词和第二页地址。 */ () => {
@@ -133,14 +141,14 @@ test(
       /* 等待历史地址变化触发的媒体请求。 */ () => {
         const mediaCall = vi.mocked(fetch).mock.calls.find((call) => {
           const url = new URL(String(call[0]), "http://localhost");
-          return url.searchParams.get("q") === "旧" && url.searchParams.get("limit") !== "1";
+          return url.searchParams.get("q") === "旧" && url.searchParams.get("count") !== "only";
         });
         expect(mediaCall).toBeTruthy();
       },
     );
     expect(screen.getByRole("textbox", { name: "搜索媒体" })).toHaveValue("旧");
     expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
-    await screen.findByText("找到 5 部作品");
+    await screen.findByText("找到 62 部作品");
   },
 );
 
@@ -151,15 +159,21 @@ test(
     vi.spyOn(console, "error").mockImplementation(/* 静默预期错误。 */ () => {});
     vi.mocked(fetch).mockImplementation(async (input) => {
       const url = new URL(String(input), "http://localhost");
-      if (url.searchParams.get("limit") === "1") {
-        return new Response(JSON.stringify({ rows: [], total: 1 }));
+      if (url.searchParams.get("count") === "only") {
+        return new Response(JSON.stringify({ counts: { movie: 1, tv_show: 0, album: 0, music: 0, book: 0 } }));
       }
       throw new TypeError("offline");
     });
     render(<SearchClient {...searchProps(resultFor("?q=旧&type=movie"))} />);
     fireEvent.click(await screen.findByRole("button", { name: "重试" }));
-    vi.mocked(fetch).mockImplementation(async () => new Response(JSON.stringify({ rows: [], total: 0 })));
-    fireEvent.click(await screen.findByRole("button", { name: "重试" }));
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = new URL(String(input), "http://localhost");
+      if (url.searchParams.get("count") === "only") {
+        return new Response(JSON.stringify({ counts: { movie: 0, tv_show: 0, album: 0, music: 0, book: 0 } }));
+      }
+      return new Response(JSON.stringify({ rows: [], total: 0 }));
+    });
+    // 重试清空 key 后会再防抖请求；恢复 mock 后等待成功结果即可。
     await screen.findByText("找到 0 部作品");
   },
 );
@@ -183,8 +197,8 @@ test(
     window.history.replaceState(null, "", "/search?q=电影&type=movie");
     vi.mocked(fetch).mockImplementation(async (input) => {
       const url = new URL(String(input), "http://localhost");
-      if (url.searchParams.get("limit") === "1") {
-        return new Response(JSON.stringify({ rows: [], total: 1 }));
+      if (url.searchParams.get("count") === "only") {
+        return new Response(JSON.stringify({ counts: { movie: 1, tv_show: 0, album: 0, music: 0, book: 0 } }));
       }
       return new Response("{}", { status: 400 });
     });
@@ -232,7 +246,7 @@ test(
         .mock.calls.slice(mediaCallsBefore)
         .filter((call) => {
           const url = new URL(String(call[0]), "http://localhost");
-          return url.searchParams.get("limit") !== "1" && (url.searchParams.get("q")?.length ?? 0) > 100;
+          return url.searchParams.get("count") !== "only" && (url.searchParams.get("q")?.length ?? 0) > 100;
         });
       expect(mediaCalls).toHaveLength(0);
       expect(new URLSearchParams(window.location.search).get("q")).toBeNull();

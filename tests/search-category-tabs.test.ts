@@ -1,14 +1,18 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
   buildCategoryCountQuery,
+  buildCategoryCountsOnlyQuery,
   categoryCountFilterKey,
   fetchSearchCategoryCounts,
+  isNonRetryableCountFailure,
   pickDefaultCategoryTab,
   readSingleCategoryType,
   resolveCategoryAfterCounts,
   SEARCH_CATEGORY_TABS,
+  SEARCH_REQUEST_DEBOUNCE_MS,
   searchCategoryLabel,
   searchKeyWithoutPagination,
+  unavailableCategoryCounts,
 } from "@/components/search/search-category-tabs";
 
 describe("search category tabs helpers", () => {
@@ -66,6 +70,21 @@ describe("search category tabs helpers", () => {
     expect(params.has("page")).toBe(false);
   });
 
+  it("builds a single count=only query without type or pagination", () => {
+    const query = buildCategoryCountsOnlyQuery(
+      new URLSearchParams("q=夜&type=movie&status=watched&page=3&series=true"),
+    );
+    const params = new URLSearchParams(query);
+    expect(params.get("count")).toBe("only");
+    expect(params.get("q")).toBe("夜");
+    expect(params.get("status")).toBe("watched");
+    expect(params.has("type")).toBe(false);
+    expect(params.has("series")).toBe(false);
+    expect(params.has("page")).toBe(false);
+    expect(params.has("limit")).toBe(false);
+    expect(params.has("offset")).toBe(false);
+  });
+
   it("keys count refreshes without type or page", () => {
     expect(categoryCountFilterKey(new URLSearchParams("q=夜&type=movie&page=2&status=watched"))).toBe(
       "q=%E5%A4%9C&status=watched",
@@ -80,6 +99,17 @@ describe("search category tabs helpers", () => {
       searchKeyWithoutPagination("type=tv_show&limit=30&offset=0"),
     );
   });
+
+  it("exposes a 300ms debounce window for search requests", () => {
+    expect(SEARCH_REQUEST_DEBOUNCE_MS).toBe(300);
+  });
+
+  it("treats HTTP 429 and body code 57014 as non-retryable count failures", () => {
+    expect(isNonRetryableCountFailure(429, { error: "rate limited" })).toBe(true);
+    expect(isNonRetryableCountFailure(503, { code: "57014", error: "Unable to load media" })).toBe(true);
+    expect(isNonRetryableCountFailure(503, { error: "Unable to load media" })).toBe(false);
+    expect(isNonRetryableCountFailure(500, null)).toBe(false);
+  });
 });
 
 describe("fetchSearchCategoryCounts", () => {
@@ -90,16 +120,53 @@ describe("fetchSearchCategoryCounts", () => {
     vi.unstubAllGlobals();
   });
 
-  it("returns totals from Promise.allSettled and uses a dash-ready null on failure", async () => {
-    vi.mocked(fetch).mockImplementation(async (input) => {
-      const url = new URL(String(input), "http://localhost");
-      const type = url.searchParams.get("type");
-      if (type === "tv_show") return new Response("{}", { status: 500 });
-      if (type === "movie") return new Response(JSON.stringify({ rows: [], total: 12 }));
-      if (type === "album") return new Response(JSON.stringify({ rows: [], total: 7 }));
-      if (type === "music") return new Response(JSON.stringify({ rows: [], total: 0 }));
-      return new Response(JSON.stringify({ rows: [], total: 3 }));
+  it("uses a single count=only request and maps the counts payload", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          counts: { movie: 12, tv_show: 4, album: 7, music: 0, book: 3 },
+        }),
+      ),
+    );
+
+    const counts = await fetchSearchCategoryCounts(new URLSearchParams("q=夜&type=movie&page=2"));
+    expect(counts).toEqual({
+      movie: 12,
+      tv_show: 4,
+      album: 7,
+      music: 0,
+      book: 3,
     });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const url = new URL(String(vi.mocked(fetch).mock.calls[0]![0]), "http://localhost");
+    expect(url.pathname).toBe("/api/media");
+    expect(url.searchParams.get("count")).toBe("only");
+    expect(url.searchParams.get("q")).toBe("夜");
+    expect(url.searchParams.has("type")).toBe(false);
+  });
+
+  it("returns unavailable counts once on HTTP 429 without retrying", async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ error: "Too Many Requests" }), { status: 429 }));
+
+    const counts = await fetchSearchCategoryCounts(new URLSearchParams("q=夜"));
+    expect(counts).toEqual(unavailableCategoryCounts());
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns unavailable counts once on Postgres 57014 without retrying", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ code: "57014", error: "Unable to load media" }), { status: 503 }),
+    );
+
+    const counts = await fetchSearchCategoryCounts(new URLSearchParams("q=夜"));
+    expect(counts).toEqual(unavailableCategoryCounts());
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps missing category fields to null without breaking other counts", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response(JSON.stringify({ counts: { movie: 12, album: 7, music: 0, book: 3 } })),
+    );
 
     const counts = await fetchSearchCategoryCounts(new URLSearchParams("q=夜"));
     expect(counts).toEqual({
@@ -109,6 +176,26 @@ describe("fetchSearchCategoryCounts", () => {
       music: 0,
       book: 3,
     });
-    expect(fetch).toHaveBeenCalledTimes(5);
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("rethrows abort errors so callers can ignore stale responses", async () => {
+    const controller = new AbortController();
+    vi.mocked(fetch).mockImplementation(async (_input, init) => {
+      const signal = init?.signal;
+      return await new Promise<Response>((_resolve, reject) => {
+        const abort = () => reject(new DOMException("Aborted", "AbortError"));
+        if (signal?.aborted) {
+          abort();
+          return;
+        }
+        signal?.addEventListener("abort", abort, { once: true });
+      });
+    });
+
+    const pending = fetchSearchCategoryCounts(new URLSearchParams("q=夜"), controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 });
