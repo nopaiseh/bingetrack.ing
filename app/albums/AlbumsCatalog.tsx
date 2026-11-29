@@ -14,16 +14,17 @@ export default function AlbumsCatalog({
   watched: readonly MediaCard[];
   watching: readonly MediaCard[];
   want: readonly MediaCard[];
-  stats: AlbumStats;
+  stats: AlbumStats | null;
 }) {
-  const isEmpty = (stats?.total ?? 0) === 0;
+  const unavailable = stats == null;
+  const isEmpty = unavailable ? watched.length + watching.length + want.length === 0 : (stats.total ?? 0) === 0;
 
   const statItems = [
-    { label: "专辑总数量", value: stats.total, href: "/search?type=album" },
-    { label: "歌曲总数量", value: stats.trackTotal, href: "/search?type=music" },
-    { label: "已听的专辑", value: stats.watched, href: "/search?type=album&status=watched" },
-    { label: "在听的专辑", value: stats.watching, href: "/search?type=album&status=watching" },
-    { label: "想听的专辑", value: stats.want, href: "/search?type=album&status=want_to_watch" },
+    { label: "专辑总数量", value: unavailable ? null : stats.total, href: "/search?type=album" },
+    { label: "歌曲总数量", value: unavailable ? null : stats.trackTotal, href: "/search?type=music" },
+    { label: "已听的专辑", value: unavailable ? null : stats.watched, href: "/search?type=album&status=watched" },
+    { label: "在听的专辑", value: unavailable ? null : stats.watching, href: "/search?type=album&status=watching" },
+    { label: "想听的专辑", value: unavailable ? null : stats.want, href: "/search?type=album&status=want_to_watch" },
   ];
 
   return (

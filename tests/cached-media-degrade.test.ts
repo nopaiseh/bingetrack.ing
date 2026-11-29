@@ -44,6 +44,8 @@ vi.mock("@/lib/functions/media-repo", () => ({
   fetchUpcomingReleasesServer: (...args: unknown[]) => upcomingServer(...args),
   getBookStats: vi.fn(async () => ({})),
   getAlbumStats: vi.fn(async () => ({})),
+  fetchStatsServer: vi.fn(async () => ({ total: 0, watched: 0, watching: 0, want: 0, upcoming: 0 })),
+  getSitemapMediaEntries: vi.fn(async () => []),
 }));
 vi.mock("@/lib/functions/album-repo", () => ({
   getAlbumDetailForCache: (...args: unknown[]) => albumForCache(...args),

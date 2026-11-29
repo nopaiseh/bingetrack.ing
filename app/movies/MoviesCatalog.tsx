@@ -7,14 +7,23 @@ import { MediaCatalogProps } from "@/lib/types";
 export default function MoviesCatalog({ watched, want, stats }: MediaCatalogProps) {
   const watchedItems = watched ?? [];
   const wantItems = want ?? [];
-  // 以统计总数为准：仅「近期将上映」等计入 total 时，不显示「还没有电影」。
-  const isEmpty = (stats?.total ?? 0) === 0;
+  const unavailable = stats == null;
+  // 以统计总数为准：仅「近期将上映」等计入 total 时，不显示「还没有电影」；统计不可用时看卡片是否为空。
+  const isEmpty = unavailable ? watchedItems.length + wantItems.length === 0 : (stats.total ?? 0) === 0;
 
   const statItems = [
-    { label: "电影总数量", value: stats?.total || 0, href: "/search?type=movie" },
-    { label: "已看的电影", value: stats?.watched || 0, href: "/search?type=movie&status=watched" },
-    { label: "想看的电影", value: stats?.want || 0, href: "/search?type=movie&status=want_to_watch" },
-    { label: "近期将上映", value: stats?.upcoming || 0, href: "/search?type=movie&status=upcoming&sort=date_asc" },
+    { label: "电影总数量", value: unavailable ? null : stats.total || 0, href: "/search?type=movie" },
+    { label: "已看的电影", value: unavailable ? null : stats.watched || 0, href: "/search?type=movie&status=watched" },
+    {
+      label: "想看的电影",
+      value: unavailable ? null : stats.want || 0,
+      href: "/search?type=movie&status=want_to_watch",
+    },
+    {
+      label: "近期将上映",
+      value: unavailable ? null : stats.upcoming || 0,
+      href: "/search?type=movie&status=upcoming&sort=date_asc",
+    },
   ];
 
   return (

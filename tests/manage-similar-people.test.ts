@@ -13,6 +13,8 @@ vi.mock("@/lib/admin/revalidate-media", () => ({
   referenceMediaIds: vi.fn(async () => [movie]),
   revalidateMediaItems: vi.fn(),
   revalidatePersonItems: vi.fn(),
+  runRevalidationBatchAsync: <T>(fn: () => Promise<T>) => fn(),
+  runRevalidationBatch: <T>(fn: () => T) => fn(),
 }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 

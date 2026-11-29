@@ -22,7 +22,7 @@ export type DetailFetchResult<T> = {
 };
 
 /**
- * 系列降级时调用：本请求退出 Full Route Cache／ISR 写入。
+ * 降级渲染时调用：本请求退出 Full Route Cache／ISR 写入。
  *
  * 依据（Next.js 16.4、未启用 cacheComponents，仍用 `export const revalidate`）：
  * - 官方推荐用 `connection()` 替代 `unstable_noStore`，在请求时渲染、不把结果写入全路由缓存
@@ -30,12 +30,17 @@ export type DetailFetchResult<T> = {
  * - 必须在 `unstable_cache` 回调之外调用；缓存回调内使用会抛错
  *   （见 unstable_cache 文档 Unsupported operations）。
  * - 经典 ISR 的 on-demand／后台再生走 prerender-legacy：`connection()` 会抛出
- *   DynamicServerError，由 Next 捕获后改走动态渲染，从而**不会**把空系列页写入 ISR。
+ *   DynamicServerError，由 Next 捕获后改走动态渲染，从而**不会**把空／残缺页写入 ISR。
  *   这不是构建失败，也不同于在错误异步上下文里误用 cookies/headers 导致的未捕获错误。
  * - 正常（未降级）路径不调用本函数，详情页原有 revalidate／tag 失效行为不变。
  */
-export async function skipFullRouteCacheForSeriesDegrade(): Promise<void> {
+export async function skipFullRouteCacheForDegrade(): Promise<void> {
   await connection();
+}
+
+/** 系列降级路径的别名，语义同 skipFullRouteCacheForDegrade。 */
+export async function skipFullRouteCacheForSeriesDegrade(): Promise<void> {
+  await skipFullRouteCacheForDegrade();
 }
 
 /**

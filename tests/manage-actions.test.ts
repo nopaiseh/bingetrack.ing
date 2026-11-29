@@ -143,8 +143,7 @@ describe("关联资料服务端操作", () => {
     expect(revalidateTag).toHaveBeenCalledWith(`media:item:${id}`, { expire: 0 });
     expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
-    expect(revalidatePath).not.toHaveBeenCalledWith("/", "layout");
-    expect(revalidatePath).toHaveBeenCalledWith("/movies");
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
   it("searchChoices 容忍缺失的上级电视节目资料而不崩溃", async () => {
     chain.then.mockImplementation((resolve: (val: unknown) => void) =>

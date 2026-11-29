@@ -14,6 +14,7 @@ import {
   listAdminPeople,
 } from "@/lib/admin/lists";
 import type { AdminListInput, BookBulkStatus, BulkStatus } from "@/lib/admin/list-params";
+import { runRevalidationBatchAsync } from "@/lib/admin/revalidate-media";
 
 /** 分页搜索人物。先确认站长身份，再按白名单排序。参数和返回值见 lib/admin/list-params.ts。 */
 export async function listPeople(input: AdminListInput = {}) {
@@ -48,47 +49,47 @@ export async function listBooks(input: AdminListInput = {}) {
 /** 批量删除人物。返回去重后的成功与失败条数。 */
 export async function deletePeople(ids: string[]) {
   const { db } = await requireOwner();
-  return bulkDeletePeople(db, ids);
+  return runRevalidationBatchAsync(() => bulkDeletePeople(db, ids));
 }
 
 /** 批量删除电影。 */
 export async function deleteMovies(ids: string[]) {
   const { db } = await requireOwner();
-  return bulkDeleteMovies(db, ids);
+  return runRevalidationBatchAsync(() => bulkDeleteMovies(db, ids));
 }
 
 /** 批量删除电视节目及其季、集。 */
 export async function deleteTvShows(ids: string[]) {
   const { db } = await requireOwner();
-  return bulkDeleteTvShows(db, ids);
+  return runRevalidationBatchAsync(() => bulkDeleteTvShows(db, ids));
 }
 
 /** 批量删除专辑及其曲目。 */
 export async function deleteAlbums(ids: string[]) {
   const { db } = await requireOwner();
-  return bulkDeleteAlbums(db, ids);
+  return runRevalidationBatchAsync(() => bulkDeleteAlbums(db, ids));
 }
 
 /** 批量删除图书。 */
 export async function deleteBooks(ids: string[]) {
   const { db } = await requireOwner();
-  return bulkDeleteBooks(db, ids);
+  return runRevalidationBatchAsync(() => bulkDeleteBooks(db, ids));
 }
 
 /** 批量修改电影观看状态，不改评分。 */
 export async function setMovieStatus(ids: string[], status: BulkStatus) {
   const { db } = await requireOwner();
-  return bulkSetMovieStatus(db, ids, status);
+  return runRevalidationBatchAsync(() => bulkSetMovieStatus(db, ids, status));
 }
 
 /** 批量修改电视节目观看状态：写入全部单集的 tracking，不改评分。 */
 export async function setTvShowStatus(ids: string[], status: BulkStatus) {
   const { db } = await requireOwner();
-  return bulkSetTvShowStatus(db, ids, status);
+  return runRevalidationBatchAsync(() => bulkSetTvShowStatus(db, ids, status));
 }
 
 /** 批量修改图书阅读状态（想读／在读／读过），不改评分；拒绝用于非图书。 */
 export async function setBookStatus(ids: string[], status: BookBulkStatus) {
   const { db } = await requireOwner();
-  return bulkSetBookStatus(db, ids, status);
+  return runRevalidationBatchAsync(() => bulkSetBookStatus(db, ids, status));
 }
