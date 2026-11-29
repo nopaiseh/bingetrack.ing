@@ -45,8 +45,8 @@
 | 年度统计                     | `public-media-release-year-stats-v2`                                     | 仅标签失效 | `media`、`media:lists`                |
 | 首页继续（在看／在听／在读） | `public-media-home-continue-v2`                                          | 仅标签失效 | `media`、`media:lists`                |
 | 首页在读（单独入口）         | `public-media-currently-reading-v1`                                      | 仅标签失效 | `media`、`media:lists`                |
-| 电影目录统计                 | `public-movie-stats-v1`                                                  | 仅标签失效 | `media`、`media:lists`                |
-| 电视节目目录统计             | `public-show-stats-v1`                                                   | 仅标签失效 | `media`、`media:lists`                |
+| 电影目录统计                 | `public-movie-stats-v1`                                                  | 24 小时    | `media`、`media:lists`                |
+| 电视节目目录统计             | `public-show-stats-v1`                                                   | 24 小时    | `media`、`media:lists`                |
 | 图书目录统计                 | `public-book-stats-v1`                                                   | 仅标签失效 | `media`、`media:lists`                |
 | 专辑目录统计                 | `public-album-stats-v1`                                                  | 仅标签失效 | `media`、`media:lists`                |
 | 站点地图媒体路径             | `public-sitemap-media-v1`                                                | 仅标签失效 | `media`、`media:lists`                |

@@ -190,18 +190,18 @@ export const getCachedReleaseYearStats = cache(
   ),
 );
 
-/** 电影目录统计（get_media_stats）；写入走 media:lists 失效。 */
+/** 电影目录统计（get_media_stats）；upcoming 按日历日变化，保留每天重建，写入仍走 media:lists。 */
 export const getCachedMovieStats = cache(
   unstable_cache(() => fetchStatsServer("movie"), ["public-movie-stats-v1"], {
-    revalidate: false,
+    revalidate: 86400,
     tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
   }),
 );
 
-/** 电视节目目录统计（get_media_stats）；写入走 media:lists 失效。 */
+/** 电视节目目录统计（get_media_stats）；upcoming 按日历日变化，保留每天重建，写入仍走 media:lists。 */
 export const getCachedShowStats = cache(
   unstable_cache(() => fetchStatsServer("tv_show"), ["public-show-stats-v1"], {
-    revalidate: false,
+    revalidate: 86400,
     tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
   }),
 );

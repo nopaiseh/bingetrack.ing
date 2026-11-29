@@ -87,8 +87,6 @@ describe("cached-media revalidate 策略", () => {
     expect(byKey["public-media-home-continue-v2"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
     expect(byKey["public-media-currently-reading-v1"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
     expect(byKey["public-media-release-year-stats-v2"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
-    expect(byKey["public-movie-stats-v1"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
-    expect(byKey["public-show-stats-v1"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
     expect(byKey["public-book-stats-v1"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
     expect(byKey["public-album-stats-v1"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
     expect(byKey["public-sitemap-media-v1"]).toEqual({ revalidate: false, tags: TAGS_LISTS });
@@ -98,5 +96,8 @@ describe("cached-media revalidate 策略", () => {
     const byKey = Object.fromEntries(cacheSpecs.map((spec) => [String((spec.keys as string[])[0]), spec.options]));
     expect(byKey["public-media-search-v3"]).toEqual({ revalidate: 3600, tags: TAGS_LISTS });
     expect(byKey["public-media-upcoming-v2"]).toEqual({ revalidate: 86400, tags: TAGS_LISTS });
+    // 电影／节目统计含 upcoming，须每天重建，不能只靠标签。
+    expect(byKey["public-movie-stats-v1"]).toEqual({ revalidate: 86400, tags: TAGS_LISTS });
+    expect(byKey["public-show-stats-v1"]).toEqual({ revalidate: 86400, tags: TAGS_LISTS });
   });
 });
