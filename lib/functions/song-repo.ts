@@ -1,6 +1,7 @@
 import "server-only";
 import { getSupabasePublicServer } from "@/lib/supabase/public-server";
 import { isMediaId } from "@/lib/functions/media-id";
+import { withRetry } from "@/lib/functions/retry";
 import type {
   RelatedSong,
   SongAlbumMembership,
@@ -184,15 +185,18 @@ export function parseSongDetail(data: unknown): SongDetail | null {
  */
 export async function getSongDetail(id: string): Promise<SongDetail | null> {
   if (!isMediaId(id)) return null;
-  const db = getSupabasePublicServer();
-  const { data, error } = await db.rpc("get_song_detail", { p_song_id: id });
-  if (error) {
-    const code = typeof error === "object" && error && "code" in error ? String((error as { code?: string }).code) : "";
-    const message = error.message ?? "";
-    if (code === "P0002" || /Song not found/i.test(message)) return null;
-    throw error;
-  }
-  return parseSongDetail(data);
+  return withRetry(async () => {
+    const db = getSupabasePublicServer();
+    const { data, error } = await db.rpc("get_song_detail", { p_song_id: id });
+    if (error) {
+      const code =
+        typeof error === "object" && error && "code" in error ? String((error as { code?: string }).code) : "";
+      const message = error.message ?? "";
+      if (code === "P0002" || /Song not found/i.test(message)) return null;
+      throw error;
+    }
+    return parseSongDetail(data);
+  });
 }
 
 /** 供 unstable_cache 使用的别名。 */
