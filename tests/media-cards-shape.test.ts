@@ -72,17 +72,21 @@ describe("v_media_cards shape mapping", () => {
   });
 
   it("maps slim album／music／book fixtures with type-specific public routes", () => {
-    expect(mapViewRowToMediaCard(slimCardFixture({ type: "album", title: "专辑", artists: ["艺人甲"] }))).toMatchObject({
-      type: "albums",
-      dbType: "album",
-      artists: ["艺人甲"],
-    });
+    expect(mapViewRowToMediaCard(slimCardFixture({ type: "album", title: "专辑", artists: ["艺人甲"] }))).toMatchObject(
+      {
+        type: "albums",
+        dbType: "album",
+        artists: ["艺人甲"],
+      },
+    );
     expect(mapViewRowToMediaCard(slimCardFixture({ type: "music", title: "单曲", artists: ["主唱"] }))).toMatchObject({
       type: "music",
       dbType: "music",
       artists: ["主唱"],
     });
-    expect(mapViewRowToMediaCard(slimCardFixture({ type: "book", title: "图书", status: "in_progress" }))).toMatchObject({
+    expect(
+      mapViewRowToMediaCard(slimCardFixture({ type: "book", title: "图书", status: "in_progress" })),
+    ).toMatchObject({
       type: "books",
       dbType: "book",
       status: "in_progress",
