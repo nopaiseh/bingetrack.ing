@@ -150,6 +150,20 @@ test("failed category count shows a dash instead of breaking other tabs", async 
   expect(within(tablist).getByRole("tab", { name: /专辑/ })).toHaveTextContent("7");
 });
 
+test("count failures keep the URL type instead of auto-picking another tab", async () => {
+  window.history.replaceState(null, "", "/search?type=book&q=旧");
+  const counts = { movie: 3, tv_show: 2, album: 1, music: 0, book: 4 };
+  mockCountsAndResults({ movie: "fail", tv_show: "fail", album: "fail", music: "fail", book: "fail" });
+  render(<SearchClient {...searchProps(resultFor("?type=book&q=旧", 4), "book", counts)} />);
+
+  fireEvent.change(screen.getByRole("textbox", { name: "搜索媒体" }), { target: { value: "新" } });
+  await waitFor(() => {
+    expect(screen.getByRole("tab", { name: /图书/ })).toHaveTextContent("—");
+  });
+  expect(new URLSearchParams(window.location.search).get("type")).toBe("book");
+  expect(screen.getByRole("tab", { name: /图书/ })).toHaveAttribute("aria-selected", "true");
+});
+
 test("changing the query shows ellipsis until new counts arrive, and re-picks when current type is empty", async () => {
   window.history.replaceState(null, "", "/search?type=movie");
   const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };

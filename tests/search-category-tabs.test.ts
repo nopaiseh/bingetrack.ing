@@ -44,8 +44,15 @@ describe("search category tabs helpers", () => {
     const counts = { movie: 0, tv_show: 4, album: 1, music: 0, book: 2 };
     expect(resolveCategoryAfterCounts("movie", counts)).toBe("tv_show");
     expect(resolveCategoryAfterCounts("book", counts)).toBe("book");
-    expect(resolveCategoryAfterCounts("album", { ...counts, album: null })).toBe("tv_show");
     expect(resolveCategoryAfterCounts(null, counts)).toBe("tv_show");
+  });
+
+  it("keeps the URL type when that category's count query failed", () => {
+    const counts = { movie: 0, tv_show: 4, album: null, music: 0, book: 2 };
+    expect(resolveCategoryAfterCounts("album", counts)).toBe("album");
+    expect(
+      resolveCategoryAfterCounts("movie", { movie: null, tv_show: null, album: null, music: null, book: null }),
+    ).toBe("movie");
   });
 
   it("builds a limit=1 count query for one type while keeping other filters", () => {

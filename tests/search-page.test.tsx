@@ -12,8 +12,14 @@ vi.mock("next/navigation", () => ({
     throw new Error("NOT_FOUND");
   },
 }));
-vi.mock("@/lib/functions/cached-media", () => ({ searchCachedMedia: vi.fn() }));
-vi.mock("@/lib/functions/media-repo", () => ({ searchMediaServer: vi.fn() }));
+vi.mock("@/lib/functions/cached-media", () => ({
+  searchCachedMedia: vi.fn(),
+  countCachedMedia: vi.fn(),
+}));
+vi.mock("@/lib/functions/media-repo", () => ({
+  searchMediaServer: vi.fn(),
+  countMediaServer: vi.fn(),
+}));
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
   return { ...actual, reportHandledError: vi.fn() };
@@ -21,8 +27,8 @@ vi.mock("@/lib/report-error", async (importOriginal) => {
 vi.mock("@/app/search/SearchClient", () => ({ default: () => null }));
 
 import SearchPage, { generateMetadata } from "@/app/search/page";
-import { searchCachedMedia } from "@/lib/functions/cached-media";
-import { searchMediaServer } from "@/lib/functions/media-repo";
+import { countCachedMedia, searchCachedMedia } from "@/lib/functions/cached-media";
+import { countMediaServer, searchMediaServer } from "@/lib/functions/media-repo";
 import type { FetchMediaListOptions } from "@/lib/types";
 
 type InitialResult = { rows: unknown[]; total: number; error: string | null; key: string };
@@ -33,26 +39,32 @@ async function renderSearch(query: Record<string, string>) {
     initialResult: InitialResult;
     initialCategory: string;
     initialAutoPicked: boolean;
+    initialCounts: Record<string, number | null>;
   }>;
   return element.props;
 }
 
-/** 计数请求（limit=1）按 type 返回不同总数；正式列表返回 total=4。 */
-function mockSearchWithCounts(totals: Partial<Record<string, number>> = {}) {
-  vi.mocked(searchMediaServer).mockImplementation(async (opts: FetchMediaListOptions = {}) => {
-    if (opts.limit === 1) {
-      const type = String(opts.type ?? "");
-      return { rows: [], total: totals[type] ?? 1 };
-    }
-    return { rows: [], total: 4 };
+/** HEAD 计数按 type 返回不同总数；正式列表返回 total=4。 */
+function mockCounts(totals: Partial<Record<string, number>> = {}) {
+  const resolveTotal = (opts: FetchMediaListOptions = {}) => {
+    const type = String(opts.type ?? "");
+    return totals[type] ?? 1;
+  };
+  vi.mocked(countMediaServer).mockImplementation(async (opts) => resolveTotal(opts));
+  vi.mocked(countCachedMedia).mockImplementation(async (query) => {
+    const type = new URLSearchParams(query).get("type") ?? "";
+    return totals[type] ?? 1;
   });
+  vi.mocked(searchMediaServer).mockResolvedValue({ rows: [], total: 4 });
 }
 
 describe("SearchPage", () => {
   beforeEach(() => {
     vi.mocked(searchCachedMedia).mockReset().mockResolvedValue({ rows: [], total: 3 });
     vi.mocked(searchMediaServer).mockReset();
-    mockSearchWithCounts({ movie: 5, tv_show: 2, album: 1, music: 0, book: 1 });
+    vi.mocked(countMediaServer).mockReset();
+    vi.mocked(countCachedMedia).mockReset();
+    mockCounts({ movie: 5, tv_show: 2, album: 1, music: 0, book: 1 });
   });
 
   it("无 type 时按计数选默认分类并直接查询该类，不查混合结果", async () => {
@@ -62,12 +74,13 @@ describe("SearchPage", () => {
     expect(props.initialResult.total).toBe(4);
     expect(props.initialResult.key).toContain("type=movie");
     expect(props.initialResult.key).not.toMatch(/type=movie,/);
-    // 5 次计数 + 1 次正式列表
-    expect(searchMediaServer).toHaveBeenCalled();
+    // 有关键词：5 次 HEAD 计数（不走 count 缓存）+ 1 次正式列表
+    expect(countMediaServer).toHaveBeenCalledTimes(5);
+    expect(countCachedMedia).not.toHaveBeenCalled();
+    expect(searchMediaServer).toHaveBeenCalledTimes(1);
     expect(searchCachedMedia).not.toHaveBeenCalled();
-    const listCalls = vi.mocked(searchMediaServer).mock.calls.filter(([opts]) => (opts?.limit ?? 30) !== 1);
-    expect(listCalls).toHaveLength(1);
-    expect(listCalls[0]?.[0]?.type).toBe("movie");
+    expect(vi.mocked(searchMediaServer).mock.calls[0]?.[0]?.type).toBe("movie");
+    expect(vi.mocked(searchMediaServer).mock.calls[0]?.[0]?.limit).not.toBe(1);
   });
 
   it("无 type 且带 page 时自动选类并重置到第 1 页查询", async () => {
@@ -77,16 +90,20 @@ describe("SearchPage", () => {
     expect(props.initialResult.key).toContain("type=movie");
     expect(props.initialResult.key).toMatch(/offset=0/);
     expect(props.initialResult.key).not.toMatch(/offset=30/);
-    const listCalls = vi.mocked(searchMediaServer).mock.calls.filter(([opts]) => (opts?.limit ?? 30) !== 1);
-    expect(listCalls).toHaveLength(0);
+    expect(countCachedMedia).toHaveBeenCalledTimes(5);
+    expect(countMediaServer).not.toHaveBeenCalled();
+    expect(searchMediaServer).not.toHaveBeenCalled();
     expect(searchCachedMedia).toHaveBeenCalled();
   });
 
-  it("已有单一 type 时不再改选，仍拉取各类计数", async () => {
+  it("已有单一 type 时计数与列表并行，且仍拉取各类计数", async () => {
     const props = await renderSearch({ type: "tv_show" });
     expect(props.initialAutoPicked).toBe(false);
     expect(props.initialCategory).toBe("tv_show");
     expect(props.initialResult.key).toContain("type=tv_show");
+    expect(countCachedMedia).toHaveBeenCalledTimes(5);
+    expect(searchCachedMedia).toHaveBeenCalledTimes(1);
+    expect(props.initialCounts.tv_show).toBe(2);
   });
 
   it("type=movie,series 视为无合法 type，改选默认分类", async () => {
@@ -101,13 +118,15 @@ describe("SearchPage", () => {
     const props = await renderSearch({ genre: "剧情" });
     expect(props.initialResult.total).toBe(3);
     expect(searchCachedMedia).toHaveBeenCalledTimes(1);
-    const listCalls = vi.mocked(searchMediaServer).mock.calls.filter(([opts]) => (opts?.limit ?? 30) !== 1);
-    expect(listCalls).toHaveLength(0);
+    expect(countCachedMedia).toHaveBeenCalledTimes(5);
+    expect(searchMediaServer).not.toHaveBeenCalled();
   });
 
-  it("关键词绕过数据缓存", async () => {
+  it("关键词绕过数据缓存与计数缓存", async () => {
     expect((await renderSearch({ q: "星光" })).initialResult.total).toBe(4);
     expect(searchCachedMedia).not.toHaveBeenCalled();
+    expect(countCachedMedia).not.toHaveBeenCalled();
+    expect(countMediaServer).toHaveBeenCalledTimes(5);
   });
 
   it("类型、地区或语言含未知值时返回 404，不查询数据库", async () => {
@@ -121,6 +140,8 @@ describe("SearchPage", () => {
     }
     expect(searchCachedMedia).not.toHaveBeenCalled();
     expect(searchMediaServer).not.toHaveBeenCalled();
+    expect(countMediaServer).not.toHaveBeenCalled();
+    expect(countCachedMedia).not.toHaveBeenCalled();
   });
 
   it.each(["director", "actor"] as const)(

@@ -41,8 +41,11 @@ export function pickDefaultCategoryTab(
 }
 
 /**
- * 计数刷新后是否保留当前 URL 分类：该类仍有结果（>0）则保留，否则改选最多的一类。
- * 计数失败（null）时也改选，避免停在未知／空分类。
+ * 计数刷新后是否保留当前 URL 分类：
+ * - 有明确 type 且该类计数失败（null）→ 保留 URL type，不改选；
+ * - 有明确 type 且该类仍有结果（>0）→ 保留；
+ * - 有明确 type 但该类为 0 → 改选最多的一类；
+ * - 无明确 type → 按成功计数选最大类（仅自动选类）。
  */
 export function resolveCategoryAfterCounts(
   current: SearchCategoryTab | null,
@@ -50,7 +53,8 @@ export function resolveCategoryAfterCounts(
 ): SearchCategoryTab {
   if (current != null) {
     const count = counts[current];
-    if (typeof count === "number" && count > 0) return current;
+    if (count == null) return current;
+    if (count > 0) return current;
   }
   return pickDefaultCategoryTab(counts);
 }
