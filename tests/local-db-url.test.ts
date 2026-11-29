@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { realpathSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import {
   assertLocalDbUrl,
   DEFAULT_LOCAL_DB_URL,
   isAllowedLocalDbHost,
+  isCliEntrypoint,
   localDbHostname,
   redactLocalDbUrl,
   resolveLocalDbUrl,
@@ -95,6 +99,15 @@ describe("local-db-url", () => {
     expect(() =>
       resolveLocalDbUrl({ LOCAL_DB_URL: `postgresql://u:${FAKE_PASSWORD}@evil.example:5432/postgres` }),
     ).toThrow(/must be local/);
+  });
+
+  it("isCliEntrypoint 经 realpath 识别本文件入口，空 argv 为 false", () => {
+    const selfPath = path.resolve("scripts/lib/local-db-url.mjs");
+    const moduleUrl = pathToFileURL(realpathSync(selfPath)).href;
+    expect(isCliEntrypoint(selfPath, moduleUrl)).toBe(true);
+    expect(isCliEntrypoint(realpathSync(selfPath), moduleUrl)).toBe(true);
+    expect(isCliEntrypoint(undefined, moduleUrl)).toBe(false);
+    expect(isCliEntrypoint("/tmp/definitely-not-local-db-url.mjs", moduleUrl)).toBe(false);
   });
 
   it("CLI 助手成功打印 URL；--redact 打印打码形式；失败写 stderr 并返回 1", () => {

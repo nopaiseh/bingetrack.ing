@@ -1,4 +1,5 @@
-import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** 仅允许回环主机；防止 LOCAL_DB_URL 误连生产／远端。 */
 export const ALLOWED_LOCAL_DB_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
@@ -144,7 +145,24 @@ export function runLocalDbUrlCheck(env = process.env, io = console, argv = proce
   }
 }
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isMain) {
+/**
+ * 判断当前进程是否以本文件为入口（经 realpath 对齐，避免 symlink／逻辑路径导致 isMain 误判为 false）。
+ * @param {string | undefined} argvPath
+ * @param {string} [moduleUrl]
+ */
+export function isCliEntrypoint(argvPath = process.argv[1], moduleUrl = import.meta.url) {
+  if (!argvPath) return false;
+  try {
+    return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(argvPath);
+  } catch {
+    try {
+      return moduleUrl === pathToFileURL(argvPath).href;
+    } catch {
+      return false;
+    }
+  }
+}
+
+if (isCliEntrypoint()) {
   process.exit(runLocalDbUrlCheck());
 }

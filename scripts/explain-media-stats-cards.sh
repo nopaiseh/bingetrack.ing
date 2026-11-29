@@ -9,6 +9,10 @@ cd "$ROOT"
 
 # Fail-fast：拒绝非本机 LOCAL_DB_URL（仅 localhost／127.0.0.1／::1）。
 LOCAL_DB_URL="$(node "$ROOT/scripts/lib/local-db-url.mjs")"
+if [[ -z "${LOCAL_DB_URL}" ]]; then
+  echo "local-db-url helper produced empty LOCAL_DB_URL; refusing to continue." >&2
+  exit 1
+fi
 LOCAL_DB_URL_SAFE="$(node "$ROOT/scripts/lib/local-db-url.mjs" --redact)"
 OUT_DIR="${OUT_DIR:-/tmp/bingetrack-explain}"
 mkdir -p "$OUT_DIR"
