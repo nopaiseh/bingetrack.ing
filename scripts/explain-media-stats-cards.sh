@@ -9,11 +9,12 @@ cd "$ROOT"
 
 # Fail-fast：拒绝非本机 LOCAL_DB_URL（仅 localhost／127.0.0.1／::1）。
 LOCAL_DB_URL="$(node "$ROOT/scripts/lib/local-db-url.mjs")"
+LOCAL_DB_URL_SAFE="$(node "$ROOT/scripts/lib/local-db-url.mjs" --redact)"
 OUT_DIR="${OUT_DIR:-/tmp/bingetrack-explain}"
 mkdir -p "$OUT_DIR"
 
 if ! psql -X "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -c 'SELECT 1' >/dev/null 2>&1; then
-  echo "Local DB not reachable at ${LOCAL_DB_URL}" >&2
+  echo "Local DB not reachable at ${LOCAL_DB_URL_SAFE}" >&2
   exit 1
 fi
 
