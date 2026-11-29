@@ -1,6 +1,7 @@
 import "server-only";
 import { getSupabasePublicServer } from "@/lib/supabase/public-server";
 import { isMediaId } from "@/lib/functions/media-id";
+import { withRetry } from "@/lib/functions/retry";
 import type { PersonDetail, PersonRoleGroup, PersonWorkItem, PersonWorksPayload } from "@/lib/types/person";
 
 function asString(value: unknown): string | null {
@@ -72,30 +73,37 @@ export function parsePersonWorks(data: unknown): PersonWorksPayload | null {
  */
 export async function getPersonDetail(id: string): Promise<PersonDetail | null> {
   if (!isMediaId(id)) return null;
-  const db = getSupabasePublicServer();
+  return withRetry(async () => {
+    const db = getSupabasePublicServer();
+    const [personResult, worksResult] = await Promise.all([
+      db.from("people").select("id,name,alternate_name").eq("id", id).maybeSingle(),
+      db.rpc("get_person_works", { p_person_id: id }),
+    ]);
 
-  const personResult = await db.from("people").select("id,name,alternate_name").eq("id", id).maybeSingle();
-  if (personResult.error) throw personResult.error;
-  if (!personResult.data) return null;
+    if (personResult.error) throw personResult.error;
+    if (!personResult.data) return null;
 
-  const { data, error } = await db.rpc("get_person_works", { p_person_id: id });
-  if (error) {
-    const code = typeof error === "object" && error && "code" in error ? String((error as { code?: string }).code) : "";
-    const message = error.message ?? "";
-    if (code === "P0002" || /Person not found/i.test(message)) return null;
-    throw error;
-  }
+    if (worksResult.error) {
+      const code =
+        typeof worksResult.error === "object" && worksResult.error && "code" in worksResult.error
+          ? String((worksResult.error as { code?: string }).code)
+          : "";
+      const message = worksResult.error.message ?? "";
+      if (code === "P0002" || /Person not found/i.test(message)) return null;
+      throw worksResult.error;
+    }
 
-  const works = parsePersonWorks(data);
-  if (!works) return null;
+    const works = parsePersonWorks(worksResult.data);
+    if (!works) return null;
 
-  return {
-    id: String(personResult.data.id),
-    name: personResult.data.name,
-    alternate_name: personResult.data.alternate_name ?? null,
-    photo_url: null,
-    works,
-  };
+    return {
+      id: String(personResult.data.id),
+      name: personResult.data.name,
+      alternate_name: personResult.data.alternate_name ?? null,
+      photo_url: null,
+      works,
+    };
+  });
 }
 
 export async function getPersonDetailForCache(id: string): Promise<PersonDetail | null> {

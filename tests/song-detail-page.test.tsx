@@ -26,8 +26,9 @@ vi.mock("@/lib/functions/cached-media", () => ({
   getCachedSongDetail: vi.fn(),
 }));
 
-import SongDetailPage from "@/app/music/[id]/page";
+import SongDetailPage, { generateMetadata } from "@/app/music/[id]/page";
 import { getCachedSongDetail } from "@/lib/functions/cached-media";
+import { SITE_URL } from "@/lib/site";
 
 const songId = "50000000-0000-4000-8000-000000000021";
 const personId = "40000000-0000-4000-8000-000000000004";
@@ -153,5 +154,58 @@ describe("歌曲详情页", () => {
   it("无记录时 notFound", async () => {
     vi.mocked(getCachedSongDetail).mockResolvedValue(null);
     await expect(SongDetailPage({ params: Promise.resolve({ id: songId }) })).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("生成规范地址、Twitter 卡片与无封面时的 /opengraph-image 回退", async () => {
+    vi.mocked(getCachedSongDetail).mockResolvedValueOnce(null);
+    await expect(generateMetadata({ params: Promise.resolve({ id: songId }) })).resolves.toEqual({
+      title: "歌曲未找到",
+    });
+
+    vi.mocked(getCachedSongDetail).mockResolvedValueOnce(songDetail({ cover_url: null }));
+    const fallbackMeta = await generateMetadata({ params: Promise.resolve({ id: songId }) });
+    expect(fallbackMeta.alternates?.canonical).toBe(`/music/${songId}`);
+    expect(fallbackMeta.openGraph).toMatchObject({
+      type: "music.song",
+      url: `/music/${songId}`,
+      title: "夜航序曲",
+      images: [{ url: "/opengraph-image" }],
+    });
+    expect(fallbackMeta.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "夜航序曲",
+      images: ["/opengraph-image"],
+    });
+
+    vi.mocked(getCachedSongDetail).mockResolvedValueOnce(
+      songDetail({ cover_url: "https://images.example.com/song.jpg" }),
+    );
+    const coverMeta = await generateMetadata({ params: Promise.resolve({ id: songId }) });
+    expect(coverMeta.openGraph).toMatchObject({
+      images: [{ url: "https://images.example.com/song.jpg", alt: "夜航序曲" }],
+    });
+    expect(coverMeta.twitter).toMatchObject({
+      images: ["https://images.example.com/song.jpg"],
+    });
+  });
+
+  it("页面输出 MusicRecording JSON-LD", async () => {
+    vi.mocked(getCachedSongDetail).mockResolvedValue(songDetail());
+    const { container } = render(await SongDetailPage({ params: Promise.resolve({ id: songId }) }));
+    const script = container.querySelector('script[type="application/ld+json"]');
+    expect(script).toBeTruthy();
+    expect(JSON.parse(script!.textContent ?? "{}")).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "MusicRecording",
+      name: "夜航序曲",
+      alternateName: "Night Overture",
+      url: `${SITE_URL}/music/${songId}`,
+      datePublished: "2024-05-20",
+      duration: "PT3M30S",
+      genre: ["流行"],
+      inLanguage: ["华语"],
+      byArtist: [{ "@type": "Person", name: "测试艺人", url: `${SITE_URL}/people/${personId}` }],
+      inAlbum: [{ "@type": "MusicAlbum", name: "测试专辑：夜航电台", url: `${SITE_URL}/albums/${albumId}` }],
+    });
   });
 });

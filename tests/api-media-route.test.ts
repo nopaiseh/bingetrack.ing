@@ -315,7 +315,7 @@ describe("GET /api/media", () => {
     expect(countMediaCategoriesServer).not.toHaveBeenCalled();
   });
 
-  it("error=blocked 同样按超限返回 429", async () => {
+  it("error=blocked 按超限返回 429 并节流上报 Sentry", async () => {
     vi.mocked(checkRateLimit).mockResolvedValue({ rateLimited: true, error: "blocked" });
 
     const response = await get("q=blocked");
@@ -323,7 +323,36 @@ describe("GET /api/media", () => {
     expect(response.status).toBe(429);
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(searchMediaServer).not.toHaveBeenCalled();
+    expect(Sentry.captureException).toHaveBeenCalledOnce();
+    expect(Sentry.captureException).toHaveBeenCalledWith(
+      "blocked",
+      expect.objectContaining({
+        extra: { message: "Media API rate limit check failed:" },
+      }),
+    );
+
+    vi.mocked(Sentry.captureException).mockClear();
+    expect((await get("q=blocked-2")).status).toBe(429);
     expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it("非 not-found 的 error 且未超限时放行并节流上报 Sentry", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValue({
+      rateLimited: false,
+      error: "upstream-error" as unknown as "blocked",
+    });
+
+    const response = await get("q=warn");
+
+    expect(response.status).toBe(200);
+    expect(searchMediaServer).toHaveBeenCalledOnce();
+    expect(Sentry.captureException).toHaveBeenCalledOnce();
+    expect(Sentry.captureException).toHaveBeenCalledWith(
+      "upstream-error",
+      expect.objectContaining({
+        extra: { message: "Media API rate limit check failed:" },
+      }),
+    );
   });
 
   it("error=not-found 放行且不上报 Sentry", async () => {

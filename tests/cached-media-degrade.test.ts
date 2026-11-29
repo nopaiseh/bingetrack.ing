@@ -153,7 +153,7 @@ describe("系列降级不写入缓存，成功后可正常命中", () => {
   });
 });
 
-describe("即将上映降级：失败不写入缓存，返回空列表并上报", () => {
+describe("即将上映失败透传：不写入缓存，交由调用方降级并退出页面缓存", () => {
   beforeEach(() => {
     cacheStore.clear();
     cacheSpecs.length = 0;
@@ -161,13 +161,13 @@ describe("即将上映降级：失败不写入缓存，返回空列表并上报"
     reportHandledError.mockReset();
   });
 
-  it("查询超时抛错时返回 []、不上缓存、reportHandledError；下次成功才写入缓存", async () => {
+  it("查询超时抛错时透传异常、不写缓存、不在内部吞错上报；下次成功才写入缓存", async () => {
     const timeout = Object.assign(new Error("canceling statement due to statement timeout"), { code: "57014" });
     upcomingServer.mockRejectedValueOnce(timeout);
 
-    expect(await getCachedUpcomingReleasesServer()).toEqual([]);
+    await expect(getCachedUpcomingReleasesServer()).rejects.toBe(timeout);
     expect(cacheStore.size).toBe(0);
-    expect(reportHandledError).toHaveBeenCalledWith("Failed to fetch upcoming releases:", timeout);
+    expect(reportHandledError).not.toHaveBeenCalled();
     expect(upcomingServer).toHaveBeenCalledTimes(1);
 
     const releases = [
