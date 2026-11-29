@@ -230,8 +230,8 @@ function SearchContent({
     window.scrollTo({ top: 0, behavior: scrollBehavior() });
   };
 
-  // 按当前筛选（不含 type）一次拉取五类总数（count=only）；失败项显示「—」，不重试 429／57014。
-  // 筛选连变时防抖 300ms，并 abort 过期请求。换关键词后：当前 type 仍有结果则保留，否则改选最多的一类。
+  // 按当前筛选（不含 type／page）一次拉取五类总数（count=only）；失败项显示「—」，不重试 429／57014。
+  // 仅在 countFilterKey 变化时防抖／abort；切换分类或翻页不打断进行中的计数请求。
   useEffect(() => {
     if (queryTooLong) return;
     if (countsKey === countFilterKey) return;
@@ -254,7 +254,11 @@ function SearchContent({
     };
     const timeoutId = window.setTimeout(() => {
       const loadCounts = async () => {
-        const next = await fetchSearchCategoryCounts(new URLSearchParams(searchParamsString), controller.signal);
+        // 用最新 URL；count=only 会自行去掉 type／page，与 requestKey 对齐。
+        const next = await fetchSearchCategoryCounts(
+          new URLSearchParams(latestSearchParamsRef.current),
+          controller.signal,
+        );
         applyCounts(next);
       };
       void loadCounts().catch(() => {
@@ -266,7 +270,7 @@ function SearchContent({
       window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [countFilterKey, countsKey, pathname, queryTooLong, searchParamsString]);
+  }, [countFilterKey, countsKey, pathname, queryTooLong]);
 
   // 查询键变化时防抖请求新结果；429／其它错误不自动重试，并在筛选再变或卸载时取消旧请求。
   useEffect(() => {

@@ -210,6 +210,41 @@ test("changing the query shows ellipsis until new counts arrive, and re-picks wh
   expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
 });
 
+test("switching category tabs does not restart a pending count=only request", async () => {
+  vi.useFakeTimers();
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 12, tv_show: 6, album: 7, music: 0, book: 3 };
+  let resolveCounts: ((value: Response) => void) | undefined;
+  let countOnlyCalls = 0;
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    if (isCountOnlyUrl(input)) {
+      countOnlyCalls += 1;
+      return await new Promise<Response>((resolve) => {
+        resolveCounts = resolve;
+      });
+    }
+    return new Response(JSON.stringify({ rows: [], total: 12 }));
+  });
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 12), "movie", counts)} />);
+
+  fireEvent.click(screen.getByRole("button", { name: "想看" }));
+  await advanceSearchDebounce();
+  expect(countOnlyCalls).toBe(1);
+
+  // type 不进 countFilterKey：切标签不应 abort／重开计数请求。
+  fireEvent.click(screen.getByRole("tab", { name: /电视节目/ }));
+  await advanceSearchDebounce();
+  expect(countOnlyCalls).toBe(1);
+  expect(new URLSearchParams(window.location.search).get("type")).toBe("tv_show");
+
+  await act(async () => {
+    resolveCounts?.(new Response(JSON.stringify({ counts: { movie: 4, tv_show: 9, album: 0, music: 0, book: 0 } })));
+    await Promise.resolve();
+  });
+  expect(screen.getByRole("tab", { name: /电视节目/ })).toHaveTextContent("9");
+  expect(countOnlyCalls).toBe(1);
+});
+
 test("rapid filter changes debounce into one count=only batch", async () => {
   vi.useFakeTimers();
   window.history.replaceState(null, "", "/search?type=movie");
