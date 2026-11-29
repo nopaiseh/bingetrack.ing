@@ -88,9 +88,11 @@
 典型公开搜索路径：
 
 1. **Route Handler**（如 `app/api/media/route.ts`）：解析 URL、校验、设 `Cache-Control`、映射 400／503；不堆业务 SQL。
-2. **参数层**（`lib/api/`）：`parseMediaSearchParams` 等；媒体类型集合取自 `SEARCH_DB_TYPES`。
-3. **数据层**（`lib/functions/`）：经 `getSupabasePublicServer()` 读 `v_all_media`／`search_media` 等，mapper 转前端类型。
+2. **参数层**（`lib/api/`）：`parseMediaSearchParams`／`parseCountMode` 等；媒体类型集合取自 `SEARCH_DB_TYPES`。
+3. **数据层**（`lib/functions/`）：经 `getSupabasePublicServer()` 读 `v_all_media`／`search_media` 等，mapper 转前端类型。`countMediaServer` 仅 HEAD 精确计数；`countMediaCategoriesServer` 并行返回五类总数（任一失败整次失败）。
 4. **管理写入**：Server Action → `requireOwner()` → RPC（如 `manage_save_media`）→ 按 [caching.md](caching.md) 失效。
+
+`GET /api/media`：默认返回 `{ rows, total }`。`count=only` 时接受与列表相同的筛选参数（`type`／`series`／分页／排序不参与分类计数），返回 `{ counts: { movie, tv_show, album, book, music } }`，不拉行、不做封面 enrichment。非法 `count` 或其他参数 → 400；任一分类计数失败 → 503。
 
 页面 Server Component 同样只通过 `lib/functions/`（或管理侧 `lib/admin/`）取数，不在页面文件里散落 Supabase 查询。
 

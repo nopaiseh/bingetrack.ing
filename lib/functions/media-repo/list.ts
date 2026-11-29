@@ -395,10 +395,45 @@ export async function fetchMediaCardsServer(opts: FetchMediaListOptions = {}): P
   return withRetry(async () => (await fetchMediaList(opts, false)).rows);
 }
 
+/** 仅精确计数：`select id` + `count: exact, head: true`，不拉行、不做封面 enrichment。 */
+export async function countMediaServer(opts: FetchMediaListOptions = {}): Promise<number> {
+  return withRetry(async () => (await fetchMediaList(opts, true, true)).total);
+}
+
+/**
+ * 按当前筛选条件并行返回五个搜索分类的精确总数。
+ * 忽略请求里的 type／series／limit／offset／sort（分类各自覆盖 type；系列不是五类之一）。
+ * 任一分类失败则整次抛错，不静默返回部分结果。
+ */
+export async function countMediaCategoriesServer(
+  opts: FetchMediaListOptions = {},
+): Promise<Record<(typeof SEARCH_DB_TYPES)[number], number>> {
+  // 分类计数覆盖 type；series／分页／排序不影响各类总数。
+  const filters: FetchMediaListOptions = {
+    q: opts.q,
+    creditRole: opts.creditRole,
+    status: opts.status,
+    upcoming: opts.upcoming,
+    genre: opts.genre,
+    region: opts.region,
+    language: opts.language,
+    startYear: opts.startYear,
+    endYear: opts.endYear,
+  };
+  const entries = await Promise.all(
+    SEARCH_DB_TYPES.map(async (type) => {
+      const total = await countMediaServer({ ...filters, type });
+      return [type, total] as const;
+    }),
+  );
+  return Object.fromEntries(entries) as Record<(typeof SEARCH_DB_TYPES)[number], number>;
+}
+
 /** 按关键词与分类取得候选条目，统一应用属性筛选与稳定排序，再分页读取卡片并按需查询总数。 */
 async function fetchMediaList(
   opts: FetchMediaListOptions,
   includeTotal = true,
+  countOnly = false,
 ): Promise<{ rows: MediaCard[]; total: number }> {
   const db = getSupabasePublicServer();
   const {
@@ -492,6 +527,16 @@ async function fetchMediaList(
   if (endYear) {
     dataQuery = dataQuery.lte("first_air_date", `${endYear}-12-31`);
     countQuery = countQuery.lte("first_air_date", `${endYear}-12-31`);
+  }
+
+  // 分类标签计数等场景只需要 HEAD 精确总数，跳过卡片行与封面 enrichment。
+  if (countOnly) {
+    const countRes = await countQuery;
+    if (countRes.error) {
+      console.error("Failed to count media:", countRes.error);
+      throw new MediaRepositoryError("count media", countRes.error);
+    }
+    return { rows: [], total: countRes.count ?? 0 };
   }
 
   if (sort) {

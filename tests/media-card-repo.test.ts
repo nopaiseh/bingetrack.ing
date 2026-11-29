@@ -87,6 +87,8 @@ vi.mock(
 import {
   fetchMediaCardsServer,
   searchMediaServer,
+  countMediaServer,
+  countMediaCategoriesServer,
   getSeasonsBySeriesId,
   fetchStatsServer,
   getBookStats,
@@ -94,6 +96,7 @@ import {
   fetchUpcomingReleasesServer,
   MediaRepositoryError,
 } from "@/lib/functions/media-repo";
+import { SEARCH_DB_TYPES } from "@/lib/media-types";
 
 beforeEach(
   /* 在每个测试前清空执行记录和模拟表结果。 */ () => {
@@ -113,6 +116,61 @@ test(
     expect(state.executed[0].columns).not.toMatch(/summary|casts|directors|runtime|\*/);
   },
 );
+
+test("countMediaServer uses a single head-only id query without card rows", async () => {
+  state.results.v_all_media = { data: null, error: null, count: 17 };
+  const total = await countMediaServer({ type: "movie", status: "watched" });
+  expect(total).toBe(17);
+  expect(state.executed).toHaveLength(1);
+  expect(state.executed[0]).toMatchObject({
+    table: "v_all_media",
+    columns: "id",
+    head: true,
+  });
+  expect(state.executed[0].ins).toEqual([
+    { column: "type", value: ["movie"] },
+    { column: "status", value: ["watched"] },
+  ]);
+  expect(state.executed[0].orders).toEqual([]);
+});
+
+test("countMediaCategoriesServer runs five head-only counts and ignores request type", async () => {
+  const countsByType: Record<string, number> = {
+    movie: 12,
+    tv_show: 4,
+    album: 7,
+    book: 3,
+    music: 1,
+  };
+  state.results.v_all_media = ((request: { ins: Array<{ column: string; value: unknown }> }) => {
+    const typeFilter = request.ins.find((entry) => entry.column === "type")?.value as string[] | undefined;
+    const type = typeFilter?.[0] ?? "";
+    return { data: null, error: null, count: countsByType[type] ?? 0 };
+  }) as never;
+
+  const counts = await countMediaCategoriesServer({
+    type: "movie",
+    seriesOnly: true,
+    status: "watched",
+    limit: 30,
+    offset: 60,
+    sort: "rating_desc",
+  });
+
+  expect(counts).toEqual({
+    movie: 12,
+    tv_show: 4,
+    album: 7,
+    book: 3,
+    music: 1,
+  });
+  expect(state.executed).toHaveLength(SEARCH_DB_TYPES.length);
+  expect(state.executed.every((query) => query.head === true && query.columns === "id")).toBe(true);
+  expect(
+    state.executed.map((query) => (query.ins?.find((entry) => entry.column === "type")?.value as string[])[0]).sort(),
+  ).toEqual([...SEARCH_DB_TYPES].sort());
+  expect(state.executed.every((query) => query.ins?.some((entry) => entry.column === "status"))).toBe(true);
+});
 
 test(
   "search retains exact pagination totals",
