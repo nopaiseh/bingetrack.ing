@@ -24,6 +24,7 @@ import {
   fetchSearchCategoryCounts,
   readSingleCategoryType,
   resolveCategoryAfterCounts,
+  searchKeyWithoutPagination,
   withCategoryType,
   type SearchCategoryTab,
 } from "@/components/search/search-category-tabs";
@@ -63,7 +64,6 @@ function SearchContent({
     latestSearchParamsRef.current = searchParamsString;
   }, [searchParamsString]);
   const urlQuery = searchParams.get("q") || "";
-  const page = readSearchPage(new URLSearchParams(searchParamsString));
   const returnHref = searchParams.size > 0 ? `${pathname}?${searchParamsString}` : pathname;
 
   const [query, setQuery] = useState(urlQuery);
@@ -81,8 +81,6 @@ function SearchContent({
   );
 
   const urlCategory = readSingleCategoryType(filters.type);
-  // URL 尚未写入 type 时沿用服务端解析结果，保证无 JS／水合前也能显示对应网格。
-  const selectedCategory = urlCategory ?? initialCategory;
   const [showAdvanced, setShowAdvanced] = useState(false);
   const initialCountKey = categoryCountFilterKey(new URLSearchParams(searchParamsString));
   const [categoryCounts, setCategoryCounts] = useState(initialCounts);
@@ -90,13 +88,26 @@ function SearchContent({
   const [autoPickedHint, setAutoPickedHint] = useState(initialAutoPicked);
   const countFilterKey = categoryCountFilterKey(new URLSearchParams(searchParamsString));
   const countsReady = countsKey === countFilterKey;
+  // URL 无 type 时：计数就绪则按最新结果重选；否则沿用上一次展示的分类，避免闪回首屏默认类。
+  const [fallbackCategory, setFallbackCategory] = useState(initialCategory);
+  const selectedCategory =
+    urlCategory ?? (countsReady ? resolveCategoryAfterCounts(null, categoryCounts) : fallbackCategory);
+  if (selectedCategory !== fallbackCategory) {
+    setFallbackCategory(selectedCategory);
+  }
+  // 地址无 type 且已按计数自动选类时打开提示（避免只在 effect 里 setState）。
+  if (!urlCategory && countsReady && !autoPickedHint) {
+    setAutoPickedHint(true);
+  }
 
-  // 有效查询：URL 无合法 type 时用服务端／当前选中分类补齐，与首屏 key 对齐。
+  // 有效查询：URL 无合法 type 时用当前选中分类补齐；自动选类时会清掉 page，与服务端首屏一致。
   const effectiveSearchParams = useMemo(() => {
     const params = new URLSearchParams(searchParamsString);
     if (readSingleCategoryType(readFilters(params).type)) return params;
     return withCategoryType(params, selectedCategory);
   }, [searchParamsString, selectedCategory]);
+  // 无 type 时 effective 已清 page，故分页 UI 与结果都按第 1 页，避免 /search?page=2 显示页码 2 却渲染第 1 页数据。
+  const page = readSearchPage(effectiveSearchParams);
   const apiQuery = buildMediaSearchQuery(effectiveSearchParams);
 
   const {
@@ -153,15 +164,19 @@ function SearchContent({
     [setFilters],
   );
 
-  // 服务端已选分类但地址尚无 type 时，用 replaceState 写入可分享的 ?type=。
+  // 地址尚无 type 且计数已就绪时，写入按最新计数选出的分类（含首屏与「即将上映」等清空 type 的场景）。
   useEffect(() => {
-    if (urlCategory) return;
-    const params = withCategoryType(new URLSearchParams(searchParamsString), initialCategory);
+    if (urlCategory || !countsReady) return;
+    const picked = resolveCategoryAfterCounts(null, categoryCounts);
+    const params = withCategoryType(new URLSearchParams(searchParamsString), picked);
     const href = params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
     if (params.toString() !== searchParamsString) {
       window.history.replaceState(null, "", href);
     }
-  }, [initialCategory, pathname, searchParamsString, urlCategory]);
+  }, [categoryCounts, countsReady, pathname, searchParamsString, urlCategory]);
+
+  // 无 type 等待／写入自动选类时也显示提示；有 type 后沿用 state（含服务端 initialAutoPicked）。
+  const showAutoPickedHint = autoPickedHint || (!urlCategory && countsReady);
 
   // 输入词与 URL 不一致时安排 300 毫秒防抖更新；恢复历史 URL 时不重置页码。
   useEffect(() => {
@@ -221,13 +236,13 @@ function SearchContent({
       setCountsKey(countFilterKey);
       const params = new URLSearchParams(latestSearchParamsRef.current);
       const urlType = readSingleCategoryType(readFilters(params).type);
-      const current = urlType ?? initialCategory;
-      const picked = resolveCategoryAfterCounts(current, next);
-      if (picked === current && urlType) return;
+      // 无 type 时传 null，按新计数重选最多的一类，不回落到首屏 initialCategory。
+      const picked = resolveCategoryAfterCounts(urlType, next);
+      if (urlType && picked === urlType) return;
       writeFilters(params, { ...readFilters(params), type: [picked] });
       params.delete("page");
       const href = params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
-      setAutoPickedHint(picked !== current || !urlType);
+      setAutoPickedHint(!urlType || picked !== urlType);
       window.history.replaceState(null, "", href);
     };
     const loadCounts = async () => {
@@ -242,7 +257,7 @@ function SearchContent({
       );
     });
     return () => controller.abort();
-  }, [countFilterKey, countsKey, initialCategory, pathname, queryTooLong, searchParamsString]);
+  }, [countFilterKey, countsKey, pathname, queryTooLong, searchParamsString]);
 
   // 查询键变化时请求新结果，并在查询再次变化或卸载时取消旧请求。
   useEffect(() => {
@@ -274,10 +289,11 @@ function SearchContent({
     return () => controller.abort();
   }, [apiQuery, result.key, queryTooLong]);
 
-  // key 对不上时不展示旧混合／旧分类结果，改走骨架屏。
-  const displayRows = isLoading ? [] : mediaItems;
-  const displayTotal = isLoading ? 0 : total;
-  const totalPages = Math.max(1, Math.ceil((isLoading ? total : displayTotal) / PAGE_SIZE));
+  // 分类／筛选变了才清空网格；仅翻页时保留当前卡片，避免整页骨架闪烁。
+  const filterMismatch = searchKeyWithoutPagination(result.key) !== searchKeyWithoutPagination(apiQuery);
+  const displayRows = filterMismatch ? [] : mediaItems;
+  const displayTotal = filterMismatch ? 0 : total;
+  const totalPages = Math.max(1, Math.ceil((filterMismatch ? total : displayTotal) / PAGE_SIZE));
   const stableTotalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   useEffect(
@@ -382,7 +398,7 @@ function SearchContent({
               counts={categoryCounts}
               countsReady={countsReady}
               onSelect={selectCategory}
-              autoPicked={autoPickedHint}
+              autoPicked={showAutoPickedHint}
             />
           </div>
 

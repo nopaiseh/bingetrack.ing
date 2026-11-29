@@ -81,6 +81,13 @@ export function withCategoryType(searchParams: URLSearchParams, type: SearchCate
   return params;
 }
 
+/** 去掉分页 offset，用于判断是否只是翻页（保留旧卡片）还是筛选／分类变了（清空网格）。 */
+export function searchKeyWithoutPagination(apiQuery: string): string {
+  const params = new URLSearchParams(apiQuery);
+  params.delete("offset");
+  return params.toString();
+}
+
 /**
  * 用当前筛选条件分别请求各类 `total`；`limit=1` 以尽量少拉行。
  * `Promise.allSettled`：任一失败记为 null（界面显示「—」），不影响其余。

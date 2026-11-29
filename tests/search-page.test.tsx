@@ -70,6 +70,18 @@ describe("SearchPage", () => {
     expect(listCalls[0]?.[0]?.type).toBe("movie");
   });
 
+  it("无 type 且带 page 时自动选类并重置到第 1 页查询", async () => {
+    const props = await renderSearch({ page: "2" });
+    expect(props.initialAutoPicked).toBe(true);
+    expect(props.initialCategory).toBe("movie");
+    expect(props.initialResult.key).toContain("type=movie");
+    expect(props.initialResult.key).toMatch(/offset=0/);
+    expect(props.initialResult.key).not.toMatch(/offset=30/);
+    const listCalls = vi.mocked(searchMediaServer).mock.calls.filter(([opts]) => (opts?.limit ?? 30) !== 1);
+    expect(listCalls).toHaveLength(0);
+    expect(searchCachedMedia).toHaveBeenCalled();
+  });
+
   it("已有单一 type 时不再改选，仍拉取各类计数", async () => {
     const props = await renderSearch({ type: "tv_show" });
     expect(props.initialAutoPicked).toBe(false);

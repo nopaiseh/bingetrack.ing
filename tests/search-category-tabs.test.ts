@@ -8,6 +8,7 @@ import {
   resolveCategoryAfterCounts,
   SEARCH_CATEGORY_TABS,
   searchCategoryLabel,
+  searchKeyWithoutPagination,
 } from "@/components/search/search-category-tabs";
 
 describe("search category tabs helpers", () => {
@@ -61,6 +62,15 @@ describe("search category tabs helpers", () => {
   it("keys count refreshes without type or page", () => {
     expect(categoryCountFilterKey(new URLSearchParams("q=夜&type=movie&page=2&status=watched"))).toBe(
       "q=%E5%A4%9C&status=watched",
+    );
+  });
+
+  it("compares media query keys ignoring pagination offset", () => {
+    expect(searchKeyWithoutPagination("type=movie&limit=30&offset=0")).toBe(
+      searchKeyWithoutPagination("type=movie&limit=30&offset=30"),
+    );
+    expect(searchKeyWithoutPagination("type=movie&limit=30&offset=0")).not.toBe(
+      searchKeyWithoutPagination("type=tv_show&limit=30&offset=0"),
     );
   });
 });

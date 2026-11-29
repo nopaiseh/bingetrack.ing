@@ -203,3 +203,88 @@ test("filter panel no longer exposes a duplicate type multi-select", async () =>
   expect(screen.getByRole("group", { name: "人物" })).toBeInTheDocument();
   await act(async () => {});
 });
+
+test("即将上映建议去掉 type 后按新计数重选，不回落到首屏分类", async () => {
+  window.history.replaceState(null, "", "/search?q=没有&type=book");
+  const initialCounts = { movie: 0, tv_show: 0, album: 0, music: 0, book: 0 };
+  mockCountsAndResults({ movie: 8, tv_show: 2, album: 0, music: 0, book: 0 });
+  render(<SearchClient {...searchProps(resultFor("?q=没有&type=book", 0), "book", initialCounts)} />);
+
+  fireEvent.click(within(await screen.findByRole("status")).getByRole("button", { name: "即将上映" }));
+
+  await waitFor(() => {
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get("status")).toBe("upcoming");
+    expect(params.get("type")).toBe("movie");
+    expect(params.has("q")).toBe(false);
+  });
+  expect(screen.getByRole("tab", { name: /电影/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("翻页时保留当前分类卡片，不立刻换成骨架屏", async () => {
+  const pageOneCard: MediaCard = {
+    id: "movie-1",
+    title: "第一页电影",
+    type: "movies",
+    dbType: "movie",
+    status: "watched",
+    date: "2024-01-01",
+    rating: 8,
+    genres: [],
+    languages: [],
+    cover_url: "",
+  };
+  window.history.replaceState(null, "", "/search?type=movie");
+  const counts = { movie: 62, tv_show: 0, album: 0, music: 0, book: 0 };
+  Element.prototype.scrollIntoView = vi.fn();
+  let resolvePageTwo: ((value: Response) => void) | undefined;
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    const url = new URL(String(input), "http://localhost");
+    if (url.searchParams.get("limit") === "1") {
+      return new Response(JSON.stringify({ rows: [], total: 62 }));
+    }
+    if (url.searchParams.get("offset") === "30") {
+      return await new Promise<Response>((resolve) => {
+        resolvePageTwo = resolve;
+      });
+    }
+    return new Response(JSON.stringify({ rows: [pageOneCard], total: 62 }));
+  });
+  render(
+    <SearchClient
+      {...searchProps(
+        { rows: [pageOneCard], total: 62, error: null, key: buildMediaSearchQuery(new URLSearchParams("type=movie")) },
+        "movie",
+        counts,
+      )}
+    />,
+  );
+
+  expect(screen.getByText("第一页电影")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "下一页" }));
+  // 翻页加载中仍保留旧卡片，不会铺满一页骨架。
+  expect(screen.getByText("第一页电影")).toBeInTheDocument();
+  expect(screen.getAllByText("第一页电影")).toHaveLength(1);
+  expect(document.querySelectorAll(".search-media-card").length).toBe(1);
+
+  await act(async () => {
+    resolvePageTwo?.(new Response(JSON.stringify({ rows: [], total: 62 })));
+  });
+  await waitFor(() => {
+    expect(new URLSearchParams(window.location.search).get("page")).toBe("2");
+  });
+});
+
+test("无 type 的 page=2 在同步前按第 1 页展示，不显示第 2 页区间", async () => {
+  window.history.replaceState(null, "", "/search?page=2");
+  const counts = { movie: 62, tv_show: 0, album: 0, music: 0, book: 0 };
+  mockCountsAndResults(counts);
+  render(<SearchClient {...searchProps(resultFor("?type=movie", 62), "movie", counts, true)} />);
+
+  expect(screen.queryByText(/31–60/)).not.toBeInTheDocument();
+  await waitFor(() => {
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get("type")).toBe("movie");
+    expect(params.has("page")).toBe(false);
+  });
+});
