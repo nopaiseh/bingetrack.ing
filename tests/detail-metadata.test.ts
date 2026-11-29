@@ -99,14 +99,17 @@ describe("图书详情 loadBookMeta", () => {
     await expect(BookDetailPage({ params: Promise.resolve({ id }) })).rejects.toMatchObject({ message: "db down" });
   });
 
-  it("构建期查库出错时降级为空元数据", async () => {
+  it("构建期 schema cache 缺失时降级为空元数据", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(getCachedMediaById).mockResolvedValue(media({ type: "books", title: "构建书" }));
-    mockBooksQuery({ data: null, error: { message: "db down" } });
+    mockBooksQuery({
+      data: null,
+      error: { code: "PGRST205", message: "Could not find the table 'public.books' in the schema cache" },
+    });
 
     const page = await BookDetailPage({ params: Promise.resolve({ id }) });
     expect(page).toBeTruthy();
-    expect(log).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalled();
   });
 });

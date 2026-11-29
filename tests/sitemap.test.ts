@@ -36,10 +36,13 @@ describe("sitemap", () => {
     ]);
   });
 
-  it("构建期媒体查询失败时退回的固定页面仍不含搜索页", async () => {
+  it("构建期 schema cache 缺失时退回的固定页面仍不含搜索页", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(getCachedSitemapMediaEntries).mockRejectedValue(new Error("db"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.mocked(getCachedSitemapMediaEntries).mockRejectedValue({
+      code: "PGRST205",
+      message: "Could not find the table 'public.v_media_cards' in the schema cache",
+    });
     const urls = (await sitemap()).map(/* 只比较地址。 */ (entry) => entry.url);
     expect(urls).toEqual([
       `${SITE_URL}`,
@@ -48,7 +51,7 @@ describe("sitemap", () => {
       `${SITE_URL}/albums`,
       `${SITE_URL}/books`,
     ]);
-    expect(log).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalled();
   });
 
   it("运行期媒体查询失败时重新抛出，避免永久缓存空站点地图", async () => {
