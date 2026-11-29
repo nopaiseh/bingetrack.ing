@@ -92,7 +92,7 @@
 3. **数据层**（`lib/functions/`）：经 `getSupabasePublicServer()` 读 `v_all_media`／`search_media` 等，mapper 转前端类型。唯一的 HEAD 计数入口是 `countMediaServer`；`countMediaCategoriesServer` 对五类并行调用它（任一失败整次失败）。
 4. **管理写入**：Server Action → `requireOwner()` → RPC（如 `manage_save_media`）→ 按 [caching.md](caching.md) 失效。
 
-`GET /api/media`：默认返回 `{ rows, total }`。`count=only` 时接受与列表相同的筛选参数，经与搜索页相同的 `buildCategoryCountQuery` 为每类构造筛选后返回 `{ counts: { movie, tv_show, album, book, music } }`，不拉行、不做封面 enrichment。非法 `count` 或其他参数 → 400；超限 → 429（`Retry-After`）；任一分类计数失败 → 503。限流细则见 [caching.md](caching.md)。
+`GET /api/media`：默认返回 `{ rows, total }`。`count=only` 时接受与列表相同的筛选参数，经与搜索页相同的 `buildCategoryCountQuery` 为每类构造筛选后返回 `{ counts: { movie, tv_show, album, book, music } }`，不拉行、不做封面 enrichment。非法 `count` 或其他参数 → 400；超限 → 429（`Retry-After` + `Cache-Control: no-store`）；任一分类计数失败 → 503。限流键优先本地 `getClaims()`（仅有会话 Cookie 时），否则 IP；细则见 [caching.md](caching.md)。
 
 页面 Server Component 同样只通过 `lib/functions/`（或管理侧 `lib/admin/`）取数，不在页面文件里散落 Supabase 查询。
 

@@ -66,7 +66,9 @@
 
 ### `/api/media` 限流
 
-`GET /api/media` 在查库前调用 `@vercel/firewall` 的 `checkRateLimit`（实现见 `lib/api/media-rate-limit.ts`）。限流键：已登录用用户 ID，未登录用客户端 IP。`count=only` 走 `media-count`（60 秒 20 次），其余列表请求走 `media-list`（60 秒 60 次）。超限返回 **429**，带 `Retry-After: 60`；SDK 抛错时 fail-open（放行并 `reportHandledError` 上报 Sentry）。防火墙规则本身不在仓库配置，须在 Vercel 防火墙按上述 ID／窗口／上限另行创建 `@vercel/firewall` 条件规则。
+`GET /api/media` 在查库前调用 `@vercel/firewall` 的 `checkRateLimit`（实现见 `lib/api/media-rate-limit.ts`，超时 1 秒）。限流键：请求带 `sb-*-auth-token` 会话 Cookie 时用本地 `getClaims()` 验 JWT 取用户 ID（不刷新令牌、不写 Set-Cookie）；无 Cookie 或验证失败则用客户端 IP。`count=only` 走 `media-count`（60 秒 20 次），其余列表请求走 `media-list`（60 秒 60 次）。超限返回 **429**，带 `Retry-After: 60` 与 `Cache-Control: no-store`；SDK 抛错／超时时 fail-open（放行；Sentry 每进程每分钟最多一条，`not-found` 不上报）。
+
+限流只对**未命中边缘 CDN 缓存**的请求生效（命中 `s-maxage` 的响应不会进入函数，也就不会调用 `checkRateLimit`）。计数按 **Vercel 区域**分别累计，跨区域流量可能合计超过单区上限。防火墙规则本身不在仓库配置，须在 Vercel 防火墙按上述 ID／窗口／上限另行创建 `@vercel/firewall` 条件规则。
 
 搜索首屏只在以下条件同时满足时走数据缓存：没有关键词、第一页、没有年份范围、类型／地区／语言各至多一个值。这覆盖了详情页标签链接等常见入口。翻页、年份、多选等组合直接查询数据库：`/search` 本来就是动态渲染，不缓存不产生写入；如果缓存它们，每个组合都会各写一条缓存条目。
 
