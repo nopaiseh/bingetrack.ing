@@ -8,6 +8,7 @@ import { SEARCH_DB_TYPES, publicMediaDetailPath, publicPathForDbType, publicPers
 import type { AlbumStats, BookStats } from "./types";
 import {
   MEDIA_CARD_COLUMNS,
+  MEDIA_CARD_VIEW,
   TOP_MEDIA_COLUMNS,
   WATCH_STATUSES,
   MediaRepositoryError,
@@ -449,11 +450,11 @@ async function fetchMediaList(
     p_series_only: seriesOnly,
     p_credit_roles: creditRoles,
   };
-  /** 从搜索函数或列表视图选取字段，二者返回相同的 v_all_media 行，后续筛选可共用。 */
+  /** 搜索函数返回 v_all_media 行；普通目录浏览读瘦视图 v_media_cards。卡片列与筛选列对齐，后续逻辑共用。 */
   const source = (columns: string, options?: { count: "exact"; head: true }) =>
     usesSearchFunction
       ? db.rpc("search_media", searchArgs, options).select(columns)
-      : db.from("v_all_media").select(columns, options);
+      : db.from(MEDIA_CARD_VIEW).select(columns, options);
 
   let countQuery = source("id", { count: "exact", head: true });
 
