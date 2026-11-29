@@ -6,9 +6,7 @@ import SongDetailHeader from "@/components/SongDetailHeader";
 import SongFactStrip from "@/components/SongFactStrip";
 import SongRelatedSection from "@/components/SongRelatedSection";
 import { getCachedSongDetail } from "@/lib/functions/cached-media";
-import { mediaDefaultDescription } from "@/lib/media-types";
-import { SITE_URL } from "@/lib/site";
-import { tmdbImageUrl } from "@/lib/tmdb-image";
+import { buildSongJsonLd, buildSongMetadata, serializeJsonLd } from "@/lib/seo/media";
 
 // 按需生成；只靠保存时的 revalidateTag 失效，不定时重建。
 export const revalidate = false;
@@ -23,19 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const song = await getCachedSongDetail(id);
   if (!song) return { title: "歌曲未找到" };
-  const description = mediaDefaultDescription(song.title, "music");
-  const cover = song.cover_url ? tmdbImageUrl(song.cover_url, "w500") : undefined;
-  return {
-    title: song.title,
-    description,
-    openGraph: {
-      title: song.title,
-      description,
-      url: `${SITE_URL}/music/${song.id}`,
-      type: "music.song",
-      ...(cover ? { images: [{ url: cover }] } : {}),
-    },
-  };
+  return buildSongMetadata(song);
 }
 
 /** 歌曲详情方案 C：左栏页头／事实／演职／相关；右栏 sticky 专辑面板。无短评。 */
@@ -45,9 +31,11 @@ export default async function SongDetailPage({ params }: { params: Promise<{ id:
   if (!song) notFound();
 
   const albumSong = { id: song.id, title: song.title, duration_seconds: song.duration_seconds };
+  const jsonLd = buildSongJsonLd(song);
 
   return (
     <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <div className="container mx-auto max-w-7xl px-4 pb-8 pt-24 sm:px-6 md:pb-12 lg:px-8">
         {/* 窄屏纵向：页头→事实→演职→专辑→相关；宽屏两列，专辑 sticky 在右。 */}
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10 lg:gap-y-10">

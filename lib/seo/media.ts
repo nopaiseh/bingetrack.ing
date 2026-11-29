@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { EpisodeInfo, Media, SeasonInfo } from "@/lib/types";
+import type { PersonDetail } from "@/lib/types/person";
+import type { SongDetail } from "@/lib/types/song";
 import { SITE_URL } from "@/lib/site";
 import { tmdbImageUrl } from "@/lib/tmdb-image";
 import {
@@ -293,6 +295,152 @@ export function buildSeasonMetadata(series: Media, season: SeasonInfo): Metadata
       images: [image],
     },
   };
+}
+
+const DEFAULT_OPENGRAPH_IMAGE = {
+  url: "/opengraph-image",
+  alt: "bingetrack.ing 个人媒体记录平台",
+};
+
+/** 人物页规范路径。 */
+function getPersonPath(id: string): string {
+  return `/people/${encodeURIComponent(id)}`;
+}
+
+/** 歌曲页规范路径。 */
+function getSongPath(id: string): string {
+  return `/music/${encodeURIComponent(id)}`;
+}
+
+/** 人物页默认描述。 */
+function getPersonDescription(person: Pick<PersonDetail, "name">): string {
+  return `查看${person.name}的影视、音乐与图书作品。`;
+}
+
+/** 歌曲页描述：有简介则按宽度截断，否则用音乐默认文案。 */
+function getSongDescription(song: Pick<SongDetail, "title" | "summary">): string {
+  const summary = song.summary?.trim();
+  return truncateMetaDescription(summary || mediaDefaultDescription(song.title, "music"));
+}
+
+/** 将秒数转为 ISO 8601 时长（如 210 -> PT3M30S）。 */
+function formatIsoDurationSeconds(seconds: number): string {
+  const total = Math.round(seconds);
+  const mins = Math.floor(total / 60);
+  const secs = total % 60;
+  if (mins > 0 && secs > 0) return `PT${mins}M${secs}S`;
+  if (mins > 0) return `PT${mins}M`;
+  return `PT${secs}S`;
+}
+
+/** 生成人物详情页的规范地址、Open Graph 与 Twitter 元数据；无头像时回退到站点默认分享图。 */
+export function buildPersonMetadata(person: Pick<PersonDetail, "id" | "name" | "photo_url">): Metadata {
+  const path = getPersonPath(person.id);
+  const description = getPersonDescription(person);
+  const photo = structuredImage(person.photo_url);
+  const images = photo ? [{ url: photo, alt: person.name }] : [DEFAULT_OPENGRAPH_IMAGE];
+
+  return {
+    title: person.name,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "profile",
+      url: path,
+      title: person.name,
+      description,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: person.name,
+      description,
+      images: images.map((image) => image.url),
+    },
+  };
+}
+
+/** 生成人物详情页的 schema.org Person 结构化数据。 */
+export function buildPersonJsonLd(
+  person: Pick<PersonDetail, "id" | "name" | "alternate_name" | "photo_url">,
+): Record<string, unknown> {
+  const path = getPersonPath(person.id);
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: person.name,
+    url: `${SITE_URL}${path}`,
+    description: getPersonDescription(person),
+  };
+  if (person.alternate_name) jsonLd.alternateName = person.alternate_name;
+  const image = structuredImage(person.photo_url);
+  if (image) jsonLd.image = image;
+  return jsonLd;
+}
+
+/** 生成歌曲详情页的规范地址、Open Graph 与 Twitter 元数据；无封面时回退到站点默认分享图。 */
+export function buildSongMetadata(song: Pick<SongDetail, "id" | "title" | "summary" | "cover_url">): Metadata {
+  const path = getSongPath(song.id);
+  const description = getSongDescription(song);
+  const cover = structuredImage(song.cover_url);
+  const images = cover ? [{ url: cover, alt: song.title }] : [DEFAULT_OPENGRAPH_IMAGE];
+
+  return {
+    title: song.title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "music.song",
+      url: path,
+      title: song.title,
+      description,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: song.title,
+      description,
+      images: images.map((image) => image.url),
+    },
+  };
+}
+
+/** 生成歌曲详情页的 schema.org MusicRecording 结构化数据。 */
+export function buildSongJsonLd(song: SongDetail): Record<string, unknown> {
+  const path = getSongPath(song.id);
+  const jsonLd: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "MusicRecording",
+    name: song.title,
+    url: `${SITE_URL}${path}`,
+    description: getSongDescription(song),
+  };
+
+  if (song.alternate_title) jsonLd.alternateName = song.alternate_title;
+  const image = structuredImage(song.cover_url);
+  if (image) jsonLd.image = image;
+  if (song.release_date) jsonLd.datePublished = song.release_date;
+  if (song.duration_seconds && song.duration_seconds > 0) {
+    jsonLd.duration = formatIsoDurationSeconds(song.duration_seconds);
+  }
+  if (song.genres.length > 0) jsonLd.genre = song.genres;
+  if (song.languages.length > 0) jsonLd.inLanguage = song.languages;
+  if (song.credits.artist?.length) {
+    jsonLd.byArtist = song.credits.artist.map((artist) => ({
+      "@type": "Person",
+      name: artist.name,
+      url: `${SITE_URL}${getPersonPath(artist.id)}`,
+    }));
+  }
+  if (song.albums.length > 0) {
+    jsonLd.inAlbum = song.albums.map((album) => ({
+      "@type": "MusicAlbum",
+      name: album.title,
+      url: `${SITE_URL}${publicMediaDetailPath("albums", album.id)}`,
+    }));
+  }
+
+  return jsonLd;
 }
 
 /** 序列化 JSON-LD 并转义小于号，避免数据中的文本提前闭合脚本标签。 */
