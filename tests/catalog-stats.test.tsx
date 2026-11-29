@@ -106,3 +106,11 @@ test("an empty album catalog keeps the muted total and hides zero-value cards", 
   expect(screen.queryByText("已听的专辑")).not.toBeInTheDocument();
   expect(screen.getByText("还没有专辑。")).toBeInTheDocument();
 });
+
+test("stats null shows 暂不可用 placeholders instead of zeros", () => {
+  render(<MoviesCatalog watched={[placeholderCard]} want={[]} stats={null} />);
+
+  expect(screen.getAllByText("暂不可用").length).toBeGreaterThanOrEqual(1);
+  expect(screen.queryByRole("link", { name: /电影总数量/ })).not.toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "我已看" })).toBeInTheDocument();
+});

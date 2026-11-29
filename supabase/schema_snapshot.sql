@@ -860,14 +860,124 @@ CREATE OR REPLACE FUNCTION "public"."get_media_stats"("p_media_type" "text") RET
     LANGUAGE "sql" STABLE PARALLEL SAFE
     SET "search_path" TO ''
     AS $$
-  with upcoming_series as (
+  -- 将入参映射为 media_type enum，便于走 idx_media_items_type／复合 type+release_date 索引；
+  -- 非法类型得到 null，各分支为空，最终 count(*) 仍返回一行全 0（与旧行为一致）。
+  with params as (
+    select case p_media_type
+      when 'movie' then 'movie'::public.media_type
+      when 'tv_show' then 'tv_show'::public.media_type
+      when 'album' then 'album'::public.media_type
+      when 'music' then 'music'::public.media_type
+      when 'book' then 'book'::public.media_type
+      else null::public.media_type
+    end as media_type
+  ),
+  upcoming_series as (
     select distinct s.series_id
     from public.tv_seasons as s
     join public.tv_episodes as e on e.season_id = s.id
     join public.media_items as em on em.id = e.id
     left join public.tracking as t on t.media_item_id = e.id
-    where em.release_date >= current_date
-      and (t.status is distinct from 'watched')
+    where (select media_type from params) = 'tv_show'::public.media_type
+      and em.release_date >= current_date
+      and (t.status is distinct from 'watched'::public.tracking_status)
+  ),
+  movie_rows as (
+    select
+      m.id,
+      m.release_date as sort_date,
+      t.status::text as status
+    from public.media_items as m
+    left join public.tracking as t on t.media_item_id = m.id
+    where (select media_type from params) = 'movie'::public.media_type
+      and m.type = 'movie'::public.media_type
+  ),
+  tv_rows as (
+    select
+      series.id,
+      null::date as sort_date,
+      case
+        when count(episodes.id) > 0
+          and count(t.media_item_id) = count(episodes.id)
+          and min(t.status)::text = 'watched'
+          and max(t.status)::text = 'watched'
+          then 'watched'
+        when count(episodes.id) > 0
+          and count(t.media_item_id) = count(episodes.id)
+          and min(t.status)::text = 'want_to_watch'
+          and max(t.status)::text = 'want_to_watch'
+          then 'want_to_watch'
+        when count(t.media_item_id) > 0 then 'watching'
+        else null::text
+      end as status
+    from public.media_items as series
+    left join public.tv_seasons as seasons on seasons.series_id = series.id
+    left join public.tv_episodes as episodes on episodes.season_id = seasons.id
+    left join public.tracking as t on t.media_item_id = episodes.id
+    where (select media_type from params) = 'tv_show'::public.media_type
+      and series.type = 'tv_show'::public.media_type
+    group by series.id
+  ),
+  album_rows as (
+    select
+      album_item.id,
+      album_item.release_date as sort_date,
+      case
+        when count(mu.song_id) > 0
+          and count(t.media_item_id) filter (where t.status = 'watched'::public.tracking_status)
+            = count(mu.song_id)
+          then 'watched'
+        when count(t.media_item_id) filter (where t.status = 'watched'::public.tracking_status) > 0
+          then 'watching'
+        when count(t.media_item_id) filter (where t.status = 'want_to_watch'::public.tracking_status) > 0
+          then 'want_to_watch'
+        else null::text
+      end as status
+    from public.media_items as album_item
+    join public.music_albums as album on album.media_item_id = album_item.id
+    left join public.album_tracks as mu on mu.album_id = album.media_item_id
+    left join public.tracking as t on t.media_item_id = mu.song_id
+    where (select media_type from params) = 'album'::public.media_type
+      and album_item.type = 'album'::public.media_type
+    group by album_item.id
+  ),
+  music_rows as (
+    select
+      m.id,
+      coalesce(m.release_date, album_dates.earliest_album_release) as sort_date,
+      t.status::text as status
+    from public.media_items as m
+    left join lateral (
+      select min(ai.release_date) as earliest_album_release
+      from public.album_tracks as at
+      join public.media_items as ai on ai.id = at.album_id
+      where at.song_id = m.id
+    ) as album_dates on true
+    left join public.tracking as t on t.media_item_id = m.id
+    where (select media_type from params) = 'music'::public.media_type
+      and m.type = 'music'::public.media_type
+  ),
+  book_rows as (
+    select
+      m.id,
+      m.release_date as sort_date,
+      t.status::text as status
+    from public.media_items as m
+    join public.books as b on b.media_item_id = m.id
+    left join public.tracking as t on t.media_item_id = m.id
+    where (select media_type from params) = 'book'::public.media_type
+      and m.type = 'book'::public.media_type
+  ),
+  media as (
+    select id, sort_date, status from movie_rows
+    union all
+    select id, sort_date, status from tv_rows
+    union all
+    select id, sort_date, status from album_rows
+    union all
+    select id, sort_date, status from music_rows
+    union all
+    select id, sort_date, status from book_rows
   )
   select
     count(*) as total,
@@ -875,7 +985,7 @@ CREATE OR REPLACE FUNCTION "public"."get_media_stats"("p_media_type" "text") RET
     count(*) filter (where media.status = 'watching') as watching,
     count(*) filter (where media.status = 'want_to_watch') as want,
     case
-      when p_media_type = 'tv_show' then
+      when (select media_type from params) = 'tv_show'::public.media_type then
         count(*) filter (
           where media.status is distinct from 'watched'
             and u.series_id is not null
@@ -884,14 +994,13 @@ CREATE OR REPLACE FUNCTION "public"."get_media_stats"("p_media_type" "text") RET
         count(*) filter (where media.sort_date >= current_date)
     end as upcoming,
     count(*) filter (where media.status = 'in_progress') as in_progress
-  from public.v_all_media as media
-  left join upcoming_series as u on u.series_id = media.id
-  where media.type::text = p_media_type;
+  from media
+  left join upcoming_series as u on u.series_id = media.id;
 $$;
 
 ALTER FUNCTION "public"."get_media_stats"("p_media_type" "text") OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."get_media_stats"("p_media_type" "text") IS '按媒体类型统计 total／watched／watching／want／upcoming／in_progress；图书用 in_progress（在读），影视该列为 0。';
+COMMENT ON FUNCTION "public"."get_media_stats"("p_media_type" "text") IS '按媒体类型统计 total／watched／watching／want／upcoming／in_progress；直接查基表（不用 v_all_media），类型用 enum 等值过滤；图书用 in_progress（在读），影视该列为 0。';
 
 CREATE OR REPLACE FUNCTION "public"."get_person_works"("p_person_id" "uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" STABLE
@@ -2193,6 +2302,27 @@ CREATE OR REPLACE VIEW "public"."v_manage_media_order" WITH ("security_invoker"=
      LEFT JOIN "public"."tracking" "tm" ON (("tm"."media_item_id" = "m"."id")));
 
 ALTER VIEW "public"."v_manage_media_order" OWNER TO "postgres";
+
+CREATE OR REPLACE VIEW "public"."v_media_cards" AS
+SELECT
+    NULL::"uuid" AS "id",
+    NULL::"public"."media_type" AS "type",
+    NULL::"text" AS "title",
+    NULL::"text" AS "cover_url",
+    NULL::"date" AS "sort_date",
+    NULL::"text" AS "release_year",
+    NULL::numeric AS "rating",
+    NULL::"text" AS "status",
+    NULL::"text"[] AS "genres",
+    NULL::"text"[] AS "languages",
+    NULL::"text"[] AS "regions",
+    NULL::"date" AS "first_air_date",
+    NULL::"date" AS "last_air_date",
+    NULL::"text"[] AS "artists";
+
+ALTER VIEW "public"."v_media_cards" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_media_cards" IS '列表／卡片瘦视图：按 movie／tv_show／album／music／book 分支，只含卡片与筛选列；详情与搜索仍用 v_all_media。';
 
 CREATE OR REPLACE VIEW "public"."v_media_season_summaries" WITH ("security_invoker"='true') AS
  SELECT "s"."id",
@@ -3568,6 +3698,202 @@ UNION ALL
   WHERE ("m"."type" = 'book'::"public"."media_type")
   GROUP BY "m"."id";
 
+CREATE OR REPLACE VIEW "public"."v_media_cards" WITH ("security_invoker"='true') AS
+ SELECT "m"."id",
+    "m"."type",
+    "m"."title",
+    "m"."cover_url",
+    "m"."release_date" AS "sort_date",
+    (EXTRACT(year FROM "m"."release_date"))::"text" AS "release_year",
+    "round"("avg"("t"."rating"), 1) AS "rating",
+    ( SELECT ("t1"."status")::"text" AS "status"
+           FROM "public"."tracking" "t1"
+          WHERE ("t1"."media_item_id" = "m"."id")
+         LIMIT 1) AS "status",
+    ( SELECT "array_agg"("g"."name") AS "array_agg"
+           FROM ("public"."media_genres" "mg"
+             JOIN "public"."genres" "g" ON (("g"."id" = "mg"."genre_id")))
+          WHERE ("mg"."media_item_id" = "m"."id")) AS "genres",
+    ( SELECT "array_agg"("l"."name") AS "array_agg"
+           FROM ("public"."media_languages" "ml"
+             JOIN "public"."languages" "l" ON (("l"."id" = "ml"."language_id")))
+          WHERE ("ml"."media_item_id" = "m"."id")) AS "languages",
+    ( SELECT "array_agg"("r"."name") AS "array_agg"
+           FROM ("public"."media_regions" "mr"
+             JOIN "public"."regions" "r" ON (("r"."id" = "mr"."region_id")))
+          WHERE ("mr"."media_item_id" = "m"."id")) AS "regions",
+    "m"."release_date" AS "first_air_date",
+    "m"."release_date" AS "last_air_date",
+    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+           FROM ("public"."media_credits" "mc"
+             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
+          WHERE (("mc"."media_item_id" = "m"."id") AND ("mc"."role" = 'artist'::"text"))) AS "artists"
+   FROM ("public"."media_items" "m"
+     LEFT JOIN "public"."tracking" "t" ON (("t"."media_item_id" = "m"."id")))
+  WHERE ("m"."type" = 'movie'::"public"."media_type")
+  GROUP BY "m"."id"
+UNION ALL
+ SELECT "series"."id",
+    "series"."type",
+    "series"."title",
+    "series"."cover_url",
+    COALESCE("max"("episode_media"."release_date") FILTER (WHERE ("episode_media"."release_date" <= CURRENT_DATE)), "min"("episode_media"."release_date")) AS "sort_date",
+        CASE
+            WHEN ("min"("episode_media"."release_date") IS NULL) THEN NULL::"text"
+            WHEN ("max"("episode_media"."release_date") > CURRENT_DATE) THEN ((EXTRACT(year FROM "min"("episode_media"."release_date")))::"text" || ' - Present'::"text")
+            WHEN (EXTRACT(year FROM "min"("episode_media"."release_date")) = EXTRACT(year FROM "max"("episode_media"."release_date"))) THEN (EXTRACT(year FROM "min"("episode_media"."release_date")))::"text"
+            ELSE (((EXTRACT(year FROM "min"("episode_media"."release_date")))::"text" || ' - '::"text") || (EXTRACT(year FROM "max"("episode_media"."release_date")))::"text")
+        END AS "release_year",
+    "round"("avg"("t"."rating"), 1) AS "rating",
+        CASE
+            WHEN (("count"("episodes"."id") > 0) AND ("count"("t"."media_item_id") = "count"("episodes"."id")) AND (("min"("t"."status"))::"text" = 'watched'::"text") AND (("max"("t"."status"))::"text" = 'watched'::"text")) THEN 'watched'::"text"
+            WHEN (("count"("episodes"."id") > 0) AND ("count"("t"."media_item_id") = "count"("episodes"."id")) AND (("min"("t"."status"))::"text" = 'want_to_watch'::"text") AND (("max"("t"."status"))::"text" = 'want_to_watch'::"text")) THEN 'want_to_watch'::"text"
+            WHEN ("count"("t"."media_item_id") > 0) THEN 'watching'::"text"
+            ELSE NULL::"text"
+        END AS "status",
+    ( SELECT "array_agg"("g"."name") AS "array_agg"
+           FROM ("public"."media_genres" "mg"
+             JOIN "public"."genres" "g" ON (("g"."id" = "mg"."genre_id")))
+          WHERE ("mg"."media_item_id" = "series"."id")) AS "genres",
+    ( SELECT "array_agg"("l"."name") AS "array_agg"
+           FROM ("public"."media_languages" "ml"
+             JOIN "public"."languages" "l" ON (("l"."id" = "ml"."language_id")))
+          WHERE ("ml"."media_item_id" = "series"."id")) AS "languages",
+    ( SELECT "array_agg"("r"."name") AS "array_agg"
+           FROM ("public"."media_regions" "mr"
+             JOIN "public"."regions" "r" ON (("r"."id" = "mr"."region_id")))
+          WHERE ("mr"."media_item_id" = "series"."id")) AS "regions",
+    "min"("episode_media"."release_date") AS "first_air_date",
+    "max"("episode_media"."release_date") AS "last_air_date",
+    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+           FROM ("public"."media_credits" "mc"
+             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
+          WHERE (("mc"."media_item_id" = "series"."id") AND ("mc"."role" = 'artist'::"text"))) AS "artists"
+   FROM (((("public"."media_items" "series"
+     LEFT JOIN "public"."tv_seasons" "seasons" ON (("seasons"."series_id" = "series"."id")))
+     LEFT JOIN "public"."tv_episodes" "episodes" ON (("episodes"."season_id" = "seasons"."id")))
+     LEFT JOIN "public"."media_items" "episode_media" ON (("episodes"."id" = "episode_media"."id")))
+     LEFT JOIN "public"."tracking" "t" ON (("t"."media_item_id" = "episodes"."id")))
+  WHERE ("series"."type" = 'tv_show'::"public"."media_type")
+  GROUP BY "series"."id"
+UNION ALL
+ SELECT "album_item"."id",
+    "album_item"."type",
+    "album_item"."title",
+    "album_item"."cover_url",
+    "album_item"."release_date" AS "sort_date",
+    (EXTRACT(year FROM "album_item"."release_date"))::"text" AS "release_year",
+    "public"."album_average_rating"("album_item"."id") AS "rating",
+        CASE
+            WHEN (("count"("mu"."song_id") > 0) AND ("count"("t"."media_item_id") FILTER (WHERE ("t"."status" = 'watched'::"public"."tracking_status")) = "count"("mu"."song_id"))) THEN 'watched'::"text"
+            WHEN ("count"("t"."media_item_id") FILTER (WHERE ("t"."status" = 'watched'::"public"."tracking_status")) > 0) THEN 'watching'::"text"
+            WHEN ("count"("t"."media_item_id") FILTER (WHERE ("t"."status" = 'want_to_watch'::"public"."tracking_status")) > 0) THEN 'want_to_watch'::"text"
+            ELSE NULL::"text"
+        END AS "status",
+    ( SELECT "array_agg"("g"."name") AS "array_agg"
+           FROM ("public"."media_genres" "mg"
+             JOIN "public"."genres" "g" ON (("g"."id" = "mg"."genre_id")))
+          WHERE ("mg"."media_item_id" = "album_item"."id")) AS "genres",
+    ( SELECT "array_agg"(DISTINCT "l"."name" ORDER BY "l"."name") AS "array_agg"
+           FROM (("public"."album_tracks" "track"
+             JOIN "public"."media_languages" "ml" ON (("ml"."media_item_id" = "track"."song_id")))
+             JOIN "public"."languages" "l" ON (("l"."id" = "ml"."language_id")))
+          WHERE ("track"."album_id" = "album_item"."id")) AS "languages",
+    ( SELECT "array_agg"("r"."name") AS "array_agg"
+           FROM ("public"."media_regions" "mr"
+             JOIN "public"."regions" "r" ON (("r"."id" = "mr"."region_id")))
+          WHERE ("mr"."media_item_id" = "album_item"."id")) AS "regions",
+    "album_item"."release_date" AS "first_air_date",
+    "album_item"."release_date" AS "last_air_date",
+    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+           FROM ("public"."media_credits" "mc"
+             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
+          WHERE (("mc"."media_item_id" = "album_item"."id") AND ("mc"."role" = 'artist'::"text"))) AS "artists"
+   FROM ((("public"."media_items" "album_item"
+     JOIN "public"."music_albums" "album" ON (("album"."media_item_id" = "album_item"."id")))
+     LEFT JOIN "public"."album_tracks" "mu" ON (("mu"."album_id" = "album"."media_item_id")))
+     LEFT JOIN "public"."tracking" "t" ON (("t"."media_item_id" = "mu"."song_id")))
+  WHERE ("album_item"."type" = 'album'::"public"."media_type")
+  GROUP BY "album_item"."id"
+UNION ALL
+ SELECT "m"."id",
+    "m"."type",
+    "m"."title",
+    COALESCE(NULLIF("m"."cover_url", ''::"text"), ( SELECT "ai"."cover_url"
+           FROM ("public"."album_tracks" "at"
+             JOIN "public"."media_items" "ai" ON (("ai"."id" = "at"."album_id")))
+          WHERE (("at"."song_id" = "m"."id") AND ("ai"."cover_url" IS NOT NULL) AND (NULLIF("ai"."cover_url", ''::"text") IS NOT NULL))
+          ORDER BY "ai"."release_date", "at"."disc_number", "at"."track_number"
+         LIMIT 1)) AS "cover_url",
+    COALESCE("m"."release_date", "album_dates"."earliest_album_release") AS "sort_date",
+    (EXTRACT(year FROM COALESCE("m"."release_date", "album_dates"."earliest_album_release")))::"text" AS "release_year",
+    "round"("avg"("t"."rating"), 1) AS "rating",
+    ( SELECT ("t1"."status")::"text" AS "status"
+           FROM "public"."tracking" "t1"
+          WHERE ("t1"."media_item_id" = "m"."id")
+         LIMIT 1) AS "status",
+    ( SELECT "array_agg"("g"."name") AS "array_agg"
+           FROM ("public"."media_genres" "mg"
+             JOIN "public"."genres" "g" ON (("g"."id" = "mg"."genre_id")))
+          WHERE ("mg"."media_item_id" = "m"."id")) AS "genres",
+    ( SELECT "array_agg"("l"."name") AS "array_agg"
+           FROM ("public"."media_languages" "ml"
+             JOIN "public"."languages" "l" ON (("l"."id" = "ml"."language_id")))
+          WHERE ("ml"."media_item_id" = "m"."id")) AS "languages",
+    ( SELECT "array_agg"("r"."name") AS "array_agg"
+           FROM ("public"."media_regions" "mr"
+             JOIN "public"."regions" "r" ON (("r"."id" = "mr"."region_id")))
+          WHERE ("mr"."media_item_id" = "m"."id")) AS "regions",
+    COALESCE("m"."release_date", "album_dates"."earliest_album_release") AS "first_air_date",
+    COALESCE("m"."release_date", "album_dates"."earliest_album_release") AS "last_air_date",
+    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+           FROM ("public"."media_credits" "mc"
+             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
+          WHERE (("mc"."media_item_id" = "m"."id") AND ("mc"."role" = 'artist'::"text"))) AS "artists"
+   FROM (("public"."media_items" "m"
+     LEFT JOIN LATERAL ( SELECT "min"("ai"."release_date") AS "earliest_album_release"
+           FROM ("public"."album_tracks" "at"
+             JOIN "public"."media_items" "ai" ON (("ai"."id" = "at"."album_id")))
+          WHERE ("at"."song_id" = "m"."id")) "album_dates" ON (true))
+     LEFT JOIN "public"."tracking" "t" ON (("t"."media_item_id" = "m"."id")))
+  WHERE ("m"."type" = 'music'::"public"."media_type")
+  GROUP BY "m"."id", "album_dates"."earliest_album_release"
+UNION ALL
+ SELECT "m"."id",
+    "m"."type",
+    "m"."title",
+    "m"."cover_url",
+    "m"."release_date" AS "sort_date",
+    (EXTRACT(year FROM "m"."release_date"))::"text" AS "release_year",
+    "round"("avg"("t"."rating"), 1) AS "rating",
+    ( SELECT ("t1"."status")::"text" AS "status"
+           FROM "public"."tracking" "t1"
+          WHERE ("t1"."media_item_id" = "m"."id")
+         LIMIT 1) AS "status",
+    ( SELECT "array_agg"("g"."name") AS "array_agg"
+           FROM ("public"."media_genres" "mg"
+             JOIN "public"."genres" "g" ON (("g"."id" = "mg"."genre_id")))
+          WHERE ("mg"."media_item_id" = "m"."id")) AS "genres",
+    ( SELECT "array_agg"("l"."name") AS "array_agg"
+           FROM ("public"."media_languages" "ml"
+             JOIN "public"."languages" "l" ON (("l"."id" = "ml"."language_id")))
+          WHERE ("ml"."media_item_id" = "m"."id")) AS "languages",
+    ( SELECT "array_agg"("r"."name") AS "array_agg"
+           FROM ("public"."media_regions" "mr"
+             JOIN "public"."regions" "r" ON (("r"."id" = "mr"."region_id")))
+          WHERE ("mr"."media_item_id" = "m"."id")) AS "regions",
+    "m"."release_date" AS "first_air_date",
+    "m"."release_date" AS "last_air_date",
+    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+           FROM ("public"."media_credits" "mc"
+             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
+          WHERE (("mc"."media_item_id" = "m"."id") AND ("mc"."role" = 'artist'::"text"))) AS "artists"
+   FROM (("public"."media_items" "m"
+     JOIN "public"."books" "b" ON (("b"."media_item_id" = "m"."id")))
+     LEFT JOIN "public"."tracking" "t" ON (("t"."media_item_id" = "m"."id")))
+  WHERE ("m"."type" = 'book'::"public"."media_type")
+  GROUP BY "m"."id";
+
 CREATE OR REPLACE TRIGGER "media_credits_enforce_allowed_types" BEFORE INSERT OR UPDATE OF "role", "media_item_id" ON "public"."media_credits" FOR EACH ROW EXECUTE FUNCTION "public"."media_credits_enforce_allowed_types"();
 
 CREATE OR REPLACE TRIGGER "media_credits_enforce_character" BEFORE INSERT OR UPDATE OF "role", "character_name" ON "public"."media_credits" FOR EACH ROW EXECUTE FUNCTION "public"."media_credits_enforce_character"();
@@ -4089,6 +4415,10 @@ GRANT SELECT ON TABLE "public"."v_continue_listening" TO "authenticated";
 
 GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_manage_media_order" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_manage_media_order" TO "authenticated";
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_cards" TO "service_role";
+GRANT SELECT ON TABLE "public"."v_media_cards" TO "anon";
+GRANT SELECT ON TABLE "public"."v_media_cards" TO "authenticated";
 
 GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_season_summaries" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_media_season_summaries" TO "anon";

@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/functions/cached-media", () => ({
+  getCachedMovieStats: vi.fn(),
+  getCachedShowStats: vi.fn(),
+}));
 vi.mock("@/lib/functions/media-repo", () => ({
   fetchStatsServer: vi.fn(),
   fetchMediaCardsServer: vi.fn(),

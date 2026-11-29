@@ -20,18 +20,21 @@ export default function BooksCatalog({
   reading: MediaCard[];
   read: MediaCard[];
   want: MediaCard[];
-  stats: BookCatalogStats;
+  stats: BookCatalogStats | null;
 }) {
   const readingItems = reading ?? [];
   const readItems = read ?? [];
   const wantItems = want ?? [];
-  const isEmpty = (stats?.total ?? 0) === 0;
+  const unavailable = stats == null;
+  const isEmpty = unavailable
+    ? readingItems.length + readItems.length + wantItems.length === 0
+    : (stats.total ?? 0) === 0;
 
   const statItems = [
-    { label: "图书总数量", value: stats.total || 0, href: "/search?type=book" },
-    { label: "读过的书", value: stats.read || 0, href: "/search?type=book&status=watched" },
-    { label: "在读的书", value: stats.reading || 0, href: "/search?type=book&status=in_progress" },
-    { label: "想读的书", value: stats.want || 0, href: "/search?type=book&status=want_to_watch" },
+    { label: "图书总数量", value: unavailable ? null : stats.total || 0, href: "/search?type=book" },
+    { label: "读过的书", value: unavailable ? null : stats.read || 0, href: "/search?type=book&status=watched" },
+    { label: "在读的书", value: unavailable ? null : stats.reading || 0, href: "/search?type=book&status=in_progress" },
+    { label: "想读的书", value: unavailable ? null : stats.want || 0, href: "/search?type=book&status=want_to_watch" },
   ];
 
   return (
