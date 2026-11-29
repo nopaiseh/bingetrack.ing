@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { enforceMediaRateLimit } from "@/lib/api/media-rate-limit";
 import { countMediaCategoriesServer, searchMediaServer } from "@/lib/functions/media-repo";
 import { ApiValidationError, parseCountMode, parseMediaSearchParams } from "@/lib/api/media-params";
 import { fetchSearchOptionsServer, hasOnlyKnownTagFilters } from "@/lib/functions/search-options";
@@ -9,9 +10,13 @@ const MEDIA_CACHE_CONTROL = "public, s-maxage=30, stale-while-revalidate=120";
 /**
  * 校验搜索参数（类型／地区／语言须为现有选项）。
  * 默认返回卡片与总数；`count=only` 时经 `buildCategoryCountQuery` 并行返回五类精确总数（不拉行、不 enrichment）。
+ * 入口经 `@vercel/firewall` 限流（计数／列表分规则）；超限 429（带 Retry-After）。
  * 成功响应设 30 秒共享缓存；参数错误 400、查询失败 503，错误响应不设缓存头。
  */
 export async function GET(request: Request) {
+  const limited = await enforceMediaRateLimit(request);
+  if (limited) return limited;
+
   try {
     const searchParams = new URL(request.url).searchParams;
     const countOnly = parseCountMode(searchParams);

@@ -9,17 +9,17 @@
 
 ## 公开路由
 
-| 路由                             | 渲染方式                                    | 说明                                                                                                                                         |
-| -------------------------------- | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/`                              | 静态 + ISR，`revalidate = 3600`             | 倒计时天数按新加坡日历日计算。24 小时会让“今天”在午夜后陈旧一整天，故缩短到 1 小时；渲染时挂 `media`／`media:lists`，保存后按标签失效        |
-| `/movies`、`/shows`              | 静态 + ISR，`revalidate = 86400`            | 统计走 `unstable_cache`（`media:lists`）；保存后按标签失效，不再对每条目录路径 `revalidatePath`                                              |
-| `/sitemap.xml`                   | 静态 + ISR，`revalidate = false`            | 媒体路径走 `public-sitemap-media-v1`（`media:lists`）；保存后按标签失效                                                                      |
-| `/movies/[id]`、`/shows/[id]`    | 按需 ISR，`generateStaticParams` 返回空数组 | 首次访问时生成，之后缓存 24 小时                                                                                                             |
-| `/shows/[id]/seasons/[seasonId]` | 按需 ISR，`generateStaticParams` 返回空数组 | 默认季页（第 1 页、全部、升序）首次访问时生成，之后缓存 24 小时。页面不读取分页或筛选参数；节目详情、季摘要、单集分页和下一集走数据缓存      |
-| `/music/[id]`、`/people/[id]`    | 按需 ISR，`generateStaticParams` 返回空数组 | 歌曲／人物详情：只靠标签失效，不定时重建；无顶层 `/music`／`/people` 目录页                                                                  |
-| `/search`                        | 动态                                        | 首屏结果只对部分条件走数据缓存（见下）                                                                                                       |
-| `/api/media`                     | 动态                                        | `s-maxage=30, stale-while-revalidate=120`，只有 CDN 缓存，不写数据缓存。`count=only` 同样使用该缓存头，返回 `{ counts }`；错误响应不设缓存头 |
-| `/api/top-media`                 | 动态                                        | `s-maxage=60`，底层数据走数据缓存；条数固定为 10，类型为 `movie`／`tv_show`／`album`／`book`，缓存键只随类型和年份变化                       |
+| 路由                             | 渲染方式                                    | 说明                                                                                                                                                         |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                              | 静态 + ISR，`revalidate = 3600`             | 倒计时天数按新加坡日历日计算。24 小时会让“今天”在午夜后陈旧一整天，故缩短到 1 小时；渲染时挂 `media`／`media:lists`，保存后按标签失效                        |
+| `/movies`、`/shows`              | 静态 + ISR，`revalidate = 86400`            | 统计走 `unstable_cache`（`media:lists`）；保存后按标签失效，不再对每条目录路径 `revalidatePath`                                                              |
+| `/sitemap.xml`                   | 静态 + ISR，`revalidate = false`            | 媒体路径走 `public-sitemap-media-v1`（`media:lists`）；保存后按标签失效                                                                                      |
+| `/movies/[id]`、`/shows/[id]`    | 按需 ISR，`generateStaticParams` 返回空数组 | 首次访问时生成，之后缓存 24 小时                                                                                                                             |
+| `/shows/[id]/seasons/[seasonId]` | 按需 ISR，`generateStaticParams` 返回空数组 | 默认季页（第 1 页、全部、升序）首次访问时生成，之后缓存 24 小时。页面不读取分页或筛选参数；节目详情、季摘要、单集分页和下一集走数据缓存                      |
+| `/music/[id]`、`/people/[id]`    | 按需 ISR，`generateStaticParams` 返回空数组 | 歌曲／人物详情：只靠标签失效，不定时重建；无顶层 `/music`／`/people` 目录页                                                                                  |
+| `/search`                        | 动态                                        | 首屏结果只对部分条件走数据缓存（见下）                                                                                                                       |
+| `/api/media`                     | 动态                                        | `s-maxage=30, stale-while-revalidate=120`，只有 CDN 缓存，不写数据缓存。`count=only` 同样使用该缓存头，返回 `{ counts }`；错误／429 不设缓存头。入口限流见下 |
+| `/api/top-media`                 | 动态                                        | `s-maxage=60`，底层数据走数据缓存；条数固定为 10，类型为 `movie`／`tv_show`／`album`／`book`，缓存键只随类型和年份变化                                       |
 
 `npm run build` 输出的路由表标出了每条路由是 ○（静态）、●（SSG）还是 ƒ（动态），以及 revalidate 时间。改动公开页面后应对比前后的路由表，确认没有意外变化。
 
@@ -63,6 +63,12 @@
 首页继续没有查询参数，全站共用一条缓存，键为 `public-media-home-continue-v2`，读取函数是 `getHomeContinue`，返回 `{ watching, listening, reading }`（`HomeContinueData`）。只用公开 Supabase 客户端，不读 `cookies()`、`headers()` 或当前用户：进度对访客和站长是同一份公开数据，不是按人分开的。缓存回调因此可以放进 `unstable_cache`。`getCachedCurrentlyReading` 另有独立键，供单独取在读列表。
 
 类型、地区、语言筛选必须是现有选项：`/search` 遇到未知值返回未找到页面，`/api/media` 返回 400。
+
+### `/api/media` 限流
+
+`GET /api/media` 在查库前调用 `@vercel/firewall` 的 `checkRateLimit`（实现见 `lib/api/media-rate-limit.ts`，超时 1 秒）。限流键：请求带 `sb-*-auth-token` 会话 Cookie 时，从 Cookie 只读取出 `access_token`，再调用 `getClaims(jwt)` 本地验签取用户 ID（显式传 JWT，避免无参路径走 `getSession` 刷新；不写 Set-Cookie）；无 Cookie、解析失败或验证失败则用客户端 IP。`count=only` 走 `media-count`（60 秒 20 次），其余列表请求走 `media-list`（60 秒 60 次）。超限返回 **429**，带 `Retry-After: 60` 与 `Cache-Control: no-store`；SDK 抛错／超时时 fail-open（放行；Sentry 每进程每分钟最多一条，`not-found` 不上报）。
+
+限流只对**未命中边缘 CDN 缓存**的请求生效（命中 `s-maxage` 的响应不会进入函数，也就不会调用 `checkRateLimit`）。计数按 **Vercel 区域**分别累计，跨区域流量可能合计超过单区上限。防火墙规则本身不在仓库配置，须在 Vercel 防火墙按上述 ID／窗口／上限另行创建 `@vercel/firewall` 条件规则。
 
 搜索首屏只在以下条件同时满足时走数据缓存：没有关键词、第一页、没有年份范围、类型／地区／语言各至多一个值。这覆盖了详情页标签链接等常见入口。翻页、年份、多选等组合直接查询数据库：`/search` 本来就是动态渲染，不缓存不产生写入；如果缓存它们，每个组合都会各写一条缓存条目。
 
