@@ -59,6 +59,17 @@ function parseYear(value: string | null, name: string): string | undefined {
   return value;
 }
 
+/**
+ * `count=only`：只返回五类精确总数，不拉行。
+ * 缺省为列表模式；其他值视为无效参数。
+ */
+export function parseCountMode(searchParams: URLSearchParams): boolean {
+  const value = searchParams.get("count");
+  if (value === null) return false;
+  if (value === "only") return true;
+  throw new ApiValidationError("Invalid count");
+}
+
 // 集中校验 API 筛选参数；保留合法搜索文本，表达式转义交给查询层处理。
 export function parseMediaSearchParams(searchParams: URLSearchParams): FetchMediaListOptions {
   const q = searchParams.get("q")?.trim() || undefined;
