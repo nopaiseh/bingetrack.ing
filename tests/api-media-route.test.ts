@@ -49,9 +49,11 @@ describe("GET /api/media", () => {
     vi.mocked(fetchSearchOptionsServer).mockClear();
     vi.mocked(Sentry.captureException).mockClear();
     vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ rateLimited: false });
-    vi.mocked(getAuthServer).mockReset().mockResolvedValue({
-      auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
-    } as never);
+    vi.mocked(getAuthServer)
+      .mockReset()
+      .mockResolvedValue({
+        auth: { getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }) },
+      } as never);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
