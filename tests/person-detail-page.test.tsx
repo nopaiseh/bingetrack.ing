@@ -26,8 +26,9 @@ vi.mock("@/lib/functions/cached-media", () => ({
   getCachedPersonDetail: vi.fn(),
 }));
 
-import PersonDetailPage from "@/app/people/[id]/page";
+import PersonDetailPage, { generateMetadata } from "@/app/people/[id]/page";
 import { getCachedPersonDetail } from "@/lib/functions/cached-media";
+import { SITE_URL } from "@/lib/site";
 
 const personId = "40000000-0000-4000-8000-000000000005";
 const songId = "50000000-0000-4000-8000-000000000021";
@@ -125,5 +126,41 @@ describe("人物详情页", () => {
   it("无记录时 notFound", async () => {
     vi.mocked(getCachedPersonDetail).mockResolvedValue(null);
     await expect(PersonDetailPage({ params: Promise.resolve({ id: personId }) })).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("生成规范地址、Twitter 卡片与无头像时的 /opengraph-image 回退", async () => {
+    vi.mocked(getCachedPersonDetail).mockResolvedValueOnce(null);
+    await expect(generateMetadata({ params: Promise.resolve({ id: personId }) })).resolves.toEqual({
+      title: "人物未找到",
+    });
+
+    vi.mocked(getCachedPersonDetail).mockResolvedValueOnce(lyricistOnly());
+    const meta = await generateMetadata({ params: Promise.resolve({ id: personId }) });
+    expect(meta.alternates?.canonical).toBe(`/people/${personId}`);
+    expect(meta.openGraph).toMatchObject({
+      type: "profile",
+      url: `/people/${personId}`,
+      title: "测试词人",
+      images: [{ url: "/opengraph-image" }],
+    });
+    expect(meta.twitter).toMatchObject({
+      card: "summary_large_image",
+      title: "测试词人",
+      images: ["/opengraph-image"],
+    });
+  });
+
+  it("页面输出 Person JSON-LD", async () => {
+    vi.mocked(getCachedPersonDetail).mockResolvedValue(lyricistOnly());
+    const { container } = render(await PersonDetailPage({ params: Promise.resolve({ id: personId }) }));
+    const script = container.querySelector('script[type="application/ld+json"]');
+    expect(script).toBeTruthy();
+    expect(JSON.parse(script!.textContent ?? "{}")).toMatchObject({
+      "@context": "https://schema.org",
+      "@type": "Person",
+      name: "测试词人",
+      alternateName: "Fixture Lyricist",
+      url: `${SITE_URL}/people/${personId}`,
+    });
   });
 });
