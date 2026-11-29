@@ -2,13 +2,14 @@ import Link from "next/link";
 
 export interface CatalogStat {
   label: string;
-  value: number;
+  /** null 表示统计暂不可用（查询失败降级），显示「暂不可用」而非 0。 */
+  value: number | null;
   href: string;
 }
 
-/** 去掉数量为 0 的统计。全是 0 时保留第一张总览，避免目录顶部空白，同时不链到空的搜索结果。 */
+/** 去掉数量为 0 的统计；null（暂不可用）保留。全是 0 时保留第一张总览，避免目录顶部空白。 */
 export function visibleCatalogStats(items: CatalogStat[]): CatalogStat[] {
-  const visible = items.filter((item) => item.value > 0);
+  const visible = items.filter((item) => item.value === null || item.value > 0);
   return visible.length > 0 ? visible : items.slice(0, 1);
 }
 
@@ -26,16 +27,18 @@ function orphanClass(count: number): string {
   return count >= 5 ? "max-md:col-span-2" : "max-sm:col-span-2";
 }
 
-/** 电影和电视目录共用的统计卡片。数量为 0 的项不渲染，因此也不会点进空结果。 */
+/** 电影和电视目录共用的统计卡片。数量为 0 的项不渲染；null 显示「暂不可用」且不可点。 */
 export default function CatalogStatGrid({ items }: { items: CatalogStat[] }) {
   const visible = visibleCatalogStats(items);
-  const muted = visible.length === 1 && visible[0].value <= 0;
+  const mutedTotal = visible.length === 1 && (visible[0].value ?? 0) <= 0 && visible[0].value !== null;
 
   return (
     <div className={`mb-8 grid gap-3.5 sm:gap-4 md:mb-10 ${gridClass(visible.length)}`}>
       {visible.map(
-        /* 一项统计：有数量时可点进对应列表，全零时只作说明。 */ (stat, index) => {
+        /* 一项统计：有数量时可点进对应列表；不可用或全零时只作说明。 */ (stat, index) => {
           const span = index === visible.length - 1 ? orphanClass(visible.length) : "";
+          const unavailable = stat.value === null;
+          const muted = mutedTotal || unavailable;
           const body = (
             <>
               <div className="mb-1.5 flex items-center justify-between">
@@ -49,8 +52,14 @@ export default function CatalogStatGrid({ items }: { items: CatalogStat[] }) {
                   />
                 )}
               </div>
-              <p className="font-mono text-2xl tracking-tight text-white transition-colors group-hover:text-[var(--accent-hover)] sm:text-3xl">
-                {stat.value}
+              <p
+                className={`tracking-tight transition-colors ${
+                  unavailable
+                    ? "text-base text-fg-secondary sm:text-lg"
+                    : "font-mono text-2xl text-white group-hover:text-[var(--accent-hover)] sm:text-3xl"
+                }`}
+              >
+                {unavailable ? "暂不可用" : stat.value}
               </p>
             </>
           );

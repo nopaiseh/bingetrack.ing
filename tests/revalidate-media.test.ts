@@ -8,6 +8,8 @@ import {
   referenceMediaIds,
   revalidateMediaItems,
   revalidatePersonItems,
+  runRevalidationBatch,
+  runRevalidationBatchAsync,
 } from "@/lib/admin/revalidate-media";
 import { POSTGREST_PAGE_SIZE } from "@/lib/supabase/fetch-all-pages";
 vi.mock("server-only", () => ({}));
@@ -128,43 +130,93 @@ describe("按条目失效公开缓存", () => {
   it("关联表查询失败时返回 null，由调用方退回全站失效", async () => {
     expect(await referenceMediaIds(fakeDb("media_credits"), "people", [person])).toBeNull();
   });
-  it("已知条目只失效各自的标签、聚合数据与无标签目录页", () => {
+  it("已知条目只失效各自的标签与聚合 media:lists，不再逐路径失效目录／首页／站点地图", () => {
     revalidateMediaItems(mergeAffected([show], [show, sequel]));
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([
       [`media:item:${show}`, { expire: 0 }],
       [`media:item:${sequel}`, { expire: 0 }],
       ["media:lists", { expire: 0 }],
     ]);
-    expect(vi.mocked(revalidatePath).mock.calls).toEqual([
-      ["/"],
-      ["/movies"],
-      ["/shows"],
-      ["/albums"],
-      ["/books"],
-      ["/sitemap.xml"],
-    ]);
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it("空受影响列表仍失效 media:lists 与目录路径，覆盖新建无引用资料与筛选选项缓存", () => {
+  it("空受影响列表仍失效 media:lists，覆盖新建无引用资料与筛选选项缓存", () => {
     revalidateMediaItems([]);
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", { expire: 0 }]]);
-    expect(vi.mocked(revalidatePath).mock.calls).toEqual([
-      ["/"],
-      ["/movies"],
-      ["/shows"],
-      ["/albums"],
-      ["/books"],
-      ["/sitemap.xml"],
-    ]);
+    expect(revalidatePath).not.toHaveBeenCalled();
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
   });
 
-  it("人物详情按 person:item:<id> 失效，忽略非法 ID", () => {
+  it("同一请求内突发 N 次保存时每个失效目标只触发一次", () => {
+    const ids = Array.from({ length: 8 }, (_, index) => {
+      const hex = (index + 1).toString(16).padStart(12, "0");
+      return `aaaaaaaa-aaaa-4aaa-8aaa-${hex}`;
+    });
+    runRevalidationBatch(() => {
+      for (const id of ids) {
+        revalidateMediaItems([id]);
+        revalidatePersonItems([person]);
+      }
+    });
+    const tagCalls = vi.mocked(revalidateTag).mock.calls;
+    expect(tagCalls.filter((call) => call[0] === "media:lists")).toHaveLength(1);
+    expect(tagCalls.filter((call) => call[0] === `person:item:${person}`)).toHaveLength(1);
+    for (const id of ids) {
+      expect(tagCalls.filter((call) => call[0] === `media:item:${id}`)).toHaveLength(1);
+    }
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("两个并发请求各自批次互不合并、也不互相阻塞", async () => {
+    const leftIds = Array.from({ length: 4 }, (_, index) => {
+      const hex = (index + 1).toString(16).padStart(12, "0");
+      return `bbbbbbbb-bbbb-4bbb-8bbb-${hex}`;
+    });
+    const rightIds = Array.from({ length: 4 }, (_, index) => {
+      const hex = (index + 5).toString(16).padStart(12, "0");
+      return `cccccccc-cccc-4ccc-8ccc-${hex}`;
+    });
+
+    let releaseLeft!: () => void;
+    const leftGate = new Promise<void>((resolve) => {
+      releaseLeft = resolve;
+    });
+
+    const left = runRevalidationBatchAsync(async () => {
+      for (const id of leftIds) revalidateMediaItems([id]);
+      await leftGate;
+      revalidatePersonItems([person]);
+    });
+
+    // 左请求仍挂起时，右请求应能独立 flush，不被左请求的未完成批次拖住。
+    await runRevalidationBatchAsync(async () => {
+      for (const id of rightIds) revalidateMediaItems([id]);
+    });
+
+    const afterRight = vi.mocked(revalidateTag).mock.calls.map((call) => call[0]);
+    expect(afterRight.filter((tag) => tag === "media:lists")).toHaveLength(1);
+    for (const id of rightIds) {
+      expect(afterRight).toContain(`media:item:${id}`);
+    }
+    for (const id of leftIds) {
+      expect(afterRight).not.toContain(`media:item:${id}`);
+    }
+    expect(afterRight).not.toContain(`person:item:${person}`);
+
+    releaseLeft();
+    await left;
+
+    const allTags = vi.mocked(revalidateTag).mock.calls.map((call) => call[0]);
+    expect(allTags.filter((tag) => tag === "media:lists")).toHaveLength(2);
+    expect(allTags.filter((tag) => tag === `person:item:${person}`)).toHaveLength(1);
+    for (const id of [...leftIds, ...rightIds]) {
+      expect(allTags.filter((tag) => tag === `media:item:${id}`)).toHaveLength(1);
+    }
+  });
+
+  it("人物详情按 person:item:<id> 失效，忽略非法 ID，重复 ID 只失效一次", () => {
     revalidatePersonItems([person, "not-a-uuid", person]);
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([
-      [`person:item:${person}`, { expire: 0 }],
-      [`person:item:${person}`, { expire: 0 }],
-    ]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([[`person:item:${person}`, { expire: 0 }]]);
   });
 
   it("revalidatePersonItems(null) 退回 person 全站标签", () => {

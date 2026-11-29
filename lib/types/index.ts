@@ -167,7 +167,8 @@ export interface MediaCatalogProps {
   watched?: MediaCard[];
   watching?: MediaCard[];
   want?: MediaCard[];
-  stats?: Stats;
+  /** null 表示统计查询失败，目录卡显示「暂不可用」。 */
+  stats?: Stats | null;
 }
 
 export interface DistributionItem {

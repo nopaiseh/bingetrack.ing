@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/functions/media-repo", () => ({ getSitemapMediaEntries: vi.fn() }));
+vi.mock("@/lib/functions/cached-media", () => ({ getCachedSitemapMediaEntries: vi.fn() }));
 
 import sitemap from "@/app/sitemap";
-import { getSitemapMediaEntries } from "@/lib/functions/media-repo";
+import { getCachedSitemapMediaEntries } from "@/lib/functions/cached-media";
 import { SITE_URL } from "@/lib/site";
 
 describe("sitemap", () => {
   beforeEach(() => {
-    vi.mocked(getSitemapMediaEntries).mockReset();
+    vi.mocked(getCachedSitemapMediaEntries).mockReset();
     vi.unstubAllEnvs();
   });
 
@@ -18,7 +18,7 @@ describe("sitemap", () => {
   });
 
   it("固定页面不含搜索页，并附上媒体、歌曲与人物地址", async () => {
-    vi.mocked(getSitemapMediaEntries).mockResolvedValue([
+    vi.mocked(getCachedSitemapMediaEntries).mockResolvedValue([
       { path: "/movies/abc" },
       { path: "/music/song-1" },
       { path: "/people/person-1" },
@@ -39,7 +39,7 @@ describe("sitemap", () => {
   it("构建期媒体查询失败时退回的固定页面仍不含搜索页", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.mocked(getSitemapMediaEntries).mockRejectedValue(new Error("db"));
+    vi.mocked(getCachedSitemapMediaEntries).mockRejectedValue(new Error("db"));
     const urls = (await sitemap()).map(/* 只比较地址。 */ (entry) => entry.url);
     expect(urls).toEqual([
       `${SITE_URL}`,
@@ -52,7 +52,7 @@ describe("sitemap", () => {
   });
 
   it("运行期媒体查询失败时重新抛出，避免永久缓存空站点地图", async () => {
-    vi.mocked(getSitemapMediaEntries).mockRejectedValue(new Error("db"));
+    vi.mocked(getCachedSitemapMediaEntries).mockRejectedValue(new Error("db"));
     await expect(sitemap()).rejects.toThrow("db");
   });
 });

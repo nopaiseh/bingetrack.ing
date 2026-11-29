@@ -14,6 +14,8 @@ import {
   fetchUpcomingReleasesServer,
   getBookStats,
   getAlbumStats,
+  fetchStatsServer,
+  getSitemapMediaEntries,
 } from "./media-repo";
 import { getAlbumDetail, getAlbumDetailForCache } from "./album-repo";
 import { getSongDetailForCache } from "./song-repo";
@@ -188,6 +190,22 @@ export const getCachedReleaseYearStats = cache(
   ),
 );
 
+/** 电影目录统计（get_media_stats）；upcoming 按日历日变化，保留每天重建，写入仍走 media:lists。 */
+export const getCachedMovieStats = cache(
+  unstable_cache(() => fetchStatsServer("movie"), ["public-movie-stats-v1"], {
+    revalidate: 86400,
+    tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
+  }),
+);
+
+/** 电视节目目录统计（get_media_stats）；upcoming 按日历日变化，保留每天重建，写入仍走 media:lists。 */
+export const getCachedShowStats = cache(
+  unstable_cache(() => fetchStatsServer("tv_show"), ["public-show-stats-v1"], {
+    revalidate: 86400,
+    tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
+  }),
+);
+
 /** 图书目录统计；写入走 media:lists 失效。 */
 export const getCachedBookStats = cache(
   unstable_cache(getBookStats, ["public-book-stats-v1"], {
@@ -203,6 +221,12 @@ export const getCachedAlbumStats = cache(
     tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
   }),
 );
+
+/** 站点地图媒体路径（含 v_all_media 翻页）；写入走 media:lists 失效，避免每次保存都重建整张地图。 */
+export const getCachedSitemapMediaEntries = unstable_cache(getSitemapMediaEntries, ["public-sitemap-media-v1"], {
+  revalidate: false,
+  tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
+});
 
 /** 歌曲详情（get_song_detail）；写入走 media / media:item 失效。非法 ID 不进缓存。 */
 export const getCachedSongDetail = cache(async (id: string) => {

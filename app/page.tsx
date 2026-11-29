@@ -11,7 +11,7 @@ import {
   getCachedUpcomingReleasesServer,
 } from "@/lib/functions/cached-media";
 import { buildMediaDistributions } from "@/lib/functions/media-distributions";
-import { handlePageDataError } from "@/lib/functions/page-data";
+import { loadSettledSections } from "@/lib/functions/page-data";
 import { TOP_MEDIA_LIMIT } from "@/lib/api/media-params";
 import { sgtDateKey } from "@/lib/upcoming";
 import type { MediaCard, Summary, UpcomingRelease } from "@/lib/types";
@@ -27,11 +27,18 @@ export const metadata: Metadata = {
 // 首页仍是静态 ISR。倒计时天数按新加坡日历日计算，24 小时会让“今天”在午夜后陈旧一整天，
 // 因此页面重新验证缩短到 1 小时（3600 必须是字面量，Next.js 才能静态分析）。
 // 过期后的第一次请求仍可能拿到旧页面（stale-while-revalidate），下一次即为新的一天。
-// 榜单、分布、即将上映候选池和继续看仍走 24 小时数据缓存。
-// 管理端 revalidatePath("/") 会立即刷新页面；继续看挂 media 与 media:lists，观看写入失效 media:lists。
+// 榜单、分布、即将上映候选池和继续看仍走数据缓存；保存时 media:lists 标签失效刷新。
 export const revalidate = 3600;
 
 const EMPTY_DISTRIBUTIONS = buildMediaDistributions([]);
+const EMPTY_CARDS: MediaCard[] = [];
+const EMPTY_SUMMARY: Summary[] = [];
+const EMPTY_UPCOMING: UpcomingRelease[] = [];
+const EMPTY_CONTINUE = {
+  watching: [] as ContinueWatchingCard[],
+  listening: [] as ContinueListeningCard[],
+  reading: [] as CurrentlyReadingCard[],
+};
 
 /**
  * 丢掉 lastWatchedAt。该字段目前是上映日，不是观看时间，不能交给界面。
@@ -69,59 +76,50 @@ function currentlyReadingCards(items: readonly CurrentlyReadingItem[]): Currentl
   }));
 }
 
-/** 并行读取年度统计、榜单、分布、即将上映和继续（在看／在听／在读）；仅构建期失败时降级为空数据，运行期失败保留旧页面。 */
+/** 并行读取年度统计、榜单、分布、即将上映和继续；单块失败时降级该块，不拖垮整页。 */
 export default async function HomePage() {
-  let summary: Summary[] = [];
-  let topMovies: MediaCard[] = [];
-  let topSeries: MediaCard[] = [];
-  let topAlbums: MediaCard[] = [];
-  let topBooks: MediaCard[] = [];
-  let distributions = EMPTY_DISTRIBUTIONS;
-  let upcoming: UpcomingRelease[] = [];
-  let continueWatching: ContinueWatchingCard[] = [];
-  let continueListening: ContinueListeningCard[] = [];
-  let currentlyReading: CurrentlyReadingCard[] = [];
-
-  const dashboardResult = Promise.all([
-    getCachedReleaseYearStats(),
-    getCachedTopMediaServer("movie", null, TOP_MEDIA_LIMIT),
-    getCachedTopMediaServer("tv_show", null, TOP_MEDIA_LIMIT),
-    getCachedTopMediaServer("album", null, TOP_MEDIA_LIMIT),
-    getCachedTopMediaServer("book", null, TOP_MEDIA_LIMIT),
-    getCachedMediaDistributionsServer(),
-    getCachedUpcomingReleasesServer(),
-  ]);
-  const continueResult = getCachedHomeContinue();
-  const [dashboard, homeContinueResult] = await Promise.allSettled([dashboardResult, continueResult]);
-
-  if (dashboard.status === "fulfilled") {
-    const [
-      fetchedSummary,
-      fetchedTopMovies,
-      fetchedTopSeries,
-      fetchedTopAlbums,
-      fetchedTopBooks,
-      fetchedDistributions,
-      fetchedUpcoming,
-    ] = dashboard.value;
-    summary = fetchedSummary;
-    topMovies = fetchedTopMovies ?? [];
-    topSeries = fetchedTopSeries ?? [];
-    topAlbums = fetchedTopAlbums ?? [];
-    topBooks = fetchedTopBooks ?? [];
-    distributions = fetchedDistributions;
-    upcoming = fetchedUpcoming;
-  } else {
-    handlePageDataError("home dashboard", dashboard.reason);
-  }
-
-  if (homeContinueResult.status === "fulfilled") {
-    continueWatching = continueWatchingCards(homeContinueResult.value.watching);
-    continueListening = continueListeningCards(homeContinueResult.value.listening);
-    currentlyReading = currentlyReadingCards(homeContinueResult.value.reading ?? []);
-  } else {
-    handlePageDataError("home continue", homeContinueResult.reason);
-  }
+  const [summary, topMovies, topSeries, topAlbums, topBooks, distributions, upcoming, continueBlocks] =
+    await loadSettledSections("home", [
+      { label: "release year stats", load: () => getCachedReleaseYearStats(), fallback: EMPTY_SUMMARY },
+      {
+        label: "top movies",
+        load: async () => (await getCachedTopMediaServer("movie", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
+      },
+      {
+        label: "top series",
+        load: async () => (await getCachedTopMediaServer("tv_show", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
+      },
+      {
+        label: "top albums",
+        load: async () => (await getCachedTopMediaServer("album", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
+      },
+      {
+        label: "top books",
+        load: async () => (await getCachedTopMediaServer("book", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
+        fallback: EMPTY_CARDS,
+      },
+      {
+        label: "distributions",
+        load: () => getCachedMediaDistributionsServer(),
+        fallback: EMPTY_DISTRIBUTIONS,
+      },
+      { label: "upcoming", load: () => getCachedUpcomingReleasesServer(), fallback: EMPTY_UPCOMING },
+      {
+        label: "continue",
+        load: async () => {
+          const homeContinue = await getCachedHomeContinue();
+          return {
+            watching: continueWatchingCards(homeContinue.watching),
+            listening: continueListeningCards(homeContinue.listening),
+            reading: currentlyReadingCards(homeContinue.reading ?? []),
+          };
+        },
+        fallback: EMPTY_CONTINUE,
+      },
+    ]);
 
   const now = new Date();
 
@@ -136,9 +134,9 @@ export default async function HomePage() {
         topBooks={topBooks}
         distributions={distributions}
         upcoming={upcoming}
-        continueWatching={continueWatching}
-        continueListening={continueListening}
-        currentlyReading={currentlyReading}
+        continueWatching={continueBlocks.watching}
+        continueListening={continueBlocks.listening}
+        currentlyReading={continueBlocks.reading}
         renderedOn={sgtDateKey(now)}
       />
     </div>

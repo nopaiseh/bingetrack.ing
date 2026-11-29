@@ -1,8 +1,33 @@
 /**
+ * 识别 Postgres statement_timeout（SQLSTATE 57014）。
+ * 仅认错误对象的 `code` 字段（及嵌套 cause／error）；超时是负载过重的结果，
+ * 重试只会放大压力，不能当作瞬时网络抖动。
+ */
+export function isStatementTimeoutError(error: unknown, depth = 0): boolean {
+  if (!error || depth > 4) return false;
+  if (typeof error !== "object") return false;
+
+  const err = error as {
+    code?: unknown;
+    cause?: unknown;
+    error?: unknown;
+  };
+
+  if (String(err.code ?? "") === "57014") return true;
+  if (err.cause && isStatementTimeoutError(err.cause, depth + 1)) return true;
+  if (err.error && isStatementTimeoutError(err.error, depth + 1)) return true;
+
+  return false;
+}
+
+/**
  * 识别数据库或网络访问中的瞬时故障（如 504 Gateway Timeout、连接重置、网络超时等）。
+ * statement_timeout／57014 明确排除：见 isStatementTimeoutError。
  */
 export function isTransientError(error: unknown, depth = 0): boolean {
   if (!error || depth > 4) return false;
+  // 先排除语句超时（仅 code 57014），避免被当成可重试瞬时错误。
+  if (isStatementTimeoutError(error, depth)) return false;
 
   if (typeof error !== "object") {
     if (typeof error === "string") {
@@ -75,7 +100,6 @@ function isTransientMessage(msg: string): boolean {
     "network error",
     "upstream connect error",
     "connection closed",
-    "statement timeout",
     "too many requests",
   ];
   return patterns.some((p) => lower.includes(p));
@@ -92,6 +116,7 @@ type RetryOptions = {
 
 /**
  * 为异步函数增加针对瞬时错误的指数退避重试，防止冷启动或短暂网络抖动阻断执行。
+ * 默认不重试 statement_timeout／57014（见 isTransientError）。
  */
 export async function withRetry<T>(fn: () => Promise<T>, options: RetryOptions = {}): Promise<T> {
   const {

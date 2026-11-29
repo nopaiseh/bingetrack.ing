@@ -1,6 +1,7 @@
 import ShowsCatalog from "./ShowsCatalog";
-import { fetchMediaCardsServer, fetchStatsServer } from "@/lib/functions/media-repo";
-import { handlePageDataError } from "@/lib/functions/page-data";
+import { getCachedShowStats } from "@/lib/functions/cached-media";
+import { fetchMediaCardsServer } from "@/lib/functions/media-repo";
+import { loadSettledSections } from "@/lib/functions/page-data";
 import type { MediaCard } from "@/lib/types";
 import { buildPageSocialMetadata } from "@/lib/seo/page";
 
@@ -9,38 +10,48 @@ export const metadata = {
   alternates: { canonical: "/shows" },
 };
 
-// 目录的即将上映数量按当天日期计算，保留每天重建一次；数据变更由管理端即时按需刷新。
+// 目录的即将上映数量按当天日期计算，保留每天重建一次；统计挂 media:lists，保存时按标签失效。
+// 必须调用 getCachedShowStats，页面才会挂上 media:lists，保存后才能随标签失效。
 export const revalidate = 86400;
 
-const DEFAULT_SERIES_STATS = { total: 0, watched: 0, watching: 0, want: 0, upcoming: 0 };
+const EMPTY_CARDS: MediaCard[] = [];
 
-/** 并行读取电视节目统计与已看、在看、想看卡片，交给目录组件展示；仅构建期失败时降级渲染基础骨架，运行期失败保留旧页面。 */
+/** 并行读取电视节目统计与已看、在看、想看卡片；单块失败时降级该块，不拖垮整页。 */
 export default async function SeriesPage() {
-  let stats = DEFAULT_SERIES_STATS;
-  let watchedRes: MediaCard[] = [];
-  let watchingRes: MediaCard[] = [];
-  let wantRes: MediaCard[] = [];
+  const [fetchedStats, watchedRes, watchingRes, wantRes] = await loadSettledSections("series page", [
+    {
+      label: "stats",
+      load: async () => {
+        const stats = await getCachedShowStats();
+        return {
+          total: stats.total,
+          watched: stats.watched,
+          watching: stats.watching,
+          want: stats.want,
+          upcoming: stats.upcoming,
+        };
+      },
+      fallback: null,
+    },
+    {
+      label: "watched cards",
+      load: () =>
+        fetchMediaCardsServer({ type: "tv_show", status: "watched", limit: 10, offset: 0, sort: "date_desc" }),
+      fallback: EMPTY_CARDS,
+    },
+    {
+      label: "watching cards",
+      load: () =>
+        fetchMediaCardsServer({ type: "tv_show", status: "watching", limit: 10, offset: 0, sort: "date_desc" }),
+      fallback: EMPTY_CARDS,
+    },
+    {
+      label: "want cards",
+      load: () =>
+        fetchMediaCardsServer({ type: "tv_show", status: "want_to_watch", limit: 10, offset: 0, sort: "date_desc" }),
+      fallback: EMPTY_CARDS,
+    },
+  ]);
 
-  try {
-    const [fetchedStats, fetchedWatched, fetchedWatching, fetchedWant] = await Promise.all([
-      fetchStatsServer("tv_show"),
-      fetchMediaCardsServer({ type: "tv_show", status: "watched", limit: 10, offset: 0, sort: "date_desc" }),
-      fetchMediaCardsServer({ type: "tv_show", status: "watching", limit: 10, offset: 0, sort: "date_desc" }),
-      fetchMediaCardsServer({ type: "tv_show", status: "want_to_watch", limit: 10, offset: 0, sort: "date_desc" }),
-    ]);
-    stats = {
-      total: fetchedStats.total,
-      watched: fetchedStats.watched,
-      watching: fetchedStats.watching,
-      want: fetchedStats.want,
-      upcoming: fetchedStats.upcoming,
-    };
-    watchedRes = fetchedWatched;
-    watchingRes = fetchedWatching;
-    wantRes = fetchedWant;
-  } catch (error) {
-    handlePageDataError("series page", error);
-  }
-
-  return <ShowsCatalog watched={watchedRes} want={wantRes} watching={watchingRes} stats={stats} />;
+  return <ShowsCatalog watched={watchedRes} want={wantRes} watching={watchingRes} stats={fetchedStats} />;
 }
