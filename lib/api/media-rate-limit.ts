@@ -137,7 +137,7 @@ function reportRateLimitFailure(error: unknown) {
 
 /**
  * 调用 Vercel Firewall `checkRateLimit`（1s 超时）；超限返回 429（Retry-After + no-store）。
- * SDK 抛错／超时时 fail-open；`not-found` 放行且不上报。放行时返回 `null`。
+ * SDK 抛错／超时时 fail-open 并节流上报；返回非 `not-found` 的 `error` 时同样节流上报，`not-found` 放行且不上报。放行时返回 `null`。
  */
 export async function enforceMediaRateLimit(request: Request): Promise<NextResponse | null> {
   const rule = mediaRateLimitRule(new URL(request.url).searchParams);
@@ -149,6 +149,7 @@ export async function enforceMediaRateLimit(request: Request): Promise<NextRespo
       timeout: RATE_LIMIT_TIMEOUT_MS,
     });
     if (error === "not-found") return null;
+    if (error) reportRateLimitFailure(error);
     if (!rateLimited) return null;
     return NextResponse.json(
       { error: "Too many requests" },
