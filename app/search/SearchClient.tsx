@@ -61,6 +61,11 @@ function SearchContent({
   const searchParams = useSearchParams();
   const searchParamsString = searchParams.toString();
   const latestSearchParamsRef = useRef(searchParamsString);
+  const selectedCategoryRef = useRef(initialCategory);
+  // 输入防抖提交 URL 后，请求层对同一次键变化跳过二次防抖，避免 300ms + 300ms 双重延迟；
+  // 筛选按钮连点不写入这两个 ref，仍保留 300ms 请求防抖以保护限流额度。
+  const immediateCountKeyRef = useRef<string | null>(null);
+  const immediateApiQueryRef = useRef<string | null>(null);
   // 保存最新 URL 参数，供延迟执行的搜索回调读取。
   useEffect(() => {
     latestSearchParamsRef.current = searchParamsString;
@@ -97,6 +102,9 @@ function SearchContent({
   if (selectedCategory !== fallbackCategory) {
     setFallbackCategory(selectedCategory);
   }
+  useEffect(() => {
+    selectedCategoryRef.current = selectedCategory;
+  }, [selectedCategory]);
   // 地址无 type 且已按计数自动选类时打开提示（避免只在 effect 里 setState）。
   if (!urlCategory && countsReady && !autoPickedHint) {
     setAutoPickedHint(true);
@@ -197,6 +205,11 @@ function SearchContent({
       params.delete("page");
       const href = params.size > 0 ? `${pathname}?${params.toString()}` : pathname;
       if (params.toString() !== currentParams) {
+        immediateCountKeyRef.current = categoryCountFilterKey(params);
+        const effective = readSingleCategoryType(readFilters(params).type)
+          ? params
+          : withCategoryType(params, selectedCategoryRef.current);
+        immediateApiQueryRef.current = buildMediaSearchQuery(effective);
         window.history.replaceState(null, "", href);
       }
     }, SEARCH_REQUEST_DEBOUNCE_MS);
@@ -252,7 +265,7 @@ function SearchContent({
       setAutoPickedHint(!urlType || picked !== urlType);
       window.history.replaceState(null, "", href);
     };
-    const timeoutId = window.setTimeout(() => {
+    const runCounts = () => {
       const loadCounts = async () => {
         // 用最新 URL；count=only 会自行去掉 type／page，与 requestKey 对齐。
         const next = await fetchSearchCategoryCounts(
@@ -265,7 +278,16 @@ function SearchContent({
         if (controller.signal.aborted) return;
         applyCounts(unavailableCategoryCounts());
       });
-    }, SEARCH_REQUEST_DEBOUNCE_MS);
+    };
+    const skipDebounce = immediateCountKeyRef.current === requestKey;
+    if (skipDebounce) {
+      immediateCountKeyRef.current = null;
+      runCounts();
+      return () => {
+        controller.abort();
+      };
+    }
+    const timeoutId = window.setTimeout(runCounts, SEARCH_REQUEST_DEBOUNCE_MS);
     return () => {
       window.clearTimeout(timeoutId);
       controller.abort();
@@ -278,28 +300,39 @@ function SearchContent({
     if (queryTooLong || result.key === apiQuery) return;
     const controller = new AbortController();
     const requestQuery = apiQuery;
-    const timeoutId = window.setTimeout(() => {
-      /** 请求媒体 API；成功时写入卡片和总数，失败时显示错误，忽略已取消请求的结果。 */
-      const fetchMedia = async () => {
-        try {
-          const res = await fetch(`/api/media?${requestQuery}`, { signal: controller.signal });
-          if (controller.signal.aborted) return;
-          if (res.status === 400) {
-            setResult({ rows: [], total: 0, key: requestQuery, error: "搜索条件无效，请检查搜索词和筛选条件。" });
-            return;
-          }
-          // 429／503 等不自动重试，交给界面错误态；用户可点「重试」。
-          if (!res.ok) throw new Error(`MediaCard request failed with status ${res.status}`);
-          const json: { rows?: MediaCard[]; total?: number } = await res.json();
-          if (!controller.signal.aborted) {
-            setResult({ rows: json.rows ?? [], total: json.total ?? 0, key: requestQuery, error: null });
-          }
-        } catch (error) {
-          if (controller.signal.aborted) return;
-          console.error("Failed to fetch media:", error);
-          setResult({ rows: [], total: 0, key: requestQuery, error: "暂时无法加载搜索结果，请稍后重试。" });
+    const fetchMedia = async () => {
+      try {
+        const res = await fetch(`/api/media?${requestQuery}`, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        if (res.status === 400) {
+          setResult({ rows: [], total: 0, key: requestQuery, error: "搜索条件无效，请检查搜索词和筛选条件。" });
+          return;
         }
+        if (res.status === 429) {
+          setResult({ rows: [], total: 0, key: requestQuery, error: "请求过于频繁，请稍后再试。" });
+          return;
+        }
+        // 503 等不自动重试，交给界面错误态；用户可点「重试」。
+        if (!res.ok) throw new Error(`MediaCard request failed with status ${res.status}`);
+        const json: { rows?: MediaCard[]; total?: number } = await res.json();
+        if (!controller.signal.aborted) {
+          setResult({ rows: json.rows ?? [], total: json.total ?? 0, key: requestQuery, error: null });
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to fetch media:", error);
+        setResult({ rows: [], total: 0, key: requestQuery, error: "暂时无法加载搜索结果，请稍后重试。" });
+      }
+    };
+    const skipDebounce = immediateApiQueryRef.current === requestQuery;
+    if (skipDebounce) {
+      immediateApiQueryRef.current = null;
+      void fetchMedia();
+      return () => {
+        controller.abort();
       };
+    }
+    const timeoutId = window.setTimeout(() => {
       void fetchMedia();
     }, SEARCH_REQUEST_DEBOUNCE_MS);
     // 取消防抖与已过期的媒体搜索请求。

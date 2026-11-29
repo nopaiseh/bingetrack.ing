@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { beforeEach, afterEach, expect, test, vi } from "vitest";
 import { useSyncExternalStore } from "react";
 import SearchClient from "@/app/search/SearchClient";
+import { SEARCH_REQUEST_DEBOUNCE_MS } from "@/components/search/search-category-tabs";
 import { buildMediaSearchQuery } from "@/lib/api/search-state";
 import type { MediaCard } from "@/lib/types";
 
@@ -442,4 +443,56 @@ test("the hidden back-to-top button is removed from keyboard focus", () => {
   window.history.replaceState(null, "", "/search?type=movie");
   render(<SearchClient {...searchProps(resultFor("?type=movie"))} />);
   expect(screen.getByLabelText("返回页面顶部", { selector: "button" })).toHaveAttribute("inert");
+});
+
+test("HTTP 429 on /api/media shows friendly rate-limit feedback without console.error", async () => {
+  window.history.replaceState(null, "", "/search?q=电影&type=movie");
+  const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.mocked(fetch).mockImplementation(async (input) => {
+    const url = new URL(String(input), "http://localhost");
+    if (url.searchParams.get("count") === "only") {
+      return new Response(JSON.stringify({ counts: { movie: 1, tv_show: 0, album: 0, music: 0, book: 0 } }));
+    }
+    return new Response(JSON.stringify({ error: "Too many requests" }), { status: 429 });
+  });
+  render(<SearchClient {...searchProps(resultFor("?q=旧&type=movie"))} />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("请求过于频繁，请稍后再试。");
+  expect(errorSpy).not.toHaveBeenCalled();
+  errorSpy.mockRestore();
+});
+
+test("typing coalesces keystrokes and fires media request after a single debounce window", async () => {
+  vi.useFakeTimers();
+  try {
+    window.history.replaceState(null, "", "/search?type=movie");
+    render(<SearchClient {...searchProps(resultFor(window.location.search))} />);
+    const input = screen.getByRole("textbox", { name: "搜索媒体" });
+
+    fireEvent.change(input, { target: { value: "王" } });
+    fireEvent.change(input, { target: { value: "王家" } });
+    fireEvent.change(input, { target: { value: "王家卫" } });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(SEARCH_REQUEST_DEBOUNCE_MS - 1);
+    });
+    expect(fetch).not.toHaveBeenCalled();
+
+    // 单次 300ms 到达后即同步 URL 并发起列表与计数请求，无需再等第二个 300ms。
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+      await Promise.resolve();
+    });
+    const listCalls = vi.mocked(fetch).mock.calls.filter(([inputUrl]) => {
+      const url = new URL(String(inputUrl), "http://localhost");
+      return url.searchParams.get("q") === "王家卫" && url.searchParams.get("count") !== "only";
+    });
+    const countCalls = vi.mocked(fetch).mock.calls.filter(([inputUrl]) => {
+      const url = new URL(String(inputUrl), "http://localhost");
+      return url.searchParams.get("q") === "王家卫" && url.searchParams.get("count") === "only";
+    });
+    expect(listCalls).toHaveLength(1);
+    expect(countCalls).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
 });
