@@ -30,11 +30,11 @@
     "postinstall": "node scripts/patch-unocss.mjs && node scripts/patch-next-code-frame.mjs"
   },
   "dependencies": {
-    "@sentry/nextjs": "11.16.0",
+    "@sentry/nextjs": "11.19.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.119.2",
     "@vercel/firewall": "1.2.6",
-    "@vercel/speed-insights": "^2.1.0",
+    "@vercel/speed-insights": "^2.1.1",
     "chinese-conv": "4.1.0",
     "next": "16.4.6",
     "postcss": "8.5.33",
