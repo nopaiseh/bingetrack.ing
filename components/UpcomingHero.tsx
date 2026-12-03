@@ -152,22 +152,22 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               )}
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col py-4 sm:py-5 lg:py-6">
+            <div className="upcoming-hero-copy-body flex flex-1 flex-col py-4 sm:py-5 lg:py-6">
               <h2
-                className="font-display line-clamp-2 text-balance text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl xl:text-6xl"
+                className="font-display line-clamp-2 shrink-0 text-balance text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl xl:text-6xl"
                 title={currentItem.title}
               >
                 {currentItem.title}
               </h2>
 
               {currentItem.subtitle && (
-                <p className="mt-2 text-sm font-medium text-[var(--accent-light)] line-clamp-1 sm:mt-2.5 sm:text-base">
+                <p className="mt-2 shrink-0 text-sm font-medium text-[var(--accent-light)] line-clamp-1 sm:mt-2.5 sm:text-base">
                   {currentItem.subtitle}
                 </p>
               )}
 
               {currentItem.genres.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-3.5">
+                <div className="upcoming-hero-genres mt-3 flex shrink-0 flex-wrap items-center gap-2 sm:mt-3.5">
                   {currentItem.genres.map((genre) => (
                     <span
                       key={genre}
@@ -180,7 +180,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               )}
 
               {currentItem.summary && (
-                <p className="upcoming-hero-summary mt-3.5 text-sm leading-relaxed text-fg-secondary font-normal sm:mt-4">
+                <p className="upcoming-hero-summary mt-3.5 min-h-0 text-sm leading-relaxed text-fg-secondary font-normal sm:mt-4">
                   {currentItem.summary}
                 </p>
               )}
@@ -219,9 +219,9 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             </div>
           </div>
 
-          {/* 右侧大海报 + 轮播控件；窄屏居中叠在文案上方。 */}
+          {/* 右侧大海报 + 轮播控件；宽度见 globals.css --upcoming-poster-width，与左栏高度同源。 */}
           <div
-            className="order-1 mx-auto flex w-[min(100%,14rem)] shrink-0 flex-col gap-3 sm:w-64 lg:order-2 lg:mx-0 lg:w-80 xl:w-[22rem]"
+            className="upcoming-hero-poster-col order-1 mx-auto flex shrink-0 flex-col gap-3 lg:order-2 lg:mx-0"
             onTouchStart={(event) => {
               touchStartX.current = event.touches[0]?.clientX ?? null;
             }}
