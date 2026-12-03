@@ -912,6 +912,39 @@ select:is(.filter-option, .filter-option-active):focus-visible {
     0 0 0 1px rgb(255 255 255 / 0.14);
 }
 
+/* 左侧文案：手机自然高度并保留底线，避免短内容塌陷；桌面高度对齐海报本体（不含进度条）。 */
+.upcoming-hero-copy {
+  min-height: 12rem;
+}
+
+/* 简介截断：手机约 3 行，桌面约 5 行；短文不硬撑。 */
+.upcoming-hero-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+@media (min-width: 1024px) {
+  /* lg:w-80（20rem）× 3/2 */
+  .upcoming-hero-copy {
+    height: 30rem;
+    min-height: 30rem;
+  }
+
+  .upcoming-hero-summary {
+    -webkit-line-clamp: 5;
+  }
+}
+
+@media (min-width: 1280px) {
+  /* xl:w-[22rem] × 3/2 */
+  .upcoming-hero-copy {
+    height: 33rem;
+    min-height: 33rem;
+  }
+}
+
 @media (max-width: 1023.98px) {
   .upcoming-hero {
     min-height: 0;

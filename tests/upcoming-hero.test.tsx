@@ -204,6 +204,16 @@ test("有海报时只渲染锐利前景海报，不渲染虚化底图", () => {
   expect(posterImg).not.toHaveAttribute("sizes", "96px");
 });
 
+test("左侧文案为三段分布，用满左栏且简介走专用截断类", () => {
+  render(<UpcomingHero items={[mockItems[0]]} />);
+  const panel = document.getElementById("upcoming-panel");
+  expect(panel).toHaveClass("upcoming-hero-copy", "flex", "flex-col");
+  expect(panel?.className).not.toMatch(/max-w-\[40rem\]/);
+  expect(panel?.className).not.toMatch(/\bmax-w-xl\b/);
+  expect(panel?.querySelector(".upcoming-hero-summary")).toHaveTextContent(/保罗·厄崔迪/);
+  expect(panel).toHaveAttribute("aria-roledescription", "条目");
+});
+
 test("只有一条时不显示箭头和进度条", () => {
   render(<UpcomingHero items={[mockItems[0]]} />);
   expect(screen.queryByRole("button", { name: "下一条" })).not.toBeInTheDocument();
