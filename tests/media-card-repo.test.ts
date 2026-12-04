@@ -813,7 +813,7 @@ test("searchMediaServer count failure carries httpStatus/code/message without ex
 
   await expect(searchMediaServer({ type: "movie" })).rejects.toMatchObject({
     name: "MediaRepositoryError",
-    operation: "fetch media list",
+    operation: "count media",
     httpStatus: 500,
     code: "57014",
     dbMessage: "canceling statement due to statement timeout",

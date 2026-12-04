@@ -1,7 +1,7 @@
 import { getSupabasePublicServer } from "@/lib/supabase/public-server";
 import { mapViewRowToMediaCard } from "@/lib/functions/media-mapper";
 import { buildMediaDistributions, type DistributionCountRow } from "@/lib/functions/media-distributions";
-import { withRetry } from "@/lib/functions/retry";
+import { isTransientError, shouldRetryMediaCountError, withRetry } from "@/lib/functions/retry";
 import { withAlbumCoversForTracks } from "@/lib/music/track-display-cover";
 import { attachDbErrorStatus } from "@/lib/report-error";
 import { MediaCard, MediaDistributions, UpcomingRelease, ViewAllMediaRow, FetchMediaListOptions } from "@/lib/types";
@@ -391,7 +391,11 @@ export async function fetchMediaDistributionsServer(): Promise<MediaDistribution
 export async function searchMediaServer(
   opts: FetchMediaListOptions = {},
 ): Promise<{ rows: MediaCard[]; total: number }> {
-  return withRetry(async () => fetchMediaList(opts));
+  return withRetry(async () => fetchMediaList(opts), {
+    // 计数失败现带正文；仅对「count media」错误禁用文案重试，列表数据失败仍走默认瞬时判定。
+    shouldRetry: (error) =>
+      isCountMediaOperation(error) ? shouldRetryMediaCountError(error) : isTransientError(error),
+  });
 }
 
 // 目录页另有统计查询，此处只取卡片，跳过精确总数查询。
@@ -401,7 +405,27 @@ export async function fetchMediaCardsServer(opts: FetchMediaListOptions = {}): P
 
 /** 仅精确计数：`select id` + `count: exact` + `limit(0)`，不拉行、不做封面 enrichment。 */
 export async function countMediaServer(opts: FetchMediaListOptions = {}): Promise<number> {
-  return withRetry(async () => (await fetchMediaList(opts, true, true)).total);
+  return withRetry(async () => (await fetchMediaList(opts, true, true)).total, {
+    shouldRetry: shouldRetryMediaCountError,
+  });
+}
+
+/** 是否为精确计数失败（含 search 并行路径里单独抛出的 count media）。 */
+function isCountMediaOperation(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; current != null && depth < 6; depth++) {
+    if (
+      typeof current === "object" &&
+      current !== null &&
+      "operation" in current &&
+      (current as { operation?: unknown }).operation === "count media"
+    ) {
+      return true;
+    }
+    if (typeof current !== "object" || current === null || !("cause" in current)) break;
+    current = (current as { cause: unknown }).cause;
+  }
+  return false;
 }
 
 /**
@@ -579,15 +603,15 @@ async function fetchMediaList(
     includeTotal ? countQuery : Promise.resolve({ count: null, error: null }),
   ]);
 
-  if (dataRes.error || countRes.error) {
-    const failedError = dataRes.error ?? countRes.error;
-    const failedStatus = dataRes.error
-      ? dataRes.status
-      : "status" in countRes
-        ? (countRes as { status?: number }).status
-        : undefined;
-    console.error("Failed to fetch media list:", failedError);
-    throw new MediaRepositoryError("fetch media list", attachDbErrorStatus(failedError, failedStatus));
+  if (dataRes.error) {
+    console.error("Failed to fetch media list:", dataRes.error);
+    throw new MediaRepositoryError("fetch media list", attachDbErrorStatus(dataRes.error, dataRes.status));
+  }
+  if (countRes.error) {
+    const countStatus = "status" in countRes ? (countRes as { status?: number }).status : undefined;
+    console.error("Failed to fetch media list:", countRes.error);
+    // 操作名用 count media，便于 searchMediaServer 对计数失败禁用文案重试（与旧 HEAD 对齐）。
+    throw new MediaRepositoryError("count media", attachDbErrorStatus(countRes.error, countStatus));
   }
 
   const total = countRes.count ?? 0;

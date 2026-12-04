@@ -75,7 +75,7 @@ export function pickDbErrorFields(value: unknown): DbErrorFields | null {
     code: typeof value.code === "string" && value.code.trim() ? value.code : undefined,
     message: pickDbMessage(value),
     details: clipDbDetails(value.details),
-    hint: typeof value.hint === "string" ? value.hint : value.hint === null ? null : undefined,
+    hint: value.hint === null ? null : clipDbText(value.hint),
     httpStatus: typeof value.httpStatus === "number" ? value.httpStatus : undefined,
   };
 }

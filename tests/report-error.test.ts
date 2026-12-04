@@ -46,7 +46,7 @@ describe("normalizeDbErrorCause / pickDbErrorFields", () => {
     expect(pickDbErrorFields({ message: "only message" })).toBeNull();
   });
 
-  it("空／空白 message 视为无内容；message／details 截断到 300 字符", () => {
+  it("空／空白 message 视为无内容；message／details／hint 截断到 300 字符", () => {
     expect(pickDbErrorFields({ code: "42703", message: "   " })).toEqual({
       code: "42703",
       message: undefined,
@@ -55,8 +55,10 @@ describe("normalizeDbErrorCause / pickDbErrorFields", () => {
       httpStatus: undefined,
     });
     const long = "x".repeat(400);
-    expect(pickDbErrorFields({ code: "42703", message: long, details: long })?.message).toHaveLength(300);
-    expect(pickDbErrorFields({ code: "42703", message: long, details: long })?.details).toHaveLength(300);
+    const clipped = pickDbErrorFields({ code: "42703", message: long, details: long, hint: long });
+    expect(clipped?.message).toHaveLength(300);
+    expect(clipped?.details).toHaveLength(300);
+    expect(clipped?.hint).toHaveLength(300);
     const cause = normalizeDbErrorCause({ code: "42703", message: "  " });
     expect(cause).toBeInstanceOf(Error);
     expect((cause as Error).message).toBe("42703");

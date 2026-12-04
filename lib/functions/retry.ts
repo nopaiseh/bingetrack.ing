@@ -20,6 +20,28 @@ export function isStatementTimeoutError(error: unknown, depth = 0): boolean {
   return false;
 }
 
+/** 沿 cause 链查找是否带有 PostgREST 响应 HTTP 状态（字段名 httpStatus，不是 status）。 */
+function findHttpStatus(error: unknown, depth = 0): number | undefined {
+  if (!error || depth > 4 || typeof error !== "object") return undefined;
+  const err = error as { httpStatus?: unknown; cause?: unknown; error?: unknown };
+  if (typeof err.httpStatus === "number") return err.httpStatus;
+  if (err.cause) {
+    const nested = findHttpStatus(err.cause, depth + 1);
+    if (nested != null) return nested;
+  }
+  if (err.error) return findHttpStatus(err.error, depth + 1);
+  return undefined;
+}
+
+/**
+ * 媒体精确计数路径的 withRetry 判定：带 httpStatus 的错误与旧 HEAD 计数对齐，不按文案重试。
+ * 列表数据查询等其它路径仍用 isTransientError，行为不变。
+ */
+export function shouldRetryMediaCountError(error: unknown): boolean {
+  if (findHttpStatus(error) != null) return false;
+  return isTransientError(error);
+}
+
 /**
  * 识别数据库或网络访问中的瞬时故障（如 504 Gateway Timeout、连接重置、网络超时等）。
  * statement_timeout／57014 明确排除：见 isStatementTimeoutError。
