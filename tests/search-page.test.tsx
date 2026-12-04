@@ -44,7 +44,7 @@ async function renderSearch(query: Record<string, string>) {
   return element.props;
 }
 
-/** HEAD 计数按 type 返回不同总数；正式列表返回 total=4。 */
+/** 分类精确计数按 type 返回不同总数；正式列表返回 total=4。 */
 function mockCounts(totals: Partial<Record<string, number>> = {}) {
   const resolveTotal = (opts: FetchMediaListOptions = {}) => {
     const type = String(opts.type ?? "");
@@ -74,7 +74,7 @@ describe("SearchPage", () => {
     expect(props.initialResult.total).toBe(4);
     expect(props.initialResult.key).toContain("type=movie");
     expect(props.initialResult.key).not.toMatch(/type=movie,/);
-    // 有关键词：5 次 HEAD 计数（不走 count 缓存）+ 1 次正式列表
+    // 有关键词：5 次精确计数（不走 count 缓存）+ 1 次正式列表
     expect(countMediaServer).toHaveBeenCalledTimes(5);
     expect(countCachedMedia).not.toHaveBeenCalled();
     expect(searchMediaServer).toHaveBeenCalledTimes(1);

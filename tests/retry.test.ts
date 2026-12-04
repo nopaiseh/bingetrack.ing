@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { isStatementTimeoutError, isTransientError, withRetry } from "@/lib/functions/retry";
+import {
+  isStatementTimeoutError,
+  isTransientError,
+  shouldRetryMediaCountError,
+  withRetry,
+} from "@/lib/functions/retry";
 import { MediaRepositoryError } from "@/lib/functions/media-repo";
+import { attachDbErrorStatus } from "@/lib/report-error";
 
 describe("isTransientError", () => {
   it("识别 504 Gateway Timeout 错误", () => {
@@ -77,6 +83,31 @@ describe("isStatementTimeoutError", () => {
     expect(isStatementTimeoutError({ message: "ref 157014x" })).toBe(false);
     expect(isTransientError({ message: "gateway timeout ref=157014x" })).toBe(true);
     expect(isTransientError({ code: "ETIMEDOUT", message: "order 157014x stalled" })).toBe(true);
+  });
+});
+
+describe("shouldRetryMediaCountError", () => {
+  it.each([
+    [429, "Too Many Requests"],
+    [503, "Service Unavailable"],
+    [504, "upstream request timeout"],
+    [502, "Bad Gateway"],
+  ] as const)("httpStatus %s with gateway message does not retry", (httpStatus, message) => {
+    const cause = attachDbErrorStatus({ message }, httpStatus);
+    const wrapped = new MediaRepositoryError("count media", cause);
+    expect(isTransientError(wrapped)).toBe(true);
+    expect(shouldRetryMediaCountError(wrapped)).toBe(false);
+  });
+
+  it("httpStatus 0（传输失败）仍可按文案瞬时重试", () => {
+    const cause = attachDbErrorStatus({ message: "TypeError: fetch failed" }, 0);
+    const wrapped = new MediaRepositoryError("count media", cause);
+    expect(isTransientError(wrapped)).toBe(true);
+    expect(shouldRetryMediaCountError(wrapped)).toBe(true);
+  });
+
+  it("无 httpStatus 的瞬时错误仍可重试", () => {
+    expect(shouldRetryMediaCountError(new Error("Gateway Timeout"))).toBe(true);
   });
 });
 

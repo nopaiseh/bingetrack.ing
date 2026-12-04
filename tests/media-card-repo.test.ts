@@ -7,13 +7,24 @@ const state = vi.hoisted(
       args?: Record<string, unknown>;
       columns?: string;
       head?: boolean;
+      count?: string;
+      limits: number[];
       orders?: Array<{ column: string; ascending?: boolean; nullsFirst?: boolean }>;
       gtes?: Array<{ column: string; value: unknown }>;
       ltes?: Array<{ column: string; value: unknown }>;
       ins?: Array<{ column: string; value: unknown }>;
       ors?: string[];
     }>,
-    results: {} as Record<string, { data: unknown; error: null | { code: string }; count?: number }>,
+    results: {} as Record<
+      string,
+      | {
+          data: unknown;
+          error: null | { code?: string; message?: string; details?: string | null; hint?: string | null };
+          count?: number | null;
+          status?: number;
+        }
+      | ((req: unknown) => unknown)
+    >,
   }),
 );
 vi.mock(
@@ -21,23 +32,37 @@ vi.mock(
   /* 提供可记录查询的 Supabase 模块替身。 */ () => ({
     getSupabasePublicServer: /* 返回带链式查询接口的公开服务端客户端替身。 */ () => ({
       /** 为指定表创建查询记录，并返回可等待的链式接口。 */
-      from(table: string, rpcArgs?: Record<string, unknown>, rpcOptions?: { head?: boolean }) {
+      from(table: string, rpcArgs?: Record<string, unknown>, rpcOptions?: { head?: boolean; count?: string }) {
         const request: {
           table: string;
           args?: Record<string, unknown>;
           columns?: string;
           head?: boolean;
+          count?: string;
+          limits: number[];
           orders: Array<{ column: string; ascending?: boolean; nullsFirst?: boolean }>;
           gtes: Array<{ column: string; value: unknown }>;
           ltes: Array<{ column: string; value: unknown }>;
           ins: Array<{ column: string; value: unknown }>;
           ors: string[];
-        } = { table, args: rpcArgs, head: rpcOptions?.head, orders: [], gtes: [], ltes: [], ins: [], ors: [] };
+        } = {
+          table,
+          args: rpcArgs,
+          head: rpcOptions?.head,
+          count: rpcOptions?.count,
+          limits: [],
+          orders: [],
+          gtes: [],
+          ltes: [],
+          ins: [],
+          ors: [],
+        };
         const chain = {
           /** 记录所选字段及是否仅查询计数，并返回链对象继续调用。 */
-          select(columns: string, options?: { head?: boolean }) {
+          select(columns: string, options?: { head?: boolean; count?: string }) {
             request.columns = columns;
             request.head = options?.head ?? request.head;
+            request.count = options?.count ?? request.count;
             return chain;
           },
           eq: /* 忽略等值筛选并返回同一模拟查询链。 */ () => chain,
@@ -62,7 +87,10 @@ vi.mock(
           },
           overlaps: () => chain,
           range: /* 忽略分页范围并返回同一模拟查询链。 */ () => chain,
-          limit: /* 忽略条数限制并返回同一模拟查询链。 */ () => chain,
+          limit: /* 记录条数限制并返回同一模拟查询链。 */ (value: number) => {
+            request.limits.push(value);
+            return chain;
+          },
           or: /* 记录“任一满足”筛选并返回同一模拟查询链。 */ (filter: string) => {
             request.ors.push(filter);
             return chain;
@@ -78,7 +106,7 @@ vi.mock(
         return chain;
       },
       /** RPC 与表查询共用可链式调用的记录接口，结果按 `rpc:<函数名>` 取得。 */
-      rpc(fn: string, args?: Record<string, unknown>, options?: { head?: boolean }) {
+      rpc(fn: string, args?: Record<string, unknown>, options?: { head?: boolean; count?: string }) {
         return this.from(`rpc:${fn}`, args, options);
       },
     }),
@@ -119,16 +147,18 @@ test(
   },
 );
 
-test("countMediaServer uses a single head-only id query without card rows", async () => {
-  state.results.v_media_cards = { data: null, error: null, count: 17 };
+test("countMediaServer uses a single limit-0 id count query without card rows", async () => {
+  state.results.v_media_cards = { data: [], error: null, count: 17, status: 200 };
   const total = await countMediaServer({ type: "movie", status: "watched" });
   expect(total).toBe(17);
   expect(state.executed).toHaveLength(1);
   expect(state.executed[0]).toMatchObject({
     table: "v_media_cards",
     columns: "id",
-    head: true,
+    count: "exact",
+    limits: [0],
   });
+  expect(state.executed[0].head).not.toBe(true);
   expect(state.executed[0].ins).toEqual([
     { column: "type", value: ["movie"] },
     { column: "status", value: ["watched"] },
@@ -168,7 +198,11 @@ test("countMediaCategoriesServer uses buildCategoryCountQuery for each type", as
     music: 1,
   });
   expect(state.executed).toHaveLength(SEARCH_DB_TYPES.length);
-  expect(state.executed.every((query) => query.head === true && query.columns === "id")).toBe(true);
+  expect(
+    state.executed.every(
+      (query) => query.head !== true && query.columns === "id" && query.count === "exact" && query.limits?.[0] === 0,
+    ),
+  ).toBe(true);
   expect(state.executed.every((query) => query.table === "rpc:search_media")).toBe(true);
   expect(
     state.executed
@@ -201,7 +235,12 @@ test(
   /* 验证搜索仍执行计数请求，并保留精确分页总数。 */ async () => {
     state.results.v_media_cards = { data: [{ id: "m", type: "movie" }], error: null, count: 50 };
     expect((await searchMediaServer()).total).toBe(50);
-    expect(state.executed.filter(/* 选出仅请求计数头的查询记录。 */ (query) => query.head)).toHaveLength(1);
+    const countQueries = state.executed.filter(
+      /* 选出精确计数（limit 0）查询记录。 */ (query) => query.columns === "id" && query.limits?.[0] === 0,
+    );
+    expect(countQueries).toHaveLength(1);
+    expect(countQueries[0]?.head).not.toBe(true);
+    expect(countQueries[0]?.count).toBe("exact");
   },
 );
 
@@ -462,7 +501,6 @@ test("getAlbumStats throws MediaRepositoryError when album RPC fails", async () 
 
 test("fetchMediaCardsServer retries on transient gateway timeout and succeeds on retry", async () => {
   let attempt = 0;
-  // @ts-expect-error test dynamic mock function
   state.results.v_media_cards = () => {
     attempt++;
     if (attempt === 1) {
@@ -505,7 +543,7 @@ test("searchMediaServer filters music singles by type, year, and listened/want s
     endYear: "2082",
     limit: 30,
   });
-  const query = state.executed.find((req) => req.table === "v_media_cards" && !req.head);
+  const query = state.executed.find((req) => req.table === "v_media_cards" && req.limits.length === 0);
   expect(query?.ins).toEqual([
     { column: "type", value: ["music"] },
     { column: "status", value: ["watched"] },
@@ -520,7 +558,7 @@ test("searchMediaServer filters music singles by type, year, and listened/want s
     startYear: "2082",
     endYear: "2082",
   });
-  const wantQuery = state.executed.find((req) => req.table === "v_media_cards" && !req.head);
+  const wantQuery = state.executed.find((req) => req.table === "v_media_cards" && req.limits.length === 0);
   expect(wantQuery?.ins).toEqual([
     { column: "type", value: ["music"] },
     { column: "status", value: ["want_to_watch"] },
@@ -538,7 +576,9 @@ test("keyword search matches inside the database function without ID round-trips
     p_series_only: false,
     p_credit_roles: ["actor"],
   });
-  expect(state.executed.filter((query) => query.head)).toHaveLength(1);
+  expect(
+    state.executed.filter((query) => query.columns === "id" && query.count === "exact" && query.limits[0] === 0),
+  ).toHaveLength(1);
 });
 
 test("keyword search forwards book and music credit roles to search_media", async () => {
@@ -701,3 +741,170 @@ test(
     await expect(fetchUpcomingReleasesServer()).rejects.toThrow(/fetch upcoming releases/);
   },
 );
+
+test("countMediaServer failure carries httpStatus/code/message and does not retry", async () => {
+  const dbError = {
+    code: "42703",
+    message: 'column "authors" does not exist',
+    details: null as string | null,
+    hint: "Perhaps you meant artists.",
+  };
+  let calls = 0;
+  state.results.v_media_cards = () => {
+    calls += 1;
+    return { data: null, error: dbError, count: null, status: 400 };
+  };
+
+  const err = await countMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "count media",
+    httpStatus: 400,
+    code: "42703",
+    dbMessage: 'column "authors" does not exist',
+    details: null,
+    hint: "Perhaps you meant artists.",
+  });
+  expect(err).not.toHaveProperty("status");
+  expect((err as MediaRepositoryError).cause).not.toHaveProperty("status");
+  // 非瞬时库错误不重试（withRetry 默认 maxRetries=2，若误重试会 >1）
+  expect(calls).toBe(1);
+  expect(JSON.stringify(state.results)).not.toContain("user@");
+});
+
+test.each([429, 503, 504])(
+  "countMediaServer httpStatus %s with empty message does not retry (matches pre-httpStatus behavior)",
+  async (httpStatus) => {
+    let calls = 0;
+    state.results.v_media_cards = () => {
+      calls += 1;
+      return { data: null, error: { message: "" }, count: null, status: httpStatus };
+    };
+
+    const err = await countMediaServer({ type: "movie" }).catch((error: unknown) => error);
+    expect(err).toMatchObject({
+      name: "MediaRepositoryError",
+      operation: "count media",
+      httpStatus,
+    });
+    expect(err).not.toHaveProperty("status");
+    expect((err as MediaRepositoryError).cause).not.toHaveProperty("status");
+    expect((err as MediaRepositoryError).dbMessage).toBeUndefined();
+    expect(calls).toBe(1);
+  },
+);
+
+test("searchMediaServer count failure carries httpStatus/code/message without extra retries", async () => {
+  const dbError = {
+    code: "57014",
+    message: "canceling statement due to statement timeout",
+    details: null as string | null,
+    hint: null as string | null,
+  };
+  let countCalls = 0;
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { limits: number[]; columns?: string };
+    if (request.columns === "id" && request.limits?.[0] === 0) {
+      countCalls += 1;
+      return { data: [], error: dbError, count: null, status: 500 };
+    }
+    return { data: [{ id: "m", type: "movie", title: "Ok" }], error: null, count: null, status: 200 };
+  };
+
+  await expect(searchMediaServer({ type: "movie" })).rejects.toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "count media",
+    httpStatus: 500,
+    code: "57014",
+    dbMessage: "canceling statement due to statement timeout",
+  });
+  expect(countCalls).toBe(1);
+});
+
+test("searchMediaServer data query failure carries httpStatus", async () => {
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { limits: number[]; columns?: string };
+    if (request.columns === "id" && request.limits?.[0] === 0) {
+      return { data: [], error: null, count: 3, status: 200 };
+    }
+    return {
+      data: null,
+      error: { code: "42501", message: "permission denied", details: null, hint: null },
+      count: null,
+      status: 401,
+    };
+  };
+
+  const err = await searchMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "fetch media list",
+    httpStatus: 401,
+    code: "42501",
+    dbMessage: "permission denied",
+  });
+  expect(err).not.toHaveProperty("status");
+});
+
+test("searchMediaServer success path still returns rows and exact total", async () => {
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { limits: number[]; columns?: string };
+    if (request.columns === "id" && request.limits?.[0] === 0) {
+      return { data: [], error: null, count: 42, status: 200 };
+    }
+    return {
+      data: [{ id: "m1", type: "movie", title: "Dune", genres: [], languages: [] }],
+      error: null,
+      count: null,
+      status: 200,
+    };
+  };
+
+  await expect(searchMediaServer({ type: "movie", limit: 10 })).resolves.toMatchObject({
+    total: 42,
+    rows: [expect.objectContaining({ id: "m1", title: "Dune" })],
+  });
+  expect(state.executed.some((query) => query.head === true)).toBe(false);
+  expect(state.executed.some((query) => query.columns === "id" && query.limits?.[0] === 0)).toBe(true);
+});
+
+test("countMediaServer treats count null and 0 as total 0 / 0", async () => {
+  state.results.v_media_cards = { data: [], error: null, count: null, status: 200 };
+  await expect(countMediaServer({ type: "movie" })).resolves.toBe(0);
+
+  state.executed = [];
+  state.results.v_media_cards = { data: [], error: null, count: 0, status: 200 };
+  await expect(countMediaServer({ type: "movie" })).resolves.toBe(0);
+});
+
+test("fetchMediaCardsServer with includeTotal=false skips count query", async () => {
+  state.results.v_media_cards = {
+    data: [{ id: "m", type: "movie", title: "Only rows" }],
+    error: null,
+    count: 99,
+    status: 200,
+  };
+  const rows = await fetchMediaCardsServer({ type: "movie", limit: 5 });
+  expect(rows).toHaveLength(1);
+  expect(state.executed).toHaveLength(1);
+  expect(state.executed[0].limits).toEqual([]);
+  expect(state.executed[0].columns).not.toBe("id");
+});
+
+test("countMediaServer empty message leaves dbMessage unset; httpStatus 0 is kept", async () => {
+  state.results.v_media_cards = {
+    data: null,
+    error: { message: "   ", code: "PGRST301" },
+    count: null,
+    status: 0,
+  };
+  const err = await countMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "count media",
+    httpStatus: 0,
+    code: "PGRST301",
+  });
+  expect((err as MediaRepositoryError).dbMessage).toBeUndefined();
+  expect(err).not.toHaveProperty("status");
+});
