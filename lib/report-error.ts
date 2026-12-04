@@ -21,40 +21,79 @@ export type DbErrorFields = {
   message?: string;
   details?: string | null;
   hint?: string | null;
+  /** HTTP 状态码（来自 PostgREST 响应；低基数，可作 Sentry tag）。 */
+  status?: number;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** 判断是否像 PostgREST／Postgres 错误对象（有 code／details／hint 之一）。 */
-function hasDbErrorShape(value: unknown): value is DbErrorFields {
+/** 判断是否像 PostgREST／Postgres 错误对象（有 code／details／hint／status／dbMessage 之一）。 */
+function hasDbErrorShape(value: unknown): value is DbErrorFields & Record<string, unknown> {
   if (!isRecord(value)) return false;
-  return typeof value.code === "string" || typeof value.details === "string" || typeof value.hint === "string";
+  return (
+    typeof value.code === "string" ||
+    typeof value.details === "string" ||
+    typeof value.hint === "string" ||
+    typeof value.status === "number" ||
+    typeof value.dbMessage === "string"
+  );
 }
 
-/** 从对象上只拷贝 code／message／details／hint，避免把其它属性（如请求上下文）带进 Sentry。 */
+/** 从对象上只拷贝 code／message／details／hint／status，避免把其它属性（如请求上下文）带进 Sentry。 */
 export function pickDbErrorFields(value: unknown): DbErrorFields | null {
   if (!hasDbErrorShape(value)) return null;
+  // MediaRepositoryError 的 Error.message 是操作包装文案；真正的库错误文案在 dbMessage。
+  const message =
+    typeof value.dbMessage === "string"
+      ? value.dbMessage
+      : typeof value.message === "string"
+        ? value.message
+        : undefined;
   return {
     code: typeof value.code === "string" ? value.code : undefined,
-    message: typeof value.message === "string" ? value.message : undefined,
+    message,
     details: typeof value.details === "string" ? value.details : value.details === null ? null : undefined,
     hint: typeof value.hint === "string" ? value.hint : value.hint === null ? null : undefined,
+    status: typeof value.status === "number" ? value.status : undefined,
   };
 }
 
 /**
- * 将纯 PostgREST 错误对象收成 Error，并挂上 code／message／details／hint，
+ * 将纯 PostgREST 错误对象收成 Error，并挂上 code／message／details／hint／status，
  * 以便 `Error.cause` 链能被 Sentry 展示；已是 Error 或非数据库形状时原样返回。
  */
 export function normalizeDbErrorCause(cause: unknown): unknown {
   if (cause == null || cause instanceof Error) return cause;
   const fields = pickDbErrorFields(cause);
   if (!fields) return cause;
-  const err = new Error(fields.message ?? fields.code ?? "Database error");
+  const err = new Error(
+    fields.message ?? fields.code ?? (fields.status != null ? `HTTP ${fields.status}` : "Database error"),
+  );
   err.name = fields.code ?? "PostgrestError";
   return Object.assign(err, fields);
+}
+
+/**
+ * 把 PostgREST 响应上的 HTTP status 并入错误 cause（只保留可诊断字段，不含请求体／用户数据）。
+ * HEAD 失败时常只有 status、正文为空；带正文的请求则同时保留 code／message／details／hint。
+ */
+export function attachDbErrorStatus(error: unknown, status: number | undefined): unknown {
+  if (status == null || !Number.isFinite(status)) return error;
+  const fields = pickDbErrorFields(error);
+  const message =
+    fields?.message ??
+    (error instanceof Error
+      ? error.message
+      : isRecord(error) && typeof error.message === "string"
+        ? error.message
+        : undefined);
+  return {
+    ...(fields ?? {}),
+    ...(message != null && fields?.message == null ? { message } : {}),
+    status,
+  };
 }
 
 /** 沿 cause／error 链查找第一组数据库错误字段（最多 6 层）。 */
@@ -97,6 +136,7 @@ export function reportHandledError(message: string, error: unknown): void {
   const query = findFailedQuery(error);
   const tags: Record<string, string> = {};
   if (db?.code) tags["db.code"] = db.code;
+  if (db?.status != null) tags["db.status"] = String(db.status);
   if (query) tags["db.query"] = query;
 
   Sentry.captureException(error, {
@@ -113,6 +153,7 @@ export function reportHandledError(message: string, error: unknown): void {
             message: db.message ?? null,
             details: db.details ?? null,
             hint: db.hint ?? null,
+            status: db.status ?? null,
             query: query ?? null,
           },
         }

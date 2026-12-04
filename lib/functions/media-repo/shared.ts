@@ -1,17 +1,37 @@
 import { getSupabasePublicServer } from "@/lib/supabase/public-server";
 import type { MediaCard } from "@/lib/types";
-import { normalizeDbErrorCause } from "@/lib/report-error";
+import { normalizeDbErrorCause, pickDbErrorFields } from "@/lib/report-error";
 
 // 统一为查询失败附加操作名称和原始错误，让页面区分加载失败与查无记录。
 export class MediaRepositoryError extends Error {
   /** 失败的仓库操作名（如 fetch media list），供 Sentry 标注查询／视图。 */
   readonly operation: string;
+  /** PostgREST HTTP 状态码（低基数）；来自响应而非用户数据。 */
+  readonly status?: number;
+  /** PostgREST／Postgres 错误码（如 42703、PGRST205）。 */
+  readonly code?: string;
+  /** 库侧 details（可能为空）。 */
+  readonly details?: string | null;
+  /** 库侧 hint（可能为空）。 */
+  readonly hint?: string | null;
+  /**
+   * 库侧原文 message。与 Error.message（操作包装文案）分开，
+   * 避免 Sentry／findDbErrorFields 误用包装句。
+   */
+  readonly dbMessage?: string;
 
   /** 创建包含操作名称和原始原因的仓库错误；PostgREST 对象会收成 Error 挂到 cause 上。 */
   constructor(operation: string, cause?: unknown) {
-    super(`Media repository operation failed: ${operation}`, { cause: normalizeDbErrorCause(cause) });
+    const normalized = normalizeDbErrorCause(cause);
+    super(`Media repository operation failed: ${operation}`, { cause: normalized });
     this.name = "MediaRepositoryError";
     this.operation = operation;
+    const fields = pickDbErrorFields(normalized) ?? pickDbErrorFields(cause);
+    if (fields?.status != null) this.status = fields.status;
+    if (fields?.code != null) this.code = fields.code;
+    if (fields?.details !== undefined) this.details = fields.details;
+    if (fields?.hint !== undefined) this.hint = fields.hint;
+    if (fields?.message != null) this.dbMessage = fields.message;
   }
 }
 
