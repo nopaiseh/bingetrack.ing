@@ -934,7 +934,7 @@ select:is(.filter-option, .filter-option-active):focus-visible {
 
 /* 类型标签最多约两行，多了的由中部 overflow 裁掉。 */
 .upcoming-hero-genres {
-  max-height: 4.25rem;
+  max-height: 4.5rem;
   overflow: hidden;
 }
 
