@@ -34,11 +34,13 @@ function findHttpStatus(error: unknown, depth = 0): number | undefined {
 }
 
 /**
- * 媒体精确计数路径的 withRetry 判定：带 httpStatus 的错误与旧 HEAD 计数对齐，不按文案重试。
+ * 媒体精确计数路径的 withRetry 判定：真实 HTTP 响应（httpStatus > 0）与旧 HEAD 计数对齐，不按文案重试。
+ * httpStatus 为 0 表示 fetch 未拿到响应（传输层失败），仍允许按文案瞬时重试，与列表路径一致。
  * 列表数据查询等其它路径仍用 isTransientError，行为不变。
  */
 export function shouldRetryMediaCountError(error: unknown): boolean {
-  if (findHttpStatus(error) != null) return false;
+  const httpStatus = findHttpStatus(error);
+  if (httpStatus != null && httpStatus > 0) return false;
   return isTransientError(error);
 }
 

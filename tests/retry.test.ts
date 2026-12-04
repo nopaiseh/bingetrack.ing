@@ -99,6 +99,13 @@ describe("shouldRetryMediaCountError", () => {
     expect(shouldRetryMediaCountError(wrapped)).toBe(false);
   });
 
+  it("httpStatus 0（传输失败）仍可按文案瞬时重试", () => {
+    const cause = attachDbErrorStatus({ message: "TypeError: fetch failed" }, 0);
+    const wrapped = new MediaRepositoryError("count media", cause);
+    expect(isTransientError(wrapped)).toBe(true);
+    expect(shouldRetryMediaCountError(wrapped)).toBe(true);
+  });
+
   it("无 httpStatus 的瞬时错误仍可重试", () => {
     expect(shouldRetryMediaCountError(new Error("Gateway Timeout"))).toBe(true);
   });
