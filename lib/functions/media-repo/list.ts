@@ -477,7 +477,8 @@ async function fetchMediaList(
       ? db.rpc("search_media", searchArgs, options).select(columns)
       : db.from(MEDIA_CARD_VIEW).select(columns, options);
 
-  // 精确计数走带正文的 GET（limit 0），避免 HEAD 失败时只有空 message、没有 code。
+  // 精确计数走带正文的请求 + limit(0)，避免 HEAD 失败时只有空 message、没有 code。
+  // 表路径为 GET；RPC（search_media）默认仍是 POST（Prefer: count=exact），不设 get:true。
   let countQuery = source("id", { count: "exact" }).limit(0);
 
   if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {

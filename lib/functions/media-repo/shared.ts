@@ -6,8 +6,11 @@ import { normalizeDbErrorCause, pickDbErrorFields } from "@/lib/report-error";
 export class MediaRepositoryError extends Error {
   /** 失败的仓库操作名（如 fetch media list），供 Sentry 标注查询／视图。 */
   readonly operation: string;
-  /** PostgREST HTTP 状态码（低基数）；来自响应而非用户数据。 */
-  readonly status?: number;
+  /**
+   * PostgREST HTTP 状态码（低基数）；来自响应而非用户数据。
+   * 刻意不用 `status`：`isTransientError` 会读 `.status` 并误加重试。
+   */
+  readonly httpStatus?: number;
   /** PostgREST／Postgres 错误码（如 42703、PGRST205）。 */
   readonly code?: string;
   /** 库侧 details（可能为空）。 */
@@ -27,7 +30,7 @@ export class MediaRepositoryError extends Error {
     this.name = "MediaRepositoryError";
     this.operation = operation;
     const fields = pickDbErrorFields(normalized) ?? pickDbErrorFields(cause);
-    if (fields?.status != null) this.status = fields.status;
+    if (fields?.httpStatus != null) this.httpStatus = fields.httpStatus;
     if (fields?.code != null) this.code = fields.code;
     if (fields?.details !== undefined) this.details = fields.details;
     if (fields?.hint !== undefined) this.hint = fields.hint;

@@ -109,7 +109,7 @@ export const searchCachedMedia = unstable_cache(
   { revalidate: 3600, tags: [MEDIA_TAG, MEDIA_LISTS_TAG] },
 );
 
-// 无关键词的分类计数：HEAD-only，按单类查询串缓存，与搜索列表同样 1 小时／标签失效。
+// 无关键词的分类计数：精确计数（limit 0），按单类查询串缓存，与搜索列表同样 1 小时／标签失效。
 export const countCachedMedia = unstable_cache(
   async (query: string) => countMediaServer(parseMediaSearchParams(new URLSearchParams(query))),
   ["public-media-count-v1"],

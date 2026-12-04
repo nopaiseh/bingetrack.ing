@@ -20,7 +20,7 @@ const state = vi.hoisted(
       | {
           data: unknown;
           error: null | { code?: string; message?: string; details?: string | null; hint?: string | null };
-          count?: number;
+          count?: number | null;
           status?: number;
         }
       | ((req: unknown) => unknown)
@@ -742,7 +742,7 @@ test(
   },
 );
 
-test("countMediaServer failure carries status/code/message and does not retry", async () => {
+test("countMediaServer failure carries httpStatus/code/message and does not retry", async () => {
   const dbError = {
     code: "42703",
     message: 'column "authors" does not exist',
@@ -755,21 +755,46 @@ test("countMediaServer failure carries status/code/message and does not retry", 
     return { data: null, error: dbError, count: null, status: 400 };
   };
 
-  await expect(countMediaServer({ type: "movie" })).rejects.toMatchObject({
+  const err = await countMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
     name: "MediaRepositoryError",
     operation: "count media",
-    status: 400,
+    httpStatus: 400,
     code: "42703",
     dbMessage: 'column "authors" does not exist',
     details: null,
     hint: "Perhaps you meant artists.",
   });
+  expect(err).not.toHaveProperty("status");
+  expect((err as MediaRepositoryError).cause).not.toHaveProperty("status");
   // 非瞬时库错误不重试（withRetry 默认 maxRetries=2，若误重试会 >1）
   expect(calls).toBe(1);
   expect(JSON.stringify(state.results)).not.toContain("user@");
 });
 
-test("searchMediaServer count failure carries status/code/message without extra retries", async () => {
+test.each([429, 503, 504])(
+  "countMediaServer httpStatus %s with empty message does not retry (matches pre-httpStatus behavior)",
+  async (httpStatus) => {
+    let calls = 0;
+    state.results.v_media_cards = () => {
+      calls += 1;
+      return { data: null, error: { message: "" }, count: null, status: httpStatus };
+    };
+
+    const err = await countMediaServer({ type: "movie" }).catch((error: unknown) => error);
+    expect(err).toMatchObject({
+      name: "MediaRepositoryError",
+      operation: "count media",
+      httpStatus,
+    });
+    expect(err).not.toHaveProperty("status");
+    expect((err as MediaRepositoryError).cause).not.toHaveProperty("status");
+    expect((err as MediaRepositoryError).dbMessage).toBeUndefined();
+    expect(calls).toBe(1);
+  },
+);
+
+test("searchMediaServer count failure carries httpStatus/code/message without extra retries", async () => {
   const dbError = {
     code: "57014",
     message: "canceling statement due to statement timeout",
@@ -789,11 +814,36 @@ test("searchMediaServer count failure carries status/code/message without extra 
   await expect(searchMediaServer({ type: "movie" })).rejects.toMatchObject({
     name: "MediaRepositoryError",
     operation: "fetch media list",
-    status: 500,
+    httpStatus: 500,
     code: "57014",
     dbMessage: "canceling statement due to statement timeout",
   });
   expect(countCalls).toBe(1);
+});
+
+test("searchMediaServer data query failure carries httpStatus", async () => {
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { limits: number[]; columns?: string };
+    if (request.columns === "id" && request.limits?.[0] === 0) {
+      return { data: [], error: null, count: 3, status: 200 };
+    }
+    return {
+      data: null,
+      error: { code: "42501", message: "permission denied", details: null, hint: null },
+      count: null,
+      status: 401,
+    };
+  };
+
+  const err = await searchMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "fetch media list",
+    httpStatus: 401,
+    code: "42501",
+    dbMessage: "permission denied",
+  });
+  expect(err).not.toHaveProperty("status");
 });
 
 test("searchMediaServer success path still returns rows and exact total", async () => {
@@ -816,4 +866,45 @@ test("searchMediaServer success path still returns rows and exact total", async 
   });
   expect(state.executed.some((query) => query.head === true)).toBe(false);
   expect(state.executed.some((query) => query.columns === "id" && query.limits?.[0] === 0)).toBe(true);
+});
+
+test("countMediaServer treats count null and 0 as total 0 / 0", async () => {
+  state.results.v_media_cards = { data: [], error: null, count: null, status: 200 };
+  await expect(countMediaServer({ type: "movie" })).resolves.toBe(0);
+
+  state.executed = [];
+  state.results.v_media_cards = { data: [], error: null, count: 0, status: 200 };
+  await expect(countMediaServer({ type: "movie" })).resolves.toBe(0);
+});
+
+test("fetchMediaCardsServer with includeTotal=false skips count query", async () => {
+  state.results.v_media_cards = {
+    data: [{ id: "m", type: "movie", title: "Only rows" }],
+    error: null,
+    count: 99,
+    status: 200,
+  };
+  const rows = await fetchMediaCardsServer({ type: "movie", limit: 5 });
+  expect(rows).toHaveLength(1);
+  expect(state.executed).toHaveLength(1);
+  expect(state.executed[0].limits).toEqual([]);
+  expect(state.executed[0].columns).not.toBe("id");
+});
+
+test("countMediaServer empty message leaves dbMessage unset; httpStatus 0 is kept", async () => {
+  state.results.v_media_cards = {
+    data: null,
+    error: { message: "   ", code: "PGRST301" },
+    count: null,
+    status: 0,
+  };
+  const err = await countMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "count media",
+    httpStatus: 0,
+    code: "PGRST301",
+  });
+  expect((err as MediaRepositoryError).dbMessage).toBeUndefined();
+  expect(err).not.toHaveProperty("status");
 });
