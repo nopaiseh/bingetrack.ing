@@ -48,7 +48,7 @@ export default function DashboardIntro({
   const [indicator, setIndicator] = useState({ left: 0, width: 0, top: 0, height: 0 });
 
   useEffect(() => {
-    /** 按当前选中标签的 offset 对齐滑块；换行后也会跟着走。 */
+    /** 按当前选中标签的 offset 对齐滑块；断点／换行／字体变化后也重测。 */
     const syncIndicator = () => {
       const activeButton = tabRefs.current[activeTab];
       if (!activeButton) return;
@@ -61,11 +61,22 @@ export default function DashboardIntro({
     };
 
     syncIndicator();
-    const track = tablistRef.current;
-    if (!track || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(syncIndicator);
-    observer.observe(track);
-    return () => observer.disconnect();
+    const list = tablistRef.current;
+    if (!list) return;
+
+    const observed: Element[] = [list];
+    for (const tab of tabs) {
+      const button = tabRefs.current[tab];
+      if (button) observed.push(button);
+    }
+
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncIndicator);
+    for (const node of observed) observer?.observe(node);
+    window.addEventListener("resize", syncIndicator);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", syncIndicator);
+    };
   }, [activeTab, tabs]);
 
   /** 方向键在标签间移动焦点并切换；Home／End 跳到两端。 */
@@ -175,7 +186,7 @@ export default function DashboardIntro({
                   aria-controls={`dashboard-panel-${tabIds[tab]}`}
                   aria-selected={selected}
                   tabIndex={selected ? 0 : -1}
-                  className={`relative z-10 min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 sm:px-5 ${
+                  className={`relative z-10 max-sm:min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 sm:px-5 ${
                     selected ? "text-white font-bold" : "text-fg-secondary hover:text-white"
                   }`}
                 >

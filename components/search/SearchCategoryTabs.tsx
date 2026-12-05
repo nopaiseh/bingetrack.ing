@@ -53,12 +53,7 @@ export default function SearchCategoryTabs({
 
   return (
     <div className="mt-4">
-      <div
-        className="max-w-full"
-        role="tablist"
-        aria-label="按分类查看搜索结果"
-        onKeyDown={onTabListKeyDown}
-      >
+      <div className="max-w-full" role="tablist" aria-label="按分类查看搜索结果" onKeyDown={onTabListKeyDown}>
         <div className="flex flex-wrap items-center gap-2 py-0.5">
           {SEARCH_CATEGORY_TABS.map((type) => {
             const count = countsReady ? counts?.[type] : undefined;

@@ -85,18 +85,20 @@ test.describe("手机布局 Option A（390×844）", () => {
       const tabBarBox = await tabBar.boundingBox();
       expect(tabBarBox).not.toBeNull();
 
+      // 种子库须有即将上映条目；缺失时失败，避免静默跳过 CTA 守卫。
       const hero = page.getByTestId("upcoming-hero");
-      if ((await hero.count()) > 0 && (await hero.isVisible())) {
-        const cta = hero.getByRole("link").filter({ hasText: /查看(本季|影片)/ }).first();
-        await expect(cta).toBeVisible();
-        const ctaBox = await cta.boundingBox();
-        expect(ctaBox).not.toBeNull();
-        expect(ctaBox!.height).toBeGreaterThanOrEqual(40);
-        // CTA 底边应高于标签栏顶边，并留出约 40px 间隙。
-        expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(tabBarBox!.y - 32);
-        // CTA 也应高于遮罩起始线。
-        expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(scrimBox!.y);
-      }
+      await expect(hero).toBeVisible();
+      const cta = hero
+        .getByRole("link")
+        .filter({ hasText: /查看(本季|影片)/ })
+        .first();
+      await expect(cta).toBeVisible();
+      const ctaBox = await cta.boundingBox();
+      expect(ctaBox).not.toBeNull();
+      expect(ctaBox!.height).toBeGreaterThanOrEqual(40);
+      // 390×844：缩小海报后 CTA 底边应高于标签栏顶边，并留出约 40px 间隙。
+      expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(tabBarBox!.y - 32);
+      expect(ctaBox!.y + ctaBox!.height).toBeLessThanOrEqual(scrimBox!.y);
 
       const dashTabs = page.getByRole("tablist", { name: "仪表板视图" }).getByRole("tab");
       await expect(dashTabs).toHaveCount(5);
@@ -118,7 +120,7 @@ test.describe("手机布局 Option A（390×844）", () => {
 
 test.describe("桌面布局保持不变（1280×800）", () => {
   test(
-    "桌面隐藏底部标签栏，搜索筛选人物行常显",
+    "桌面隐藏底部标签栏，搜索筛选人物行常显，媒体全景标签高度与 main 一致",
     /* 1280 视口确认桌面行为未改。 */ async ({ page }, testInfo) => {
       test.skip(testInfo.project.name === "phone", "桌面断言不在手机项目跑");
 
@@ -149,11 +151,18 @@ test.describe("桌面布局保持不变（1280×800）", () => {
       await page.waitForLoadState("networkidle");
       await expect(page.getByRole("navigation", { name: "底部导航" })).toBeHidden();
       const posterCol = page.locator(".upcoming-hero-poster-col");
-      if ((await posterCol.count()) > 0) {
-        const width = await posterCol.evaluate((el) => getComputedStyle(el).width);
-        // 1280px 桌面海报宽 22rem = 352px。
-        expect(parseFloat(width)).toBeCloseTo(352, 0);
-      }
+      await expect(posterCol).toBeVisible();
+      const width = await posterCol.evaluate((el) => getComputedStyle(el).width);
+      // 1280px 桌面海报宽 22rem = 352px。
+      expect(parseFloat(width)).toBeCloseTo(352, 0);
+
+      const dashTab = page.getByRole("tablist", { name: "仪表板视图" }).getByRole("tab").first();
+      await expect(dashTab).toBeVisible();
+      const dashBox = await dashTab.boundingBox();
+      expect(dashBox).not.toBeNull();
+      // 桌面不受 max-sm:min-h-10 约束，保持与 main 相同的约 36px 视觉高度。
+      expect(dashBox!.height).toBeLessThan(40);
+      await expect(dashTab).toHaveClass(/max-sm:min-h-10/);
     },
   );
 });
