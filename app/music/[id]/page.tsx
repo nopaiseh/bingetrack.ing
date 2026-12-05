@@ -36,7 +36,7 @@ export default async function SongDetailPage({ params }: { params: Promise<{ id:
   return (
     <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-      <div className="container mx-auto max-w-7xl px-4 pb-8 pt-24 sm:px-6 md:pb-12 lg:px-8">
+      <div className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
         {/* 窄屏纵向：页头→事实→演职→专辑→相关；宽屏两列，专辑 sticky 在右。 */}
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10 lg:gap-y-10">
           <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-start-1">
