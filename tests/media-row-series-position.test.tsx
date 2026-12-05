@@ -27,6 +27,40 @@ function book(overrides: Partial<MediaCard> = {}): MediaCard {
   };
 }
 
+function movie(overrides: Partial<MediaCard> = {}): MediaCard {
+  return {
+    id: "m1",
+    title: "钢铁侠2",
+    date: "2010-05-07",
+    release_year: "2010",
+    rating: null,
+    genres: [],
+    languages: [],
+    cover_url: "https://image.tmdb.org/t/p/w342/movie.jpg",
+    type: "movies",
+    dbType: "movie",
+    status: undefined,
+    ...overrides,
+  };
+}
+
+function show(overrides: Partial<MediaCard> = {}): MediaCard {
+  return {
+    id: "s1",
+    title: "某剧第二部",
+    date: "2020-01-01",
+    release_year: "2020",
+    rating: null,
+    genres: [],
+    languages: [],
+    cover_url: "https://image.tmdb.org/t/p/w342/show.jpg",
+    type: "shows",
+    dbType: "tv_show",
+    status: undefined,
+    ...overrides,
+  };
+}
+
 describe("formatSeriesPositionLabel", () => {
   it("只接受非负整数，缺省与小数不编造序号", () => {
     expect(formatSeriesPositionLabel(1)).toBe("第1部");
@@ -148,5 +182,31 @@ describe("MediaRow showSeriesPosition", () => {
     const albumLink = screen.getByRole("link", { name: /叶惠美/ });
     expect(albumLink.querySelector(".letter-tile")).toBeTruthy();
     expect(within(albumLink).getByTestId("media-card-series-position")).toHaveTextContent("第2部");
+  });
+
+  it("电影／剧集行开启后同样显示「第 N 部」（与图书／专辑详情页一致）", () => {
+    const { rerender } = render(
+      <MediaRow
+        title="《钢铁侠》系列"
+        items={[movie({ seriesPosition: 2 })]}
+        type="movie"
+        showSeriesPosition
+        hideStatusBadge
+      />,
+    );
+    expect(screen.getByTestId("media-card-series-position")).toHaveTextContent("第2部");
+    expect(screen.getByRole("link", { name: /钢铁侠2/ })).toHaveAttribute("href", "/movies/m1");
+
+    rerender(
+      <MediaRow
+        title="《某系列》系列"
+        items={[show({ seriesPosition: 3 })]}
+        type="tv_show"
+        showSeriesPosition
+        hideStatusBadge
+      />,
+    );
+    expect(screen.getByTestId("media-card-series-position")).toHaveTextContent("第3部");
+    expect(screen.getByRole("link", { name: /某剧第二部/ })).toHaveAttribute("href", "/shows/s1");
   });
 });
