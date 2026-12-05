@@ -37,7 +37,7 @@ export default function MediaCardBody({
   const authorsLine = dbType === "book" ? mediaCardAuthorsLine(item.authors) : null;
 
   return (
-    <div className="flex min-w-0 grow flex-col space-y-1.5 px-3 py-2.5">
+    <div className="flex min-w-0 grow flex-col gap-1.5 px-3 py-2.5">
       <Title
         className="font-display line-clamp-2 min-h-10 text-sm font-bold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
         title={item.title}
@@ -55,7 +55,7 @@ export default function MediaCardBody({
         <MediaRatingBadge rating={item.rating} size="sm" showTier={item.rating != null} />
       </div>
 
-      <div className="mt-1.5 flex min-h-6 w-full items-center gap-1.5 overflow-hidden">
+      <div className="flex min-h-6 w-full items-center gap-1.5 overflow-hidden">
         {tags.map(
           /* 类型和语言用同一套 12px 徽标，过长时在卡片内截断。 */ (tag, index) => (
             <span

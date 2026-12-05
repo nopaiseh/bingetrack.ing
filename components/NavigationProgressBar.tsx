@@ -100,7 +100,15 @@ export default function NavigationProgressBar() {
       style={{ opacity: visible ? 1 : 0 }}
     >
       <div
-        className="h-full bg-linear-to-r from-[var(--accent-dark)] via-[var(--accent)] to-[var(--accent-hover)] shadow-[0_0_6px_var(--accent-glow-soft)] transition-[width] duration-200 ease-out"
+        un-h="full"
+        un-bg="linear-to-r/srgb"
+        un-from="[var(--accent-dark)]"
+        un-via="[var(--accent)]"
+        un-to="[var(--accent-hover)]"
+        un-shadow="[0_0_6px_var(--accent-glow-soft)]"
+        un-transition="[width]"
+        un-duration="200"
+        un-ease="out"
         style={{ width: `${progress}%` }}
       />
     </div>

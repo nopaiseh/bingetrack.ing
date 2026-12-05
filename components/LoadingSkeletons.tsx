@@ -14,8 +14,8 @@ function PosterSkeleton() {
           aria-hidden="true"
         />
       </div>
-      <div className="flex flex-col space-y-1.5 px-3 py-2.5">
-        <div className="min-h-10 space-y-1.5">
+      <div className="flex flex-col gap-1.5 px-3 py-2.5">
+        <div className="flex min-h-10 flex-col gap-1.5">
           <SkeletonBlock className="h-4 w-4/5 rounded-md" />
           <SkeletonBlock className="h-4 w-2/5 rounded-md" />
         </div>
@@ -29,7 +29,7 @@ function PosterSkeleton() {
             <SkeletonBlock className="h-2.5 w-6 rounded-md" />
           </div>
         </div>
-        <div className="mt-1.5 flex min-h-6 w-full items-center gap-1.5 overflow-hidden">
+        <div className="flex min-h-6 w-full items-center gap-1.5 overflow-hidden">
           <SkeletonBlock className="h-5 w-11 shrink-0 rounded-md" />
           <SkeletonBlock className="h-5 w-11 shrink-0 rounded-md" />
           <SkeletonBlock className="h-5 w-10 shrink-0 rounded-md" />

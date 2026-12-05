@@ -78,7 +78,8 @@ export default function ClampedCopy({
   const clampStyle: CSSProperties | undefined =
     expanded || useStaticClamp ? undefined : ({ ["--clamp-lines" as string]: String(clampLines) } as CSSProperties);
 
-  const body = `${fullWidth ? "min-w-0" : "max-w-[70ch]"} whitespace-pre-line text-left text-sm leading-7 tracking-wide text-fg-secondary wrap-break-word md:text-base ${clampClass} ${className}`;
+  // Wind4 下 leading-* 经 --un-leading 始终压过 text-* 行高；md+ 钉 leading-6(=1.5rem) 以对齐 Wind3 时 text-base 行高胜出的观感。
+  const body = `${fullWidth ? "min-w-0" : "max-w-[70ch]"} whitespace-pre-line text-left text-sm leading-7 tracking-wide text-fg-secondary wrap-break-word md:text-base md:leading-6 ${clampClass} ${className}`;
 
   return (
     <div className="min-w-0">

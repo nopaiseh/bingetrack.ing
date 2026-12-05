@@ -50,7 +50,8 @@
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@unocss/postcss": "^66.13.0",
+    "@unocss/postcss": "66.13.1",
+    "@unocss/preset-wind3": "66.13.1",
     "@vitest/coverage-v8": "^5.1.2",
     "axe-core": "4.14.1",
     "eslint": "^9",
@@ -60,7 +61,7 @@
     "lighthouse": "^13.6.0",
     "prettier": "3.10.1",
     "typescript": "^5",
-    "unocss": "^66.13.0",
+    "unocss": "66.13.1",
     "vitest": "^5.1.1"
   },
   "allowScripts": {

@@ -34,7 +34,7 @@ export default function CatalogEmptyState({ message, title, description, ctaHref
         {ctaHref && ctaLabel ? (
           <Link
             href={ctaHref}
-            className="focus-ring mt-5 inline-flex min-h-10 items-center rounded-sm text-sm font-medium text-[var(--accent-hover)] underline-offset-4 hover:underline"
+            className="focus-ring mt-5 inline-flex min-h-10 items-center rounded-xs text-sm font-medium text-[var(--accent-hover)] underline-offset-4 hover:underline"
           >
             {ctaLabel} <span aria-hidden="true">→</span>
           </Link>

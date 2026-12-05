@@ -155,6 +155,6 @@ test("shared badges and filter chips expose rating tier, status, and search tag 
   expect(screen.getByText("未评分").className).toContain("text-xs");
   expect(screen.getByTestId("media-card-status-badge").className).toContain("text-xs");
   expect(screen.getByTestId("media-card-status-badge").className).not.toContain("text-[10px]");
-  // 无障碍底线：筛选标签触控目标至少 40px（min-h-10）
-  expect(tag.className).toContain("min-h-10");
+  // 无障碍底线：筛选标签触控目标至少 40px（min-h-10 → un-min="h-10"）
+  expect(tag).toHaveAttribute("un-min", expect.stringContaining("h-10"));
 });
