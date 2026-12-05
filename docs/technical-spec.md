@@ -89,7 +89,7 @@
 
 1. **Route Handler**（如 `app/api/media/route.ts`）：限流、解析 URL、校验、设 `Cache-Control`、映射 400／429／503；不堆业务 SQL。
 2. **参数层**（`lib/api/`）：`parseMediaSearchParams`／`parseCountMode`／`buildCategoryCountQuery`／`enforceMediaRateLimit` 等；媒体类型集合取自 `SEARCH_DB_TYPES`。
-3. **数据层**（`lib/functions/`）：经 `getSupabasePublicServer()` 读 `v_all_media`／`search_media` 等，mapper 转前端类型。唯一的 HEAD 计数入口是 `countMediaServer`；`countMediaCategoriesServer` 对五类并行调用它（任一失败整次失败）。
+3. **数据层**（`lib/functions/`）：经 `getSupabasePublicServer()` 读 `v_all_media`／`search_media` 等，mapper 转前端类型。唯一的精确计数入口是 `countMediaServer`（`count: exact` + `limit(0)`，表路径 GET、RPC 默认 POST）；`countMediaCategoriesServer` 对五类并行调用它（任一失败整次失败）。
 4. **管理写入**：Server Action → `requireOwner()` → RPC（如 `manage_save_media`）→ 按 [caching.md](caching.md) 失效。
 
 `GET /api/media`：默认返回 `{ rows, total }`。`count=only` 时接受与列表相同的筛选参数，经与搜索页相同的 `buildCategoryCountQuery` 为每类构造筛选后返回 `{ counts: { movie, tv_show, album, book, music } }`，不拉行、不做封面 enrichment。非法 `count` 或其他参数 → 400；超限 → 429（`Retry-After` + `Cache-Control: no-store`）；任一分类计数失败 → 503。限流键优先本地 `getClaims()`（仅有会话 Cookie 时），否则 IP；细则见 [caching.md](caching.md)。

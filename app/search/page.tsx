@@ -47,7 +47,7 @@ export async function generateMetadata({
   };
 }
 
-/** HEAD-only 分类计数；与列表相同的可缓存条件走 count 缓存，其余（年份／多选等）直查。 */
+/** 分类精确计数（countMediaServer／limit 0）；与列表相同的可缓存条件走 count 缓存，其余（年份／多选等）直查。 */
 function loadCategoryCounts(params: URLSearchParams) {
   return fetchSearchCategoryCountsServer(params, async (query) => {
     const parsed = parseMediaSearchParams(new URLSearchParams(query));
@@ -79,7 +79,7 @@ async function loadMediaResult(key: string): Promise<{
 
 /**
  * 有合法单一 type：分类计数与列表并行。
- * 无 type：先并行拉 5 类 HEAD 计数再选默认类并查列表（无关键词计数可命中缓存）。
+ * 无 type：先并行拉 5 类精确计数再选默认类并查列表（无关键词计数可命中缓存）。
  */
 async function resolveSearchPage(params: URLSearchParams): Promise<{
   params: URLSearchParams;

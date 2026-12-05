@@ -204,6 +204,68 @@ test("有海报时只渲染锐利前景海报，不渲染虚化底图", () => {
   expect(posterImg).not.toHaveAttribute("sizes", "96px");
 });
 
+test("左侧文案为三段分布，用满左栏且简介走专用截断类", () => {
+  render(<UpcomingHero items={[mockItems[0]]} />);
+  const panel = document.getElementById("upcoming-panel");
+  expect(panel).toHaveClass("upcoming-hero-copy", "flex", "flex-col");
+  expect(panel?.className).not.toMatch(/max-w-\[40rem\]/);
+  expect(panel?.className).not.toMatch(/\bmax-w-xl\b/);
+  expect(panel?.querySelector(".upcoming-hero-summary")).toHaveTextContent(/保罗·厄崔迪/);
+  expect(panel).toHaveAttribute("aria-roledescription", "条目");
+});
+
+test("海报栏保留宽高比 2/3，宽度由 upcoming-hero-poster-col 提供", () => {
+  render(<UpcomingHero items={[mockItems[0]]} />);
+  const posterCol = document.querySelector(".upcoming-hero-poster-col");
+  expect(posterCol).toBeInTheDocument();
+  expect(posterCol?.className).not.toMatch(/\blg:w-80\b/);
+  expect(posterCol?.className).not.toMatch(/xl:w-\[22rem\]/);
+  const aspectBox = posterCol?.querySelector(":scope > div");
+  expect(aspectBox?.className).toMatch(/aspect-\[2\/3\]/);
+});
+
+test("无简介时文字列仍有最小高度类，不塌陷", () => {
+  render(
+    <UpcomingHero
+      items={[
+        {
+          ...mockItems[0],
+          summary: undefined,
+        },
+      ]}
+    />,
+  );
+  const panel = document.getElementById("upcoming-panel");
+  expect(panel).toHaveClass("upcoming-hero-copy");
+  expect(panel?.querySelector(".upcoming-hero-summary")).not.toBeInTheDocument();
+  expect(panel?.querySelector(".upcoming-hero-copy-body")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "沙丘3" })).toBeInTheDocument();
+});
+
+test("长标题、多类型与长简介时中部带溢出裁切与标签限制类", () => {
+  const longSummary =
+    "第一行简介内容用来撑满截断。第二行继续写下去。第三行还要更长一些。第四行仍然不够停。第五行终于接近尾声。第六行不应整段撑破底部。";
+  render(
+    <UpcomingHero
+      items={[
+        {
+          ...mockItems[0],
+          title: "非常非常非常非常非常非常非常非常非常非常长的电影标题需要两行展示",
+          genres: ["科幻", "冒险", "动作", "剧情", "奇幻", "战争", "悬疑", "史诗"],
+          summary: longSummary,
+        },
+      ]}
+    />,
+  );
+  const panel = document.getElementById("upcoming-panel");
+  const body = panel?.querySelector(".upcoming-hero-copy-body");
+  expect(body).toBeInTheDocument();
+  expect(body).toHaveClass("upcoming-hero-copy-body");
+  expect(panel?.querySelector(".upcoming-hero-genres")).toBeInTheDocument();
+  expect(panel?.querySelector(".upcoming-hero-summary")).toHaveTextContent(/第一行简介/);
+  expect(screen.getByRole("link", { name: /查看影片/ })).toBeInTheDocument();
+});
+
 test("只有一条时不显示箭头和进度条", () => {
   render(<UpcomingHero items={[mockItems[0]]} />);
   expect(screen.queryByRole("button", { name: "下一条" })).not.toBeInTheDocument();

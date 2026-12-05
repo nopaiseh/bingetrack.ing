@@ -900,16 +900,77 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   animation-fill-mode: forwards;
 }
 
-/* 首页倒计时展台：直接落在站点画布上，无虚化底图或雾面。 */
+/* 首页倒计时展台：直接落在站点画布上，无虚化底图或雾面。
+ *
+ * --upcoming-poster-width 是海报栏宽度的唯一来源（.upcoming-hero-poster-col 读取它）。
+ * 桌面左栏高度 = 该宽度 × 3/2，对齐海报本体（aspect 2/3），不含下方进度条。
+ * 改海报宽度只改此变量；不要在 TSX 再写 lg:w-80 / xl:w-[22rem]。 */
 .upcoming-hero {
   isolation: isolate;
   min-height: min(32rem, 78vh);
+  --upcoming-poster-width: min(100%, 14rem);
 }
 
 .upcoming-hero-poster {
   box-shadow:
     0 22px 56px rgb(0 0 0 / 0.55),
     0 0 0 1px rgb(255 255 255 / 0.14);
+}
+
+.upcoming-hero-poster-col {
+  width: var(--upcoming-poster-width);
+}
+
+/* 左侧文案：手机自然高度并保留底线，避免短内容塌陷；桌面高度由海报宽度变量推导。 */
+.upcoming-hero-copy {
+  min-height: 12rem;
+}
+
+/* 中部：占满顶／底之间的剩余空间；溢出裁切，保证底部倒计时不被挤出海报下沿。 */
+.upcoming-hero-copy-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 类型标签最多约两行，多了的由中部 overflow 裁掉。 */
+.upcoming-hero-genres {
+  max-height: 4.5rem;
+  overflow: hidden;
+}
+
+/* 简介截断：手机约 3 行，桌面约 5 行；短文不硬撑。 */
+.upcoming-hero-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .upcoming-hero {
+    --upcoming-poster-width: 16rem; /* 原 sm:w-64 */
+  }
+}
+
+@media (min-width: 1024px) {
+  .upcoming-hero {
+    --upcoming-poster-width: 20rem; /* 原 lg:w-80 */
+  }
+
+  .upcoming-hero-copy {
+    height: calc(var(--upcoming-poster-width) * 3 / 2);
+    min-height: calc(var(--upcoming-poster-width) * 3 / 2);
+  }
+
+  .upcoming-hero-summary {
+    -webkit-line-clamp: 5;
+  }
+}
+
+@media (min-width: 1280px) {
+  .upcoming-hero {
+    --upcoming-poster-width: 22rem; /* 原 xl:w-[22rem]；桌面目标宽度 */
+  }
 }
 
 @media (max-width: 1023.98px) {
