@@ -62,7 +62,7 @@ export function PosterRowSkeleton() {
 /** 为媒体目录展示四项统计和两排海报占位。 */
 export function CatalogLoadingSkeleton() {
   return (
-    <section className="container mx-auto max-w-7xl px-4 pb-12 pt-26 sm:px-6 lg:px-8" aria-label="正在加载媒体目录">
+    <section className="container mx-auto max-w-7xl page-top px-4 pb-12 sm:px-6 lg:px-8" aria-label="正在加载媒体目录">
       <div className="mb-10 grid grid-cols-2 gap-4 md:mb-12 lg:mb-16 lg:grid-cols-4">
         {Array.from(
           { length: 4 },
@@ -86,7 +86,7 @@ export function CatalogLoadingSkeleton() {
 export function HomeLoadingSkeleton() {
   return (
     <section
-      className="container mx-auto flex max-w-7xl flex-col gap-6 px-4 pb-12 pt-20 sm:pt-22 sm:px-6 lg:pt-24 lg:px-8"
+      className="container mx-auto flex max-w-7xl flex-col gap-6 page-top px-4 pb-12 sm:px-6 lg:px-8"
       aria-label="正在加载首页"
     >
       <SkeletonBlock className="h-14 w-72 max-w-full" />
@@ -111,7 +111,7 @@ export function HomeLoadingSkeleton() {
 export function DetailLoadingSkeleton() {
   return (
     <section aria-label="正在加载媒体详情">
-      <div className="container mx-auto max-w-7xl px-4 pb-8 pt-24 sm:px-6 lg:px-8">
+      <div className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
         <SkeletonBlock className="mb-6 h-10 w-36 rounded-xl" />
         <div className="flex items-start gap-4 sm:gap-5">
           <SkeletonBlock className="aspect-2/3 w-16 shrink-0 sm:w-24" />
@@ -182,7 +182,7 @@ export function AdminLoadingSkeleton() {
 /** 为电视节目分季详情页面提供无海报头部、统计与分集列表骨架。 */
 export function SeasonDetailLoadingSkeleton() {
   return (
-    <div className="min-h-screen pb-16 pt-24">
+    <div className="page-top min-h-screen pb-16">
       <section className="container mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8" aria-label="正在加载本季单集">
         <SkeletonBlock className="h-10 w-44" />
         <div className="surface-panel min-w-0 space-y-4 rounded-3xl px-5 pt-5 pb-6 sm:p-6 lg:p-8">

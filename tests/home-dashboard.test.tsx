@@ -672,7 +672,7 @@ describe("HomeDashboard", () => {
     );
     expect(screen.queryByTestId("upcoming")).not.toBeInTheDocument();
     const content = container.querySelector(".container");
-    expect(content?.className).toMatch(/\bpt-20\b/);
+    expect(content?.className).toMatch(/\bpage-top\b/);
     expect(content?.className).not.toMatch(/\bpt-2\b/);
   });
 

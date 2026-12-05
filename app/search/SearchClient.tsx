@@ -402,9 +402,9 @@ function SearchContent({
   const countLabel = resultsCountLabel(displayTotal, [selectedCategory]);
 
   return (
-    <div className="text-fg pt-24 pb-8 md:pb-12 selection:bg-[var(--accent-soft)] selection:text-white font-sans relative">
+    <div className="text-fg page-top pb-8 md:pb-12 selection:bg-[var(--accent-soft)] selection:text-white font-sans relative">
       <div className="container relative z-1 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <section ref={resultsRef} className="w-full scroll-mt-24" aria-labelledby="search-results-heading">
+        <section ref={resultsRef} className="w-full" aria-labelledby="search-results-heading">
           <h1
             id="search-results-heading"
             className="text-balance text-3xl font-semibold tracking-tight text-fg sm:text-4xl"

@@ -77,6 +77,10 @@
   letter-spacing: 0.015em;
   color: var(--fg-2);
 }
+/* 管理区没有公共固定导航；清掉全局 --nav-offset 的 scroll-padding，避免与下方控件的 scroll-margin 叠加。 */
+html:has(.admin-shell) {
+  scroll-padding-top: 0;
+}
 /* 手机顶栏粘在内容区上方，聚焦时留出它的高度。 */
 .admin-shell :is(input, textarea, select, button, a) {
   scroll-margin-top: 4.5rem;
