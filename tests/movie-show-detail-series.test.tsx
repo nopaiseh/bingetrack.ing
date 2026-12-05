@@ -140,9 +140,7 @@ describe("电影／剧集详情页系列行 showSeriesPosition", () => {
 
     const badges = screen.getAllByTestId("media-card-series-position");
     expect(badges.map((node) => node.textContent)).toEqual(["第2部", "第5部"]);
-    expect(
-      within(screen.getByRole("link", { name: /无序位/ })).queryByTestId("media-card-series-position"),
-    ).toBeNull();
+    expect(within(screen.getByRole("link", { name: /无序位/ })).queryByTestId("media-card-series-position")).toBeNull();
     expect(screen.queryByText("第1部")).not.toBeInTheDocument();
     expect(screen.queryByText("第3部")).not.toBeInTheDocument();
   });
