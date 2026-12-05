@@ -5,9 +5,26 @@ import type { MediaCard } from "@/lib/types";
 import type { MovieRowsData } from "@/lib/functions/media-repo/types";
 
 vi.mock("next/image", () => ({
-  default: ({ alt, ...props }: { alt: string }) => (
+  default: ({
+    alt,
+    preload,
+    loading,
+    fetchPriority,
+    ...props
+  }: {
+    alt: string;
+    preload?: boolean;
+    loading?: "eager" | "lazy";
+    fetchPriority?: "high" | "low" | "auto";
+  }) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img alt={alt} {...props} />
+    <img
+      alt={alt}
+      data-preload={preload ? "true" : undefined}
+      loading={preload ? undefined : loading}
+      fetchPriority={fetchPriority}
+      {...props}
+    />
   ),
 }));
 
@@ -18,7 +35,7 @@ function movie(partial: Partial<MediaCard> & Pick<MediaCard, "id" | "title">): M
     rating: 8.5,
     genres: ["动作"],
     languages: [],
-    cover_url: "",
+    cover_url: "https://image.tmdb.org/t/p/w342/poster.jpg",
     type: "movies",
     dbType: "movie",
     status: "watched",
@@ -97,5 +114,57 @@ describe("MoviesCatalog 电影横滑行", () => {
       `/search?type=movie&genre=${encodeURIComponent("科幻/奇幻")}`,
     ]);
     expect(screen.getByTestId("media-card-series-position")).toHaveTextContent("第1部");
+  });
+
+  it("仅第一个非空横滑行使用 eagerCount=2（preload），后续行为 lazy", () => {
+    const movieRows: MovieRowsData = {
+      next: [
+        movie({ id: "n1", title: "下一部甲", seriesPosition: 2, status: "want_to_watch" }),
+        movie({ id: "n2", title: "下一部乙", seriesPosition: 3, status: "want_to_watch" }),
+      ],
+      top: [movie({ id: "top1", title: "高分", rating: 9.2 })],
+      genres: [],
+    };
+
+    const { rerender } = render(
+      <MoviesCatalog
+        watched={[movie({ id: "w1", title: "已看片" })]}
+        want={[movie({ id: "t1", title: "想看片", status: "want_to_watch" })]}
+        stats={baseStats}
+        movieRows={movieRows}
+      />,
+    );
+
+    const sectionImages = (title: string) => {
+      const heading = screen.getByRole("heading", { name: title });
+      const section = heading.closest("section");
+      expect(section).toBeTruthy();
+      // 装饰性封面 alt=""，role 为 presentation，不能用 getByRole("img")。
+      return Array.from((section as HTMLElement).querySelectorAll("img"));
+    };
+
+    const nextImgs = sectionImages("继续看下一部");
+    expect(nextImgs[0]).toHaveAttribute("data-preload", "true");
+    expect(nextImgs[0]).not.toHaveAttribute("loading");
+    expect(nextImgs[1]).toHaveAttribute("loading", "eager");
+    expect(sectionImages("我已看")[0]).toHaveAttribute("loading", "lazy");
+    expect(sectionImages("我想看")[0]).toHaveAttribute("loading", "lazy");
+    expect(sectionImages("我的高分片")[0]).toHaveAttribute("loading", "lazy");
+
+    // 继续看下一部为空时，eager 落到第一个非空行「我已看」。
+    rerender(
+      <MoviesCatalog
+        watched={[movie({ id: "w1", title: "已看片" }), movie({ id: "w2", title: "已看乙" })]}
+        want={[movie({ id: "t1", title: "想看片", status: "want_to_watch" })]}
+        stats={baseStats}
+        movieRows={{ next: [], top: [movie({ id: "top1", title: "高分", rating: 9.2 })], genres: [] }}
+      />,
+    );
+
+    const watchedImgs = sectionImages("我已看");
+    expect(watchedImgs[0]).toHaveAttribute("data-preload", "true");
+    expect(watchedImgs[1]).toHaveAttribute("loading", "eager");
+    expect(sectionImages("我想看")[0]).toHaveAttribute("loading", "lazy");
+    expect(sectionImages("我的高分片")[0]).toHaveAttribute("loading", "lazy");
   });
 });

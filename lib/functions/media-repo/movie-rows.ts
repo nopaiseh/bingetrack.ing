@@ -61,9 +61,12 @@ export function pickNextInSeries(
     const watchedMembers = movieMembers.filter((membership) => byId.get(membership.mediaItemId)?.status === "watched");
     if (watchedMembers.length === 0) continue;
 
-    const firstW = watchedMembers
+    // 无发行日的已看不参与 firstW；若没有任何带日期的已看，整系列跳过。
+    const watchedDates = watchedMembers
       .map((membership) => sortDateOf(byId.get(membership.mediaItemId)!))
-      .reduce((earliest, date) => (date < earliest ? date : earliest));
+      .filter((date) => date !== "");
+    if (watchedDates.length === 0) continue;
+    const firstW = watchedDates.reduce((earliest, date) => (date < earliest ? date : earliest));
 
     const wantCandidates = movieMembers
       .map((membership) => ({ membership, card: byId.get(membership.mediaItemId)! }))

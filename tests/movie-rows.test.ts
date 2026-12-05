@@ -65,6 +65,47 @@ describe("pickNextInSeries", () => {
     expect(pickNextInSeries(cards, memberships, TODAY).map((card) => card.id)).toEqual(["ready"]);
   });
 
+  it("想看发行日等于 today 纳入，today+1 排除", () => {
+    const cards = [
+      movie({ id: "w", title: "已看", date: "2020-01-01", status: "watched" }),
+      movie({ id: "today", title: "今日上映", date: TODAY, status: "want_to_watch" }),
+      movie({ id: "tomorrow", title: "明日上映", date: "2024-06-16", status: "want_to_watch" }),
+    ];
+    const memberships = [
+      membership({ seriesId: "s1", mediaItemId: "w", position: 1 }),
+      membership({ seriesId: "s1", mediaItemId: "today", position: 2 }),
+      membership({ seriesId: "s1", mediaItemId: "tomorrow", position: 3 }),
+    ];
+
+    expect(pickNextInSeries(cards, memberships, TODAY).map((card) => card.id)).toEqual(["today"]);
+  });
+
+  it("已看无发行日不参与 firstW；全无日期则跳过系列", () => {
+    const datedWatched = [
+      movie({ id: "w-empty", title: "无日期已看", date: "", status: "watched" }),
+      movie({ id: "w-dated", title: "有日期已看", date: "2015-01-01", status: "watched" }),
+      movie({ id: "want", title: "想看", date: "2016-01-01", status: "want_to_watch" }),
+    ];
+    const datedMemberships = [
+      membership({ seriesId: "s1", mediaItemId: "w-empty", position: 1 }),
+      membership({ seriesId: "s1", mediaItemId: "w-dated", position: 2 }),
+      membership({ seriesId: "s1", mediaItemId: "want", position: 3 }),
+    ];
+    expect(pickNextInSeries(datedWatched, datedMemberships, TODAY).map((card) => card.id)).toEqual(["want"]);
+
+    const undatedOnly = [
+      movie({ id: "w1", title: "空日期", date: "", status: "watched" }),
+      movie({ id: "w2", title: "空白日期", date: "   ", status: "watched" }),
+      movie({ id: "want2", title: "想看", date: "2018-01-01", status: "want_to_watch" }),
+    ];
+    const undatedMemberships = [
+      membership({ seriesId: "s2", mediaItemId: "w1", position: 1 }),
+      membership({ seriesId: "s2", mediaItemId: "w2", position: 2 }),
+      membership({ seriesId: "s2", mediaItemId: "want2", position: 3 }),
+    ];
+    expect(pickNextInSeries(undatedOnly, undatedMemberships, TODAY)).toEqual([]);
+  });
+
   it("混合类型系列只考虑电影成员", () => {
     const cards = [
       movie({ id: "m1", title: "电影1", date: "2010-01-01", status: "watched" }),
