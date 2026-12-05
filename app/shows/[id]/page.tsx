@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return buildMediaMetadata(series);
 }
 
-/** 并行读取各作品系列的其他条目，并按作品系列分组展示。 */
-async function RelatedSeries({ seriesNames, currentId }: { seriesNames: string[]; currentId: string }) {
+/** 并行读取各作品系列的其他条目，并按作品系列分组展示（开启「第 N 部」角标）。 */
+export async function RelatedSeries({ seriesNames, currentId }: { seriesNames: string[]; currentId: string }) {
   const relatedGroups = await Promise.all(
     seriesNames.map(
       /* 查询一个作品系列中的其他条目，保留系列名用于展示。 */ async (seriesName) => ({
@@ -41,8 +41,8 @@ async function RelatedSeries({ seriesNames, currentId }: { seriesNames: string[]
   return (
     <div className="space-y-12">
       {groups.map(
-        /* 将一个相关作品分组渲染为横向卡片列表。 */ ({ seriesName, items }) => (
-          <MediaRow key={seriesName} title={`《${seriesName}》系列`} items={items} />
+        /* 将一个相关作品分组渲染为横向卡片列表；开启系列序号角标（字段缺失时不显示）。 */ ({ seriesName, items }) => (
+          <MediaRow key={seriesName} title={`《${seriesName}》系列`} items={items} showSeriesPosition />
         ),
       )}
     </div>
