@@ -49,8 +49,9 @@ test.describe("手机布局 Option A（390×844）", () => {
       await expect(page.getByRole("button", { name: "收起筛选" })).toBeVisible();
       await expect(panel).toBeVisible();
 
+      // 空搜索可能自动落到歌曲分类，状态文案会变成「已听」；布局断言两种都认。
       const lyricist = page.getByRole("button", { name: "作词" });
-      const watched = page.getByRole("button", { name: "已看" });
+      const watched = page.getByRole("button", { name: /^(已看|已听)$/ });
       await expect(lyricist).toBeVisible();
       await expect(watched).toBeVisible();
       for (const chip of [lyricist, watched]) {
