@@ -67,6 +67,35 @@ describe("SearchFilterPanel", () => {
     expect(screen.getByRole("combobox", { name: "开始年份" })).toBeInTheDocument();
   });
 
+  it("keeps aria-controls on the advanced search-filters region that aria-expanded toggles", () => {
+    const { rerender } = render(
+      <SearchFilterPanel
+        filters={EMPTY_FILTERS}
+        setFilters={vi.fn()}
+        advancedVisible={false}
+        genreOptions={["剧情"]}
+        regionOptions={["日本"]}
+        languageOptions={["日语"]}
+        yearOptions={["2020", "2024"]}
+        panelRef={createRef()}
+      />,
+    );
+    expect(document.getElementById("search-filters")).toHaveAttribute("hidden");
+    rerender(
+      <SearchFilterPanel
+        filters={EMPTY_FILTERS}
+        setFilters={vi.fn()}
+        advancedVisible={true}
+        genreOptions={["剧情"]}
+        regionOptions={["日本"]}
+        languageOptions={["日语"]}
+        yearOptions={["2020", "2024"]}
+        panelRef={createRef()}
+      />,
+    );
+    expect(document.getElementById("search-filters")).not.toHaveAttribute("hidden");
+  });
+
   it("toggles status, reverses the sort, and reveals the year range", () => {
     const setFilters = renderPanel(EMPTY_FILTERS, true);
     fireEvent.click(screen.getByRole("button", { name: "想看" }));

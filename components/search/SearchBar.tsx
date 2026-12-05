@@ -73,8 +73,8 @@ export default function SearchBar({
       <button
         type="button"
         aria-expanded={showAdvanced}
-        aria-controls="search-filter-panel"
-        onClick={/* 手机展开整块筛选；桌面展开类型、地区、语言和年份。 */ onToggleAdvanced}
+        aria-controls="search-filters"
+        onClick={/* 展开类型、地区、语言和年份；手机同时展开整块人物／状态／排序面板。 */ onToggleAdvanced}
         className={`search-bar-control inline-flex min-h-10 shrink-0 items-center gap-2 px-4 py-2 text-sm font-medium ${
           showAdvanced || hasActiveAdvancedFilters ? "filter-option-active" : "filter-option"
         }`}

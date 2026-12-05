@@ -48,15 +48,24 @@ export default function DashboardIntro({
   const [indicator, setIndicator] = useState({ left: 0, width: 0, top: 0, height: 0 });
 
   useEffect(() => {
-    const activeButton = tabRefs.current[activeTab];
-    if (!activeButton) return;
+    /** 按当前选中标签的 offset 对齐滑块；换行后也会跟着走。 */
+    const syncIndicator = () => {
+      const activeButton = tabRefs.current[activeTab];
+      if (!activeButton) return;
+      setIndicator({
+        left: activeButton.offsetLeft,
+        width: activeButton.offsetWidth,
+        top: activeButton.offsetTop,
+        height: activeButton.offsetHeight,
+      });
+    };
 
-    setIndicator({
-      left: activeButton.offsetLeft,
-      width: activeButton.offsetWidth,
-      top: activeButton.offsetTop,
-      height: activeButton.offsetHeight,
-    });
+    syncIndicator();
+    const track = tablistRef.current;
+    if (!track || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(syncIndicator);
+    observer.observe(track);
+    return () => observer.disconnect();
   }, [activeTab, tabs]);
 
   /** 方向键在标签间移动焦点并切换；Home／End 跳到两端。 */
@@ -144,9 +153,9 @@ export default function DashboardIntro({
               aria-hidden="true"
               className="pointer-events-none absolute left-0 rounded-full bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_14px_rgba(0,0,0,0.25)] transition-[transform,width,height,top] duration-300 ease-out"
               style={{
-                top: indicator.top || 4,
-                height: indicator.height || 0,
-                width: indicator.width || 0,
+                top: indicator.height > 0 ? indicator.top : 4,
+                height: indicator.height,
+                width: indicator.width,
                 transform: `translateX(${indicator.left}px)`,
               }}
             />

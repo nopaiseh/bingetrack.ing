@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveDashboardStats } from "@/components/dashboard/dashboard-stats";
 import MusicBookCategoryPanel from "@/components/dashboard/MusicBookCategoryPanel";
 import DashboardIntro from "@/components/dashboard/DashboardIntro";
@@ -353,6 +353,10 @@ describe("MusicBookCategoryPanel", () => {
 });
 
 describe("DashboardIntro tabs", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("exposes five tabs with keyboard switching and correct tab semantics", async () => {
     const user = userEvent.setup();
     const onSelectTab = vi.fn();
@@ -396,6 +400,50 @@ describe("DashboardIntro tabs", () => {
     screen.getByRole("tab", { name: "总览" }).focus();
     await user.keyboard("{ArrowRight}");
     expect(onSelectTab).toHaveBeenCalledWith("电影");
+  });
+
+  it("resizes the active tab highlight when the tab track size changes", () => {
+    const observers: ResizeObserverCallback[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          observers.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+
+    render(
+      <DashboardIntro
+        selectedYear="All Time"
+        totalMovies={1}
+        totalSeries={1}
+        totalTracks={12}
+        totalBooks={1}
+        runtimePercent={10}
+        tabs={TABS}
+        tabIds={TAB_IDS}
+        activeTab="图书"
+        onSelectTab={() => undefined}
+        years={["All Time"]}
+        onSelectYear={() => undefined}
+      />,
+    );
+
+    const book = screen.getByRole("tab", { name: "图书" });
+    Object.defineProperty(book, "offsetLeft", { configurable: true, get: () => 12 });
+    Object.defineProperty(book, "offsetTop", { configurable: true, get: () => 0 });
+    Object.defineProperty(book, "offsetWidth", { configurable: true, get: () => 64 });
+    Object.defineProperty(book, "offsetHeight", { configurable: true, get: () => 40 });
+    expect(observers.length).toBeGreaterThan(0);
+    act(() => {
+      observers[0]!([], {} as ResizeObserver);
+    });
+
+    const pill = screen.getByRole("tablist", { name: "仪表板视图" }).querySelector('[aria-hidden="true"]');
+    expect(pill).toHaveStyle({ top: "0px", width: "64px", height: "40px" });
   });
 
   it("页头计数用中文紧凑格式，精确值在 title／aria-label", () => {
