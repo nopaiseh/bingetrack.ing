@@ -116,7 +116,7 @@ export default function AddMediaMenu() {
                 role="menuitem"
                 tabIndex={-1}
                 data-active={active === index}
-                className="dropdown-option outline-none"
+                className="dropdown-option outline-hidden"
                 onMouseEnter={() => setActive(index)}
                 onClick={() => close()}
               >

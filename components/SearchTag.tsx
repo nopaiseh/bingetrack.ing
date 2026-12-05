@@ -29,13 +29,25 @@ export default function SearchTag({
   return (
     <Link
       href={getSearchHref(label, category)}
-      className="inline-flex min-h-10 items-center rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3.5 py-1.5 text-sm font-medium text-fg-secondary transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-3)] hover:text-fg"
+      un-inline-flex="~"
+      un-min="h-10"
+      un-items="center"
+      un-rounded="full"
+      un-border="~ [var(--border)]"
+      un-bg="[var(--surface-2)]"
+      un-p="x-3.5 y-1.5"
+      un-text="sm fg-secondary"
+      un-font="medium"
+      un-transition="colors"
+      un-hover="border-[var(--border-strong)] bg-[var(--surface-3)] text-fg"
     >
       {label}
       {note && (
         <>
           {" "}
-          <span className="ml-1.5 font-normal text-fg-subtle">{note}</span>
+          <span un-ml="1.5" un-font="normal" un-text="fg-subtle">
+            {note}
+          </span>
         </>
       )}
     </Link>

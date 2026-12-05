@@ -127,7 +127,7 @@ export default function DashboardYearPicker({
           aria-controls={isOpen ? "dashboard-year-options" : undefined}
           aria-autocomplete="list"
           aria-activedescendant={activeIndex >= 0 ? `dashboard-year-option-${activeIndex}` : undefined}
-          className="w-full cursor-pointer bg-transparent text-sm text-white outline-none placeholder:text-fg-subtle"
+          className="w-full cursor-pointer bg-transparent text-sm text-white outline-hidden placeholder:text-fg-subtle"
         />
         <span
           className={`i-material-symbols-expand-more-rounded inline-block size-3 text-fg-subtle transition-transform duration-300 ${isOpen ? "rotate-180 text-white" : "group-hover:text-white"}`}

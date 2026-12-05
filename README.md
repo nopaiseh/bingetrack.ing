@@ -103,6 +103,15 @@ docs/                   运维与设计说明
 
 `postinstall` 会执行两个依赖补丁：`patch-unocss.mjs` 让 Next 能以 CommonJS 方式加载 `@unocss/postcss`；`patch-next-code-frame.mjs` 固定 Next 错误代码帧宽度，避免在多字节 UTF-8 字符（如中文）中间截断导致 Rust panic。升级后若补丁目标变了，安装会直接失败；上游修复后删掉对应脚本。若安装时跳过了 scripts（例如 `npm ci --ignore-scripts`），补丁不会打上，单元测试可能失败（如 `tests/listing-canonical.test.ts` 因 UnoCSS PostCSS 导出未打补丁）；请先运行 `npm run postinstall`（以 `package.json` 里实际脚本名为准）再测。
 
+## 样式约定
+
+样式由 UnoCSS（`presetWind4` + `presetAttributify`，前缀 `un-`）与 `app/globals.css` 组件类共同构成。属性式与 `className` 可混用。
+
+- 属性一律 `un-` 前缀，值写成字符串：`un-flex="~"`、`un-hover="bg-white/10 text-white"`。**禁止**无值属性（React 会丢掉，样式静默失效）。
+- 不用 `hover:(a b)`：当前 `@unocss/postcss` 管线不会改写 TSX，分组靠变体属性。
+- 保留在 `class`：`group`／`peer`、仓库自有组件类（`surface-*`、`focus-ring`…）、`i-*` 图标类、经 props 拼接的 `className`。
+- 完整 R1–R12 见 [技术规范 · 样式约定](docs/technical-spec.md)。
+
 ## 相关文档
 
 - [技术规范](docs/technical-spec.md)：目录、命名、接口、迁移、测试与协作流程

@@ -302,7 +302,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                         aria-label={`切换展台为 ${media.title}（${dayLabel}）`}
                         aria-current={isActive ? "true" : undefined}
                         onClick={() => setSelectedId(media.id)}
-                        className="group flex h-6 cursor-pointer items-center focus-ring rounded-sm"
+                        className="group flex h-6 cursor-pointer items-center focus-ring rounded-xs"
                       >
                         <span
                           className={`relative block h-1 overflow-hidden rounded-full transition-all duration-300 group-hover:bg-white/40 ${isActive ? "bg-white/40" : "bg-white/20"} ${upcomingList.length > 6 ? "w-4 sm:w-6" : "w-6 sm:w-9"}`}
