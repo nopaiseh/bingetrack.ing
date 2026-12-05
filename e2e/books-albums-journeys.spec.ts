@@ -5,9 +5,9 @@ const BOOK_READ_ID = "50000000-0000-4000-8000-000000000011";
 const BOOK_WANT_ID = "50000000-0000-4000-8000-000000000012";
 const ALBUM_ID = "50000000-0000-4000-8000-000000000020";
 
-/** MediaRow 分栏标题（排除统计卡里同名的小号 h2）。 */
+/** MediaRow 分栏标题（用精确名称，避开统计卡里文案不同的小号 h2）。 */
 function sectionHeading(page: Page, name: string) {
-  return page.locator("h2.text-xl", { hasText: name });
+  return page.getByRole("heading", { level: 2, name, exact: true });
 }
 
 /** 按断点从首页进入图书或音乐：手机走底部标签栏，平板／桌面走顶部主导航。 */
