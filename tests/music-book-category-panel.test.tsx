@@ -455,6 +455,13 @@ describe("DashboardIntro tabs", () => {
     });
     const pill = tablist.querySelector('[aria-hidden="true"]');
     expect(pill).toHaveStyle({ top: "0px", width: "64px", height: "40px" });
+    const styleAfterFirst = (pill as HTMLElement).getAttribute("style");
+
+    // 尺寸未变时跳过 setState，style 引用保持稳定。
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect((pill as HTMLElement).getAttribute("style")).toBe(styleAfterFirst);
 
     Object.defineProperty(book, "offsetLeft", { configurable: true, get: () => 353 });
     Object.defineProperty(book, "offsetTop", { configurable: true, get: () => 420 });

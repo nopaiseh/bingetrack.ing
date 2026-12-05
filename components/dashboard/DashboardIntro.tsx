@@ -52,12 +52,17 @@ export default function DashboardIntro({
     const syncIndicator = () => {
       const activeButton = tabRefs.current[activeTab];
       if (!activeButton) return;
-      setIndicator({
+      const next = {
         left: activeButton.offsetLeft,
         width: activeButton.offsetWidth,
         top: activeButton.offsetTop,
         height: activeButton.offsetHeight,
-      });
+      };
+      setIndicator((prev) =>
+        prev.left === next.left && prev.width === next.width && prev.top === next.top && prev.height === next.height
+          ? prev
+          : next,
+      );
     };
 
     syncIndicator();

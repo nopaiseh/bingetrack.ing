@@ -67,7 +67,7 @@ describe("SearchFilterPanel", () => {
     expect(screen.getByRole("combobox", { name: "开始年份" })).toBeInTheDocument();
   });
 
-  it("keeps aria-controls on the advanced search-filters region that aria-expanded toggles", () => {
+  it("keeps search-filters mounted so desktop aria-controls can target it while collapsed", () => {
     const { rerender } = render(
       <SearchFilterPanel
         filters={EMPTY_FILTERS}
@@ -80,6 +80,7 @@ describe("SearchFilterPanel", () => {
         panelRef={createRef()}
       />,
     );
+    expect(document.getElementById("search-filter-panel")).toBeInTheDocument();
     expect(document.getElementById("search-filters")).toHaveAttribute("hidden");
     rerender(
       <SearchFilterPanel

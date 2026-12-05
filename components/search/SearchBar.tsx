@@ -1,6 +1,19 @@
 "use client";
 
-import type { RefObject } from "react";
+import { useSyncExternalStore, type RefObject } from "react";
+
+/** 与 MobileTabBar / .search-filter-sheet-collapsed 同一断点：≤767.98px 为手机。 */
+const NARROW_QUERY = "(max-width: 767.98px)";
+
+function subscribeNarrow(onChange: () => void) {
+  const query = window.matchMedia?.(NARROW_QUERY);
+  query?.addEventListener("change", onChange);
+  return () => query?.removeEventListener("change", onChange);
+}
+
+function getNarrow() {
+  return window.matchMedia?.(NARROW_QUERY).matches ?? false;
+}
 
 /** 搜索词输入框和筛选开关。输入框与按钮同一行，放不下时由 .search-bar-row 换行。 */
 export default function SearchBar({
@@ -24,6 +37,10 @@ export default function SearchBar({
   hasActiveAdvancedFilters: boolean;
   onToggleAdvanced: () => void;
 }) {
+  // 手机：整块 #search-filter-panel 随开关显隐；桌面：面板常显，#search-filters 才是真正折叠区。
+  const isNarrow = useSyncExternalStore(subscribeNarrow, getNarrow, () => false);
+  const filterControlsId = isNarrow ? "search-filter-panel" : "search-filters";
+
   return (
     <div className="search-bar-row group relative">
       <div className="relative min-w-0 flex-1">
@@ -73,8 +90,8 @@ export default function SearchBar({
       <button
         type="button"
         aria-expanded={showAdvanced}
-        aria-controls="search-filters"
-        onClick={/* 展开类型、地区、语言和年份；手机同时展开整块人物／状态／排序面板。 */ onToggleAdvanced}
+        aria-controls={filterControlsId}
+        onClick={/* 手机展开整块筛选面板；桌面展开类型、地区、语言和年份。 */ onToggleAdvanced}
         className={`search-bar-control inline-flex min-h-10 shrink-0 items-center gap-2 px-4 py-2 text-sm font-medium ${
           showAdvanced || hasActiveAdvancedFilters ? "filter-option-active" : "filter-option"
         }`}
