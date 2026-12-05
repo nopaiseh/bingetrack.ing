@@ -45,6 +45,7 @@ vi.mock("@/lib/functions/media-repo", () => ({
   getBookStats: vi.fn(async () => ({})),
   getAlbumStats: vi.fn(async () => ({})),
   fetchStatsServer: vi.fn(async () => ({ total: 0, watched: 0, watching: 0, want: 0, upcoming: 0 })),
+  fetchMovieRowsServer: vi.fn(async () => ({ next: [], top: [], genres: [] })),
   getSitemapMediaEntries: vi.fn(async () => []),
 }));
 vi.mock("@/lib/functions/album-repo", () => ({
