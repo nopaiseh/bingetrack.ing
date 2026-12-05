@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { SeasonInfo } from "@/lib/types";
 import { seasonListLabel } from "@/lib/season-label";
+import SectionHeader from "@/components/SectionHeader";
 import { WatchStatusBadge, type WatchStatusId } from "@/components/watch-status";
 
 /** 已看完、看过一部分、还没看；徽标只吃数据库枚举，未看单独渲染。 */
@@ -84,12 +85,7 @@ function SeasonListItem({ seriesId, season }: { seriesId: string; season: Season
 export default function SeasonRow({ seriesId, seasons }: { seriesId: string; seasons: SeasonInfo[] }) {
   return (
     <div className="mt-12 md:mb-12">
-      <div className="mb-5 flex items-center gap-2 border-b border-white/10 pb-3">
-        <h2 className="text-xl font-bold tracking-wide text-white">季度列表</h2>
-        {seasons.length > 0 ? (
-          <span className="text-xs font-medium tracking-normal text-fg-subtle">共 {seasons.length} 季</span>
-        ) : null}
-      </div>
+      <SectionHeader title="季度列表" meta={seasons.length > 0 ? `共 ${seasons.length} 季` : undefined} />
       {seasons.length === 0 ? (
         <div className="surface-muted rounded-xl border border-white/10 px-6 py-10 text-center text-sm text-fg-muted">
           暂无季集数据

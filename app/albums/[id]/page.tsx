@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import AlbumDetailHeader from "@/components/AlbumDetailHeader";
 import AlbumTracklist from "@/components/AlbumTracklist";
 import MediaRow from "@/components/MediaRow";
+import SectionHeader from "@/components/SectionHeader";
 import { getCachedAlbumDetail } from "@/lib/functions/cached-media";
 import type { AlbumSeriesMembership } from "@/lib/types/album";
 import type { Metadata } from "next";
@@ -60,7 +61,7 @@ export default async function AlbumDetailPage({ params }: { params: Promise<{ id
         ownership={album.ownership}
       />
       <div className="container mx-auto max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
-        <h2 className="mb-4 text-lg font-semibold text-fg">曲目</h2>
+        <SectionHeader title="曲目" />
         <AlbumTracklist tracks={album.tracks} albumId={album.media.id} />
         <AlbumSeriesRows series={album.series} />
       </div>

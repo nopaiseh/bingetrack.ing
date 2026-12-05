@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import LetterTile from "@/components/LetterTile";
+import SectionHeader from "@/components/SectionHeader";
 import { buildRelatedSongRelationLabel } from "@/lib/song/related-label";
 import { publicPathForDbType } from "@/lib/media-types";
 import type { RelatedSong } from "@/lib/types/song";
@@ -32,9 +33,7 @@ export default function SongRelatedSection({
 
   return (
     <section aria-labelledby="song-related-heading">
-      <h2 id="song-related-heading" className="mb-4 text-lg font-semibold text-fg">
-        相关歌曲
-      </h2>
+      <SectionHeader id="song-related-heading" title="相关歌曲" />
       <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {visible.map((song) => {
           const href = `${publicPathForDbType("music", song.id)}?from=${encodeURIComponent(`/music/${currentSongId}`)}`;

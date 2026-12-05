@@ -21,7 +21,7 @@ const media: Media = {
 
 test("renders placeholder when casts list is empty", () => {
   render(<MediaInformation media={{ ...media, casts: [] }} seasons={null} />);
-  const castSection = screen.getByRole("heading", { name: "演员" }).parentElement!.parentElement!;
+  const castSection = screen.getByRole("heading", { name: "演员" }).closest("section")!;
   expect(within(castSection).getByText("-")).toBeInTheDocument();
 });
 

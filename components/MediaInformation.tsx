@@ -8,6 +8,7 @@ import { isUpcomingDate } from "@/lib/upcoming";
 import SearchTag from "./SearchTag";
 import { ratingTierLabel } from "./MediaRatingBadge";
 import SeasonRow from "./SeasonRow";
+import SectionHeader from "./SectionHeader";
 import ClampedCopy from "./ClampedCopy";
 import LetterTile from "./LetterTile";
 import { resolveWatchStatus, WATCH_STATUSES } from "./watch-status";
@@ -259,15 +260,13 @@ export default function MediaInformation({
 
         <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
           <section>
-            <h2 className="text-lg font-semibold text-fg">剧情简介</h2>
-            <div className="mt-3">
-              <ClampedCopy
-                text={media.summary || "暂无简介。"}
-                persistClamp
-                expandLabel="展开全文 ↓"
-                collapseLabel="收起全文 ↑"
-              />
-            </div>
+            <SectionHeader title="剧情简介" />
+            <ClampedCopy
+              text={media.summary || "暂无简介。"}
+              persistClamp
+              expandLabel="展开全文 ↓"
+              collapseLabel="收起全文 ↑"
+            />
           </section>
 
           <aside className="surface-panel rounded-2xl p-4 sm:p-5">
@@ -308,12 +307,7 @@ export default function MediaInformation({
         </div>
 
         <section className="mt-10" aria-label="演员">
-          <div className="mb-4 flex items-baseline gap-2">
-            <h2 className="text-lg font-semibold text-fg">演员</h2>
-            {(media.casts?.length ?? 0) > 0 ? (
-              <span className="font-mono text-sm text-fg-muted">{media.casts?.length}</span>
-            ) : null}
-          </div>
+          <SectionHeader title="演员" meta={(media.casts?.length ?? 0) > 0 ? media.casts?.length : undefined} />
           <CastRoster media={media} />
         </section>
 
