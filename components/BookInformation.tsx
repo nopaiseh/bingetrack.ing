@@ -6,6 +6,7 @@ import ClampedCopy from "@/components/ClampedCopy";
 import LetterTile from "@/components/LetterTile";
 import ReadStatusSegment from "@/components/ReadStatusSegment";
 import SearchTag from "@/components/SearchTag";
+import SectionHeader from "@/components/SectionHeader";
 import { ratingTierLabel } from "@/components/MediaRatingBadge";
 import type { Media } from "@/lib/types";
 
@@ -204,15 +205,13 @@ export default function BookInformation({
 
         <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
           <section>
-            <h2 className="text-lg font-semibold text-fg">简介</h2>
-            <div className="mt-3">
-              <ClampedCopy
-                text={media.summary || "暂无简介。"}
-                persistClamp
-                expandLabel="展开全文 ↓"
-                collapseLabel="收起全文 ↑"
-              />
-            </div>
+            <SectionHeader title="简介" />
+            <ClampedCopy
+              text={media.summary || "暂无简介。"}
+              persistClamp
+              expandLabel="展开全文 ↓"
+              collapseLabel="收起全文 ↑"
+            />
           </section>
 
           <aside className="surface-panel rounded-2xl p-4 sm:p-5">

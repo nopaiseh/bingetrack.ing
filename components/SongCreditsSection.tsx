@@ -1,5 +1,6 @@
 import Link from "next/link";
 import LetterTile from "@/components/LetterTile";
+import SectionHeader from "@/components/SectionHeader";
 import { SONG_CREDIT_SECTION_LABELS } from "@/lib/song/credit-labels";
 import { publicPersonDetailPath } from "@/lib/media-types";
 import type { SongCreditPerson, SongCreditRole, SongDetail } from "@/lib/types/song";
@@ -47,9 +48,7 @@ export default function SongCreditsSection({
 
   return (
     <section aria-labelledby="song-credits-heading">
-      <h2 id="song-credits-heading" className="mb-4 text-lg font-semibold text-fg">
-        演职
-      </h2>
+      <SectionHeader id="song-credits-heading" title="演职" />
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {groups.map(({ role, label, people }) => (
           <li key={role} className="surface-panel min-w-0 rounded-2xl p-4">

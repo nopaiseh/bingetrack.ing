@@ -22,8 +22,12 @@ describe("HorizontalMediaScroller", () => {
       </HorizontalMediaScroller>,
     );
 
-    expect(screen.getByRole("heading", { level: 2, name: "我已看" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /查看全部/ })).toHaveAttribute("href", "/shows");
+    const heading = screen.getByRole("heading", { level: 2, name: "我已看" });
+    expect(heading).toBeInTheDocument();
+    expect(heading.closest("div")!.parentElement!).toHaveClass("mb-3", "border-b", "border-white/10");
+    const viewAll = screen.getByRole("link", { name: /查看全部/ });
+    expect(viewAll).toHaveAttribute("href", "/shows");
+    expect(viewAll).toHaveClass("min-h-6");
     const scroller = screen.getByRole("group", { name: "我已看列表" });
     expect(scroller).toHaveAttribute("tabindex", "0");
     expect(scroller).toHaveAttribute("aria-label", "我已看列表");
@@ -31,6 +35,9 @@ describe("HorizontalMediaScroller", () => {
     expect(scroller.className).not.toMatch(/(?:^|\s)scroll-smooth(?:\s|$)/);
     expect(scroller.className).toContain("snap-x");
     expect(scroller.className).toContain("snap-mandatory");
+    expect(scroller.className).toContain("py-1");
+    expect(scroller.className).not.toContain("pt-4");
+    expect(scroller.className).not.toContain("-mb-8");
     expect(container.querySelector("[class*='w-40']")?.className).toContain("sm:w-48");
   });
 

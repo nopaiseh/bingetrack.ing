@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import HoverPrefetchLink from "@/components/HoverPrefetchLink";
+import SectionHeader from "@/components/SectionHeader";
 import { edgeFadeMask } from "@/lib/edge-fade-mask";
 import { scrollBehavior } from "@/lib/scroll-behavior";
 import { useHorizontalScrollEdges } from "@/hooks/useHorizontalScrollEdges";
@@ -12,11 +13,11 @@ export const HORIZONTAL_MEDIA_CARD_WIDTH_CLASS = "w-40 sm:w-48";
 /** 横滑行内单卡外壳：固定宽度、scroll-snap、焦点环。 */
 export const HORIZONTAL_MEDIA_CARD_CLASS = `surface-card interactive-media-card group flex ${HORIZONTAL_MEDIA_CARD_WIDTH_CLASS} flex-none snap-start cursor-pointer flex-col overflow-hidden rounded-xl focus-ring last:snap-end`;
 
-/** 2:3 海报行翻页钮垂直位置（封面中线，含 scroller 上内边距）。 */
-export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_POSTER = "top-[8.5rem] sm:top-[10rem]";
+/** 2:3 海报行翻页钮垂直位置（封面中线，含 scroller 上内边距 pt-1）。 */
+export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_POSTER = "top-[7.75rem] sm:top-[9.25rem]";
 
 /** 1:1 方封面行翻页钮垂直位置。 */
-export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_SQUARE = "top-[6rem] sm:top-[7rem]";
+export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_SQUARE = "top-[5.25rem] sm:top-[6.25rem]";
 
 const SCROLL_BTN_CLASS =
   "surface-panel focus-ring absolute z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full text-fg-secondary shadow-lg shadow-black/40 transition-colors duration-200 hover:border-white/30 hover:bg-white/15 hover:text-white active:scale-95 motion-reduce:active:scale-100";
@@ -94,19 +95,21 @@ export default function HorizontalMediaScroller({
 
   return (
     <section aria-labelledby={headingId} className={`relative min-w-0 ${className}`.trim()}>
-      <div className="mb-5 flex items-end justify-between border-b border-white/10 pr-1 pb-3">
-        <h2 id={headingId} className="text-xl font-bold tracking-wide text-fg">
-          {title}
-        </h2>
-        {viewAllLink ? (
-          <HoverPrefetchLink
-            href={viewAllLink}
-            className="focus-ring rounded-sm text-sm uppercase tracking-wider text-fg-secondary transition-all duration-300 hover:text-[var(--accent-hover)]"
-          >
-            查看全部 &rarr;
-          </HoverPrefetchLink>
-        ) : null}
-      </div>
+      <SectionHeader
+        id={headingId}
+        title={title}
+        tight
+        action={
+          viewAllLink ? (
+            <HoverPrefetchLink
+              href={viewAllLink}
+              className="focus-ring inline-flex min-h-6 items-center rounded-sm text-sm uppercase tracking-wider text-fg-secondary transition-all duration-300 hover:text-[var(--accent-hover)]"
+            >
+              查看全部 &rarr;
+            </HoverPrefetchLink>
+          ) : null
+        }
+      />
 
       <div className="relative min-w-0">
         <button
@@ -146,7 +149,7 @@ export default function HorizontalMediaScroller({
           aria-label={label}
           onKeyDown={onKeyDown}
           style={edgeFadeMask(canScrollLeft, canScrollRight, "3rem")}
-          className="no-scrollbar -mb-8 flex snap-x snap-mandatory space-x-4 overflow-x-auto overscroll-x-contain scroll-px-1 px-1 pb-12 pt-4 motion-safe:scroll-smooth focus-ring"
+          className="no-scrollbar flex snap-x snap-mandatory space-x-4 overflow-x-auto overscroll-x-contain scroll-px-1 px-1 py-1 motion-safe:scroll-smooth focus-ring"
         >
           {children}
         </div>

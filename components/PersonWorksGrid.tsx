@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import LetterTile from "@/components/LetterTile";
+import SectionHeader from "@/components/SectionHeader";
 import { albumReleaseKindLabel } from "@/lib/album-display";
 import { publicPathForDbType } from "@/lib/media-types";
 import type { PersonRoleGroup, PersonWorkItem } from "@/lib/types/person";
@@ -66,9 +67,7 @@ export function PersonRoleWorksSection({
 
   return (
     <section className="mt-12" aria-labelledby={headingId}>
-      <h2 id={headingId} className="mb-6 text-xl font-semibold text-fg">
-        {heading}
-      </h2>
+      <SectionHeader id={headingId} title={heading} />
       <div className="space-y-10">
         {visible.map((group) => (
           <div key={`${heading}-${group.role}`}>
