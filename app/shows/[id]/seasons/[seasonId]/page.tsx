@@ -93,7 +93,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
   const jsonLd = buildSeasonJsonLd(series, seasonData.season, episodesForJsonLd);
 
   return (
-    <div className="pb-8 pt-24 md:pb-16 text-fg">
+    <div className="page-top pb-8 md:pb-16 text-fg">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <div className="container mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-8">
         <BackLink href={`/shows/${id}`} label={`返回《${series.title}》`} />

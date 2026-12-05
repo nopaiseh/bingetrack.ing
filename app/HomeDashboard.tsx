@@ -302,7 +302,7 @@ export default function HomeDashboard({
     <div className="flex flex-col gap-4 sm:gap-5">
       {upcomingHero}
       <div
-        className={`container mx-auto flex max-w-7xl flex-col gap-4 px-4 pb-8 sm:gap-5 sm:px-6 md:pb-12 lg:px-8 ${hasUpcomingLead ? "pt-2 sm:pt-3" : "pt-20 sm:pt-22 lg:pt-24"}`}
+        className={`container mx-auto flex max-w-7xl flex-col gap-4 px-4 pb-8 sm:gap-5 sm:px-6 md:pb-12 lg:px-8 ${hasUpcomingLead ? "pt-2 sm:pt-3" : "page-top"}`}
       >
         {continueWatchingRail}
         {continueListeningRail}

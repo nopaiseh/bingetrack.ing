@@ -128,7 +128,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false);
       }}
     >
-      <div className="relative z-10 container mx-auto max-w-7xl px-4 pb-10 pt-20 sm:px-6 sm:pb-10 sm:pt-22 lg:px-8 lg:pb-12 lg:pt-24">
+      <div className="relative z-10 container mx-auto max-w-7xl page-top px-4 pb-10 sm:px-6 sm:pb-10 lg:px-8 lg:pb-12">
         {/* 桌面贴齐海报本体（不含进度条）；手机不强制同高，避免大片空白。 */}
         <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 xl:gap-14">
           {/* 左侧三段：顶栏徽标／日期、中部片名简介、底部倒计时与 CTA。 */}

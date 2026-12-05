@@ -5,8 +5,8 @@ export default function Loading() {
   return (
     <>
       <h1 className="sr-only">专辑</h1>
-      <div className="relative min-h-[60vh] pt-14 text-fg" aria-busy="true" aria-label="正在加载专辑">
-        <div className="container relative z-1 mx-auto w-full max-w-7xl px-4 pb-8 pt-12 sm:px-6 md:pb-12 lg:px-8">
+      <div className="relative min-h-[60vh] page-top text-fg" aria-busy="true" aria-label="正在加载专辑">
+        <div className="container relative z-1 mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
           <div className="mb-8 grid grid-cols-2 gap-3.5 sm:gap-4 md:mb-10 md:grid-cols-3 lg:grid-cols-5">
             {Array.from({ length: 5 }, (_, index) => (
               <div

@@ -185,7 +185,7 @@ export default function MediaInformation({
 
   return (
     <>
-      <header className="container mx-auto max-w-7xl px-4 pb-8 pt-24 sm:px-6 lg:px-8">
+      <header className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
         <Suspense fallback={<DefaultMediaBackLink type={publicType} />}>
           <MediaBackLink type={publicType} />
         </Suspense>
