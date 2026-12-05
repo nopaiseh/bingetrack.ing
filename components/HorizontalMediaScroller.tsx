@@ -13,11 +13,11 @@ export const HORIZONTAL_MEDIA_CARD_WIDTH_CLASS = "w-40 sm:w-48";
 /** 横滑行内单卡外壳：固定宽度、scroll-snap、焦点环。 */
 export const HORIZONTAL_MEDIA_CARD_CLASS = `surface-card interactive-media-card group flex ${HORIZONTAL_MEDIA_CARD_WIDTH_CLASS} flex-none snap-start cursor-pointer flex-col overflow-hidden rounded-xl focus-ring last:snap-end`;
 
-/** 2:3 海报行翻页钮垂直位置（封面中线，含 scroller 上内边距 pt-1）。 */
-export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_POSTER = "top-[7.75rem] sm:top-[9.25rem]";
+/** 2:3 海报行翻页钮垂直位置（封面中线，含 scroller 上内边距 pt-3）。 */
+export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_POSTER = "top-[8.25rem] sm:top-[9.75rem]";
 
 /** 1:1 方封面行翻页钮垂直位置。 */
-export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_SQUARE = "top-[5.25rem] sm:top-[6.25rem]";
+export const HORIZONTAL_MEDIA_SCROLL_BTN_TOP_SQUARE = "top-[5.75rem] sm:top-[6.75rem]";
 
 const SCROLL_BTN_CLASS =
   "surface-panel focus-ring absolute z-20 size-10 -translate-y-1/2 items-center justify-center rounded-full text-fg-secondary shadow-lg shadow-black/40 transition-colors duration-200 hover:border-white/30 hover:bg-white/15 hover:text-white active:scale-95 motion-reduce:active:scale-100";
@@ -48,6 +48,8 @@ type HorizontalMediaScrollerProps = {
 /**
  * 站内横向媒体行共用外壳：统一标题栏、边缘渐隐、翻页按钮与方向键。
  * 桌面与手机均在可滚动方向显示翻页钮；焦点落在列表上时左右方向键翻页。
+ * 滚动区用 pt-3/-mt-2 与 SectionHeader tight 合成约 16px 到海报，并为 hover／聚焦环留空；
+ * pb-8/-mb-6 替代原来的 pb-12/-mb-8，给阴影与底侧聚焦环留空且少占布局。
  */
 export default function HorizontalMediaScroller({
   title,
@@ -149,7 +151,7 @@ export default function HorizontalMediaScroller({
           aria-label={label}
           onKeyDown={onKeyDown}
           style={edgeFadeMask(canScrollLeft, canScrollRight, "3rem")}
-          className="no-scrollbar flex snap-x snap-mandatory space-x-4 overflow-x-auto overscroll-x-contain scroll-px-1 px-1 py-1 motion-safe:scroll-smooth focus-ring"
+          className="no-scrollbar -mt-2 -mb-6 flex snap-x snap-mandatory space-x-4 overflow-x-auto overscroll-x-contain scroll-px-1 px-1 pb-8 pt-3 motion-safe:scroll-smooth focus-ring"
         >
           {children}
         </div>

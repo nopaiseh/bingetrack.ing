@@ -35,8 +35,12 @@ describe("HorizontalMediaScroller", () => {
     expect(scroller.className).not.toMatch(/(?:^|\s)scroll-smooth(?:\s|$)/);
     expect(scroller.className).toContain("snap-x");
     expect(scroller.className).toContain("snap-mandatory");
-    expect(scroller.className).toContain("py-1");
+    expect(scroller.className).toContain("pt-3");
+    expect(scroller.className).toContain("-mt-2");
+    expect(scroller.className).toContain("pb-8");
+    expect(scroller.className).toContain("-mb-6");
     expect(scroller.className).not.toContain("pt-4");
+    expect(scroller.className).not.toContain("pb-12");
     expect(scroller.className).not.toContain("-mb-8");
     expect(container.querySelector("[class*='w-40']")?.className).toContain("sm:w-48");
   });
