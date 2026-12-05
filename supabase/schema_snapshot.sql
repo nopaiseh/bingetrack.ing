@@ -1869,15 +1869,16 @@ CREATE OR REPLACE FUNCTION "public"."search_media"("p_query" "text" DEFAULT NULL
     where scope.term is not null
       and not scope.require_person
     union
+    -- 标题命中只读基表列，避免为收集 id 而展开 v_all_media。
     select m.id
-    from public.v_all_media m cross join scope
+    from public.media_items m cross join scope
     where scope.term is not null
       and not scope.require_person
       and m.type::text = any(scope.searched_types)
       and (m.title ilike scope.pattern escape E'\\' or m.alternate_title ilike scope.pattern escape E'\\')
     union
     select m.id
-    from public.v_all_media m cross join scope
+    from public.media_items m cross join scope
     where scope.term is not null
       and not scope.require_person
       and scope.series_only
@@ -1901,20 +1902,55 @@ CREATE OR REPLACE FUNCTION "public"."search_media"("p_query" "text" DEFAULT NULL
         not scope.series_only
         or exists (select 1 from public.media_item_series s where s.media_item_id = mc.media_item_id)
       )
+  ), result_ids as (
+    -- 关键词：matched 已含标题／系列名／演职命中。
+    select id from matched
+    where exists (select 1 from scope s where s.term is not null)
+    union
+    -- 无关键词 + 系列浏览：系列成员 ∪（可选）类型命中。
+    select id from series_members
+    where exists (select 1 from scope s where s.term is null and s.series_only)
+    union
+    select mi.id
+    from public.media_items mi
+    cross join scope
+    where scope.term is null
+      and scope.series_only
+      and cardinality(scope.searched_types) > 0
+      and mi.type::text = any(scope.searched_types)
+    union
+    -- 无关键词、非系列：按类型浏览；无类型则取目录可见类型的全部 id。
+    select mi.id
+    from public.media_items mi
+    cross join scope
+    where scope.term is null
+      and not scope.series_only
+      and cardinality(scope.searched_types) > 0
+      and mi.type::text = any(scope.searched_types)
+    union
+    select mi.id
+    from public.media_items mi
+    cross join scope
+    where scope.term is null
+      and not scope.series_only
+      and cardinality(scope.searched_types) = 0
+      and mi.type in (
+        'movie'::public.media_type,
+        'tv_show'::public.media_type,
+        'album'::public.media_type,
+        'music'::public.media_type,
+        'book'::public.media_type
+      )
   )
+  -- 顶层必须是裸的 id = any(array(...))，CASE 会阻止谓词下推进 v_all_media。
   select m.*
-  from public.v_all_media m cross join scope
-  where case
-    when scope.term is not null then m.id in (select id from matched)
-    when scope.series_only and cardinality(scope.searched_types) > 0
-      then m.type::text = any(scope.searched_types) or m.id in (select id from series_members)
-    when scope.series_only then m.id in (select id from series_members)
-    when cardinality(scope.searched_types) > 0 then m.type::text = any(scope.searched_types)
-    else true
-  end;
+  from public.v_all_media m
+  where m.id = any(array(select id from result_ids));
 $$;
 
 ALTER FUNCTION "public"."search_media"("p_query" "text", "p_types" "text"[], "p_series_only" boolean, "p_credit_roles" "text"[]) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."search_media"("p_query" "text", "p_types" "text"[], "p_series_only" boolean, "p_credit_roles" "text"[]) IS 'Search v_all_media by keyword / type / series / credit role; filter ids before expanding the view.';
 
 SET default_tablespace = '';
 

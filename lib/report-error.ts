@@ -15,46 +15,113 @@ export function isExpectedDbError(code?: string | null): boolean {
   return code != null && (EXPECTED_DB_ERROR_CODES as readonly string[]).includes(code);
 }
 
+/** 上报／挂到错误上的库侧文案最大长度，避免回显过长用户参数。 */
+const DB_TEXT_MAX = 300;
+
 /** PostgREST／Postgres 错误上常见的可诊断字段（不含请求体或用户数据）。 */
 export type DbErrorFields = {
   code?: string;
   message?: string;
   details?: string | null;
   hint?: string | null;
+  /**
+   * HTTP 状态码（来自 PostgREST 响应；低基数，可作 Sentry tag）。
+   * 刻意不用 `status`：`isTransientError` 会沿 cause 链读 `.status` 并误加重试。
+   */
+  httpStatus?: number;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** 判断是否像 PostgREST／Postgres 错误对象（有 code／details／hint 之一）。 */
-function hasDbErrorShape(value: unknown): value is DbErrorFields {
-  if (!isRecord(value)) return false;
-  return typeof value.code === "string" || typeof value.details === "string" || typeof value.hint === "string";
+/** 去掉空白；空串视为无内容；超长截断。 */
+function clipDbText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  return trimmed.length > DB_TEXT_MAX ? trimmed.slice(0, DB_TEXT_MAX) : trimmed;
 }
 
-/** 从对象上只拷贝 code／message／details／hint，避免把其它属性（如请求上下文）带进 Sentry。 */
+/** details 可为 null（库侧显式空）；空串／纯空白视为无；超长截断。 */
+function clipDbDetails(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  return clipDbText(value);
+}
+
+/** 判断是否像 PostgREST／Postgres 错误对象（有 code／details／hint／httpStatus／dbMessage 之一）。 */
+function hasDbErrorShape(value: unknown): value is DbErrorFields & Record<string, unknown> {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value.code === "string" ||
+    typeof value.details === "string" ||
+    typeof value.hint === "string" ||
+    typeof value.httpStatus === "number" ||
+    typeof value.dbMessage === "string"
+  );
+}
+
+/** 库侧原文：优先 dbMessage；MediaRepositoryError 不用包装 Error.message；规范化 cause 用空 dbMessage 挡住合成文案。 */
+function pickDbMessage(value: Record<string, unknown>): string | undefined {
+  if ("dbMessage" in value) return clipDbText(value.dbMessage);
+  if (value.name === "MediaRepositoryError") return undefined;
+  return clipDbText(value.message);
+}
+
+/** 从对象上只拷贝 code／message／details／hint／httpStatus，避免把其它属性（如请求上下文）带进 Sentry。 */
 export function pickDbErrorFields(value: unknown): DbErrorFields | null {
   if (!hasDbErrorShape(value)) return null;
   return {
-    code: typeof value.code === "string" ? value.code : undefined,
-    message: typeof value.message === "string" ? value.message : undefined,
-    details: typeof value.details === "string" ? value.details : value.details === null ? null : undefined,
-    hint: typeof value.hint === "string" ? value.hint : value.hint === null ? null : undefined,
+    code: typeof value.code === "string" && value.code.trim() ? value.code : undefined,
+    message: pickDbMessage(value),
+    details: clipDbDetails(value.details),
+    hint: value.hint === null ? null : clipDbText(value.hint),
+    httpStatus: typeof value.httpStatus === "number" ? value.httpStatus : undefined,
   };
 }
 
 /**
- * 将纯 PostgREST 错误对象收成 Error，并挂上 code／message／details／hint，
+ * 将纯 PostgREST 错误对象收成 Error，并挂上 code／message／details／hint／httpStatus，
  * 以便 `Error.cause` 链能被 Sentry 展示；已是 Error 或非数据库形状时原样返回。
+ * 注意：cause 上绝不挂 `.status`，以免 `isTransientError` 误判加重试。
  */
 export function normalizeDbErrorCause(cause: unknown): unknown {
   if (cause == null || cause instanceof Error) return cause;
   const fields = pickDbErrorFields(cause);
   if (!fields) return cause;
-  const err = new Error(fields.message ?? fields.code ?? "Database error");
+  const err = new Error(
+    fields.message ?? fields.code ?? (fields.httpStatus != null ? `HTTP ${fields.httpStatus}` : "Database error"),
+  );
   err.name = fields.code ?? "PostgrestError";
-  return Object.assign(err, fields);
+  // 跳过 undefined／message：message 已写入 Error.message；空 dbMessage 阻止误用合成文案。
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== undefined && key !== "message") Object.assign(err, { [key]: value });
+  }
+  Object.assign(err, { dbMessage: fields.message ?? "" });
+  return err;
+}
+
+/**
+ * 把 PostgREST 响应上的 HTTP 状态并入错误 cause（只保留可诊断字段，不含请求体／用户数据）。
+ * 字段名为 `httpStatus`（不是 `status`），避免 withRetry／isTransientError 沿 cause 链误加重试。
+ */
+export function attachDbErrorStatus(error: unknown, httpStatus: number | undefined): unknown {
+  if (httpStatus == null || !Number.isFinite(httpStatus)) return error;
+  const fields = pickDbErrorFields(error);
+  const message =
+    fields?.message ??
+    clipDbText(
+      error instanceof Error
+        ? error.message
+        : isRecord(error) && typeof error.message === "string"
+          ? error.message
+          : undefined,
+    );
+  return {
+    ...(fields ?? {}),
+    ...(message != null && fields?.message == null ? { message } : {}),
+    httpStatus,
+  };
 }
 
 /** 沿 cause／error 链查找第一组数据库错误字段（最多 6 层）。 */
@@ -97,6 +164,7 @@ export function reportHandledError(message: string, error: unknown): void {
   const query = findFailedQuery(error);
   const tags: Record<string, string> = {};
   if (db?.code) tags["db.code"] = db.code;
+  if (db?.httpStatus != null) tags["db.http_status"] = String(db.httpStatus);
   if (query) tags["db.query"] = query;
 
   Sentry.captureException(error, {
@@ -113,6 +181,7 @@ export function reportHandledError(message: string, error: unknown): void {
             message: db.message ?? null,
             details: db.details ?? null,
             hint: db.hint ?? null,
+            http_status: db.httpStatus ?? null,
             query: query ?? null,
           },
         }

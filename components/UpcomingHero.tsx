@@ -129,8 +129,9 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
       }}
     >
       <div className="relative z-10 container mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-6 sm:pb-10 sm:pt-22 lg:px-8 lg:pb-12 lg:pt-24">
-        <div className="grid items-center gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 xl:gap-14">
-          {/* 左侧：倒计时、标题、类型标签与简介；宽度对齐站点内容栏。 */}
+        {/* 桌面贴齐海报本体（不含进度条）；手机不强制同高，避免大片空白。 */}
+        <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 xl:gap-14">
+          {/* 左侧三段：顶栏徽标／日期、中部片名简介、底部倒计时与 CTA。 */}
           <div
             id="upcoming-panel"
             key={`panel-${currentItem.id}`}
@@ -138,35 +139,35 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             aria-roledescription="条目"
             aria-label={hasMultiple ? `第 ${activeIndex + 1} 条，共 ${upcomingList.length} 条` : undefined}
             aria-live={canRotate && !rotationPaused ? "off" : "polite"}
-            className="animate-spotlight-fade order-2 flex min-w-0 w-full max-w-xl flex-col justify-between sm:max-w-2xl lg:order-1 lg:max-w-[40rem]"
+            className="upcoming-hero-copy animate-spotlight-fade order-2 flex min-w-0 w-full flex-col lg:order-1"
           >
-            <div>
-              <div className="mb-4 flex flex-wrap items-center gap-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold tracking-wider text-[var(--accent-light)]">
-                  <span className="size-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
-                  {labels.badge}
-                </span>
-                <span className="text-xs font-mono text-fg-secondary">{releaseDateLabel}</span>
-                {currentItem.languages.length > 0 && (
-                  <span className="text-xs text-fg-secondary">{currentItem.languages.slice(0, 2).join(" / ")}</span>
-                )}
-              </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:gap-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold tracking-wider text-[var(--accent-light)]">
+                <span className="size-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
+                {labels.badge}
+              </span>
+              <span className="text-xs font-mono text-fg-secondary">{releaseDateLabel}</span>
+              {currentItem.languages.length > 0 && (
+                <span className="text-xs text-fg-secondary">{currentItem.languages.slice(0, 2).join(" / ")}</span>
+              )}
+            </div>
 
+            <div className="upcoming-hero-copy-body flex flex-1 flex-col py-4 sm:py-5 lg:py-6">
               <h2
-                className="font-display line-clamp-2 text-balance text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl"
+                className="font-display line-clamp-2 shrink-0 text-balance text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl xl:text-6xl"
                 title={currentItem.title}
               >
                 {currentItem.title}
               </h2>
 
               {currentItem.subtitle && (
-                <p className="mt-2 text-sm sm:text-base font-medium text-[var(--accent-light)] line-clamp-1">
+                <p className="mt-2 shrink-0 text-sm font-medium text-[var(--accent-light)] line-clamp-1 sm:mt-2.5 sm:text-base">
                   {currentItem.subtitle}
                 </p>
               )}
 
               {currentItem.genres.length > 0 && (
-                <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                <div className="upcoming-hero-genres mt-3 flex shrink-0 flex-wrap items-center gap-2 sm:mt-3.5">
                   {currentItem.genres.map((genre) => (
                     <span
                       key={genre}
@@ -179,15 +180,13 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               )}
 
               {currentItem.summary && (
-                <div className="mt-4">
-                  <p className="max-w-xl text-sm leading-relaxed text-fg-secondary line-clamp-3 sm:line-clamp-2 font-normal">
-                    {currentItem.summary}
-                  </p>
-                </div>
+                <p className="upcoming-hero-summary mt-3.5 min-h-0 text-sm leading-relaxed text-fg-secondary font-normal sm:mt-4">
+                  {currentItem.summary}
+                </p>
               )}
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 sm:mt-6">
+            <div className="mt-1 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 sm:mt-0">
               <p className="flex items-baseline gap-2">
                 <span className="sr-only">
                   {days <= 1 ? `${countdown.value}${labels.verb}` : `距${labels.verb}还有 ${days} 天`}
@@ -220,9 +219,9 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             </div>
           </div>
 
-          {/* 右侧大海报 + 轮播控件；窄屏居中叠在文案上方。 */}
+          {/* 右侧大海报 + 轮播控件；宽度见 globals.css --upcoming-poster-width，与左栏高度同源。 */}
           <div
-            className="order-1 mx-auto flex w-[min(100%,14rem)] shrink-0 flex-col gap-3 sm:w-64 lg:order-2 lg:mx-0 lg:w-80 xl:w-[22rem]"
+            className="upcoming-hero-poster-col order-1 mx-auto flex shrink-0 flex-col gap-3 lg:order-2 lg:mx-0"
             onTouchStart={(event) => {
               touchStartX.current = event.touches[0]?.clientX ?? null;
             }}
