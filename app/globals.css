@@ -484,6 +484,7 @@
 html {
   background-color: var(--canvas);
   min-height: 100%;
+  /* 锚点 / scrollIntoView / 焦点滚动留出固定导航；管理区在 admin.css 里清零。 */
   scroll-padding-top: var(--nav-offset);
 }
 
