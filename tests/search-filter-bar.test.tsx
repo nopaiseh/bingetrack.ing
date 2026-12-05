@@ -39,6 +39,13 @@ describe("SearchFilterPanel", () => {
     expect(screen.getByRole("button", { name: "导演" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "日期，降序" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByRole("combobox", { name: "开始年份" })).not.toBeInTheDocument();
+    const panel = document.getElementById("search-filter-panel");
+    expect(panel).not.toBeNull();
+    expect(panel).toHaveAttribute("data-collapsed", "1");
+    expect(panel).toHaveClass("search-filter-sheet-collapsed");
+    const personChips = personRow.querySelector("div.flex");
+    expect(personChips).toHaveClass("flex-wrap");
+    expect(personChips).not.toHaveClass("overflow-x-auto");
     const collapsed = document.getElementById("search-filters");
     expect(collapsed).not.toBeNull();
     expect(collapsed).toHaveAttribute("hidden");
@@ -48,12 +55,46 @@ describe("SearchFilterPanel", () => {
 
   it("keeps search-filters mounted when advanced filters are visible", () => {
     renderPanel(EMPTY_FILTERS, true);
-    const panel = document.getElementById("search-filters");
+    const panel = document.getElementById("search-filter-panel");
     expect(panel).not.toBeNull();
-    expect(panel).not.toHaveAttribute("hidden");
-    expect(panel).toHaveClass("flex");
-    expect(panel).not.toHaveClass("hidden");
+    expect(panel).toHaveAttribute("data-collapsed", "0");
+    expect(panel).not.toHaveClass("search-filter-sheet-collapsed");
+    const advanced = document.getElementById("search-filters");
+    expect(advanced).not.toBeNull();
+    expect(advanced).not.toHaveAttribute("hidden");
+    expect(advanced).toHaveClass("flex");
+    expect(advanced).not.toHaveClass("hidden");
     expect(screen.getByRole("combobox", { name: "开始年份" })).toBeInTheDocument();
+  });
+
+  it("keeps search-filters mounted so desktop aria-controls can target it while collapsed", () => {
+    const { rerender } = render(
+      <SearchFilterPanel
+        filters={EMPTY_FILTERS}
+        setFilters={vi.fn()}
+        advancedVisible={false}
+        genreOptions={["剧情"]}
+        regionOptions={["日本"]}
+        languageOptions={["日语"]}
+        yearOptions={["2020", "2024"]}
+        panelRef={createRef()}
+      />,
+    );
+    expect(document.getElementById("search-filter-panel")).toBeInTheDocument();
+    expect(document.getElementById("search-filters")).toHaveAttribute("hidden");
+    rerender(
+      <SearchFilterPanel
+        filters={EMPTY_FILTERS}
+        setFilters={vi.fn()}
+        advancedVisible={true}
+        genreOptions={["剧情"]}
+        regionOptions={["日本"]}
+        languageOptions={["日语"]}
+        yearOptions={["2020", "2024"]}
+        panelRef={createRef()}
+      />,
+    );
+    expect(document.getElementById("search-filters")).not.toHaveAttribute("hidden");
   });
 
   it("toggles status, reverses the sort, and reveals the year range", () => {

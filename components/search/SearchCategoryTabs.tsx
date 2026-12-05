@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import {
   SEARCH_CATEGORY_TABS,
   searchCategoryLabel,
   type SearchCategoryTab,
 } from "@/components/search/search-category-tabs";
 
-/** 按分类查看搜索结果的标签栏：横向可滚动、方向键切换、空分类禁用。 */
+/** 按分类查看搜索结果的标签栏：窄屏换行、方向键切换、空分类禁用。 */
 export default function SearchCategoryTabs({
   selected,
   counts,
@@ -23,20 +23,7 @@ export default function SearchCategoryTabs({
   /** 无 ?type= 时由计数自动选中最佳分类后提示一句。 */
   autoPicked?: boolean;
 }) {
-  const tablistRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Partial<Record<SearchCategoryTab, HTMLButtonElement | null>>>({});
-
-  useEffect(() => {
-    if (!selected) return;
-    const activeButton = tabRefs.current[selected];
-    const list = tablistRef.current;
-    if (!activeButton || !list) return;
-    const listRect = list.getBoundingClientRect();
-    const tabRect = activeButton.getBoundingClientRect();
-    if (tabRect.left < listRect.left || tabRect.right > listRect.right) {
-      activeButton.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-    }
-  }, [selected, counts, countsReady]);
 
   /** 仅在可选（非空）标签间移动；Home／End 跳到两端可选标签。 */
   function onTabListKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -66,14 +53,8 @@ export default function SearchCategoryTabs({
 
   return (
     <div className="mt-4">
-      <div
-        ref={tablistRef}
-        className="max-w-full overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        role="tablist"
-        aria-label="按分类查看搜索结果"
-        onKeyDown={onTabListKeyDown}
-      >
-        <div className="flex w-max min-w-full items-center gap-2 py-0.5">
+      <div className="max-w-full" role="tablist" aria-label="按分类查看搜索结果" onKeyDown={onTabListKeyDown}>
+        <div className="flex flex-wrap items-center gap-2 py-0.5">
           {SEARCH_CATEGORY_TABS.map((type) => {
             const count = countsReady ? counts?.[type] : undefined;
             const countLabel = !countsReady || count === undefined ? "…" : count === null ? "—" : String(count);
@@ -96,7 +77,7 @@ export default function SearchCategoryTabs({
                 onClick={() => {
                   if (!disabled) onSelect(type);
                 }}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${
+                className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40 ${
                   isSelected ? "filter-option-active" : "filter-option"
                 }`}
               >

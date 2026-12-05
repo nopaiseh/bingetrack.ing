@@ -1,6 +1,6 @@
 "use client";
 
-/** 一行筛选：左侧标题，右侧「全部」和可多选的圆角按钮；窄屏横向滚动不换行。 */
+/** 一行筛选：左侧标题，右侧「全部」和可多选的圆角按钮；窄屏换行，避免撑宽页面。 */
 export default function FilterOptionRow({
   label,
   options,
@@ -25,7 +25,7 @@ export default function FilterOptionRow({
       <span className="text-fg-muted mt-1.5 w-16 shrink-0 text-sm font-medium tracking-wider" aria-hidden="true">
         {label}
       </span>
-      <div className="-mx-1 flex max-w-full flex-1 items-center gap-x-3 overflow-x-auto px-1 pb-0.5 [scrollbar-width:thin] sm:flex-wrap sm:gap-y-2 sm:overflow-visible sm:pb-0">
+      <div className="flex max-w-full flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <button
           type="button"
           aria-pressed={isAllSelected}

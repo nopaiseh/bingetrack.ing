@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { deriveDashboardStats } from "@/components/dashboard/dashboard-stats";
 import MusicBookCategoryPanel from "@/components/dashboard/MusicBookCategoryPanel";
 import DashboardIntro from "@/components/dashboard/DashboardIntro";
@@ -353,6 +353,10 @@ describe("MusicBookCategoryPanel", () => {
 });
 
 describe("DashboardIntro tabs", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("exposes five tabs with keyboard switching and correct tab semantics", async () => {
     const user = userEvent.setup();
     const onSelectTab = vi.fn();
@@ -382,6 +386,13 @@ describe("DashboardIntro tabs", () => {
     expect(screen.getByRole("tab", { name: "音乐" })).toHaveAttribute("tabindex", "-1");
     expect(screen.getByRole("tab", { name: "音乐" })).toHaveAttribute("aria-controls", "dashboard-panel-music");
     expect(screen.getByRole("tab", { name: "图书" })).toHaveAttribute("aria-controls", "dashboard-panel-books");
+    for (const tab of tabs) {
+      expect(tab.className).toMatch(/\bmax-sm:min-h-10\b/);
+      expect(tab.className).not.toMatch(/(?:^|\s)min-h-10(?:\s|$)/);
+      expect(tab.className).toMatch(/\bpx-3\b/);
+    }
+    const tabTrack = screen.getByRole("tablist", { name: "仪表板视图" }).querySelector(".flex");
+    expect(tabTrack).toHaveClass("flex-wrap");
     // 页头「音乐」与音乐标签抬头均按曲目数；精确值在 aria-label。
     const musicStat = Array.from(document.querySelectorAll("dt")).find((dt) => dt.textContent === "音乐");
     expect(musicStat?.parentElement).toHaveTextContent("12");
@@ -390,6 +401,76 @@ describe("DashboardIntro tabs", () => {
     screen.getByRole("tab", { name: "总览" }).focus();
     await user.keyboard("{ArrowRight}");
     expect(onSelectTab).toHaveBeenCalledWith("电影");
+  });
+
+  it("resizes the active tab highlight when the tab track or window size changes", () => {
+    const observers: Array<{ callback: ResizeObserverCallback; observed: Element[] }> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observed: Element[] = [];
+        callback: ResizeObserverCallback;
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback;
+          observers.push(this);
+        }
+        observe(node: Element) {
+          this.observed.push(node);
+        }
+        disconnect() {
+          this.observed = [];
+        }
+      },
+    );
+
+    render(
+      <DashboardIntro
+        selectedYear="All Time"
+        totalMovies={1}
+        totalSeries={1}
+        totalTracks={12}
+        totalBooks={1}
+        runtimePercent={10}
+        tabs={TABS}
+        tabIds={TAB_IDS}
+        activeTab="图书"
+        onSelectTab={() => undefined}
+        years={["All Time"]}
+        onSelectYear={() => undefined}
+      />,
+    );
+
+    const book = screen.getByRole("tab", { name: "图书" });
+    const tablist = screen.getByRole("tablist", { name: "仪表板视图" });
+    Object.defineProperty(book, "offsetLeft", { configurable: true, get: () => 12 });
+    Object.defineProperty(book, "offsetTop", { configurable: true, get: () => 0 });
+    Object.defineProperty(book, "offsetWidth", { configurable: true, get: () => 64 });
+    Object.defineProperty(book, "offsetHeight", { configurable: true, get: () => 40 });
+    expect(observers.length).toBeGreaterThan(0);
+    expect(observers[0]!.observed).toContain(tablist);
+    expect(observers[0]!.observed).toContain(book);
+
+    act(() => {
+      observers[0]!.callback([], observers[0]! as unknown as ResizeObserver);
+    });
+    const pill = tablist.querySelector('[aria-hidden="true"]');
+    expect(pill).toHaveStyle({ top: "0px", width: "64px", height: "40px" });
+    const styleAfterFirst = (pill as HTMLElement).getAttribute("style");
+
+    // 尺寸未变时跳过 setState，style 引用保持稳定。
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect((pill as HTMLElement).getAttribute("style")).toBe(styleAfterFirst);
+
+    Object.defineProperty(book, "offsetLeft", { configurable: true, get: () => 353 });
+    Object.defineProperty(book, "offsetTop", { configurable: true, get: () => 420 });
+    Object.defineProperty(book, "offsetWidth", { configurable: true, get: () => 72 });
+    Object.defineProperty(book, "offsetHeight", { configurable: true, get: () => 36 });
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(pill).toHaveStyle({ top: "420px", width: "72px", height: "36px" });
   });
 
   it("页头计数用中文紧凑格式，精确值在 title／aria-label", () => {

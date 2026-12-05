@@ -34,6 +34,15 @@ test("渲染六个主要栏目并只标记首页为当前页", () => {
   expect(screen.queryByRole("link", { name: "专辑" })).not.toBeInTheDocument();
 });
 
+test("底部遮罩高度为 5.5rem（88px）加安全区，不再使用 8.75rem", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { resolve } = await import("node:path");
+  const css = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+  const scrimBlock = css.match(/\.mobile-tab-scrim\s*\{[^}]+\}/);
+  expect(scrimBlock?.[0]).toMatch(/height:\s*calc\(env\(safe-area-inset-bottom\)\s*\+\s*5\.5rem\)/);
+  expect(scrimBlock?.[0]).not.toMatch(/8\.75rem/);
+});
+
 test("详情等子路径按前缀标记所属栏目", () => {
   pathname.value = "/shows/abc";
   render(<MobileTabBar />);

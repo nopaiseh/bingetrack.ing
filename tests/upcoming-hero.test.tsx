@@ -224,6 +224,17 @@ test("海报栏保留宽高比 2/3，宽度由 upcoming-hero-poster-col 提供",
   expect(aspectBox?.className).toMatch(/aspect-\[2\/3\]/);
 });
 
+test("手机海报宽度变量为 11.5rem，桌面断点仍为 16／20／22rem", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { resolve } = await import("node:path");
+  const css = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+  expect(css).toMatch(/--upcoming-poster-width:\s*min\(100%,\s*11\.5rem\)/);
+  expect(css).toMatch(/--upcoming-poster-width:\s*16rem/);
+  expect(css).toMatch(/--upcoming-poster-width:\s*20rem/);
+  expect(css).toMatch(/--upcoming-poster-width:\s*22rem/);
+  expect(css).not.toMatch(/--upcoming-poster-width:\s*min\(100%,\s*14rem\)/);
+});
+
 test("无简介时文字列仍有最小高度类，不塌陷", () => {
   render(
     <UpcomingHero
