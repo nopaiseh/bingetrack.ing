@@ -37,9 +37,9 @@ describe("HorizontalMediaScroller", () => {
     expect(scroller.className).toContain("snap-x");
     expect(scroller.className).toContain("snap-mandatory");
     expect(scroller.className).toContain("pt-3");
+    expect(scroller.className).toContain("pb-3");
     expect(scroller.className).not.toContain("-mt-2");
-    expect(scroller.className).toContain("pb-8");
-    expect(scroller.className).toContain("-mb-6");
+    expect(scroller.className).not.toContain("-mb-6");
     expect(scroller.className).not.toContain("pt-4");
     expect(scroller.className).not.toContain("pb-12");
     expect(scroller.className).not.toContain("-mb-8");
