@@ -824,7 +824,8 @@ html {
     right: 0;
     bottom: 0;
     left: 0;
-    height: calc(env(safe-area-inset-bottom) + 8.75rem);
+    /* 88px 遮罩：盖住标签栏上方一小段，不再盖住首屏 CTA／展开全文。 */
+    height: calc(env(safe-area-inset-bottom) + 5.5rem);
     pointer-events: none;
     background: linear-gradient(
       to top,
@@ -838,6 +839,13 @@ html {
   .search-filter-sheet.surface-panel {
     background: var(--surface-panel);
     box-shadow: var(--shadow-pop);
+  }
+}
+
+/* 手机：筛选整块默认收起，由「筛选」按钮展开；桌面不受影响。 */
+@media (max-width: 767.98px) {
+  .search-filter-sheet-collapsed {
+    display: none;
   }
 }
 
@@ -908,7 +916,9 @@ select:is(.filter-option, .filter-option-active):focus-visible {
 .upcoming-hero {
   isolation: isolate;
   min-height: min(32rem, 78vh);
-  --upcoming-poster-width: min(100%, 14rem);
+  /* 手机海报约 11.5rem 高（宽×3/2）；加底边距让 CTA 落在标签栏／遮罩之上。 */
+  --upcoming-poster-width: min(100%, 11.5rem);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
 }
 
 .upcoming-hero-poster {
@@ -949,6 +959,7 @@ select:is(.filter-option, .filter-option-active):focus-visible {
 @media (min-width: 640px) {
   .upcoming-hero {
     --upcoming-poster-width: 16rem; /* 原 sm:w-64 */
+    padding-bottom: 0;
   }
 }
 

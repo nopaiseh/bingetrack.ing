@@ -37,8 +37,16 @@ export default function SearchFilterPanel({
     category.id === "status" ? { ...category, options: statusFilterOptions(selectedTypes) } : category,
   );
 
+  // 手机：整块筛选默认收起（.search-filter-sheet-collapsed）；桌面人物／状态／排序常显。
+  // 始终挂载面板：筛选按钮的 aria-controls 不能指向不存在的 id。
+  // 收起高级区不用 flex：UnoCSS 的 .flex 不在 @layer，会盖过 @layer base 的 [hidden]。
   return (
-    <div id="search-filter-panel" ref={panelRef} className="surface-panel mt-4 rounded-2xl p-4 sm:p-5">
+    <div
+      id="search-filter-panel"
+      ref={panelRef}
+      data-collapsed={advancedVisible ? "0" : "1"}
+      className={`surface-panel mt-4 rounded-2xl p-4 sm:p-5${advancedVisible ? "" : " search-filter-sheet-collapsed"}`}
+    >
       <div className="flex flex-col">
         {primaryCategories.map(
           /* 为每个主要分类渲染选项。 */ (category) => (
@@ -116,8 +124,6 @@ export default function SearchFilterPanel({
           </div>
         </div>
 
-        {/* 始终挂载，收起时用 hidden：筛选按钮的 aria-controls 不能指向不存在的 id。
-            收起时不用 flex：UnoCSS 的 .flex 不在 @layer，会盖过 @layer base 的 [hidden]。 */}
         <div
           id="search-filters"
           hidden={!advancedVisible}

@@ -382,6 +382,12 @@ describe("DashboardIntro tabs", () => {
     expect(screen.getByRole("tab", { name: "音乐" })).toHaveAttribute("tabindex", "-1");
     expect(screen.getByRole("tab", { name: "音乐" })).toHaveAttribute("aria-controls", "dashboard-panel-music");
     expect(screen.getByRole("tab", { name: "图书" })).toHaveAttribute("aria-controls", "dashboard-panel-books");
+    for (const tab of tabs) {
+      expect(tab).toHaveClass("min-h-10");
+      expect(tab.className).toMatch(/\bpx-3\b/);
+    }
+    const tabTrack = screen.getByRole("tablist", { name: "仪表板视图" }).querySelector(".flex");
+    expect(tabTrack).toHaveClass("flex-wrap");
     // 页头「音乐」与音乐标签抬头均按曲目数；精确值在 aria-label。
     const musicStat = Array.from(document.querySelectorAll("dt")).find((dt) => dt.textContent === "音乐");
     expect(musicStat?.parentElement).toHaveTextContent("12");

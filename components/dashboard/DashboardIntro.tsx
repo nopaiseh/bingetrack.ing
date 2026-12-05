@@ -45,19 +45,18 @@ export default function DashboardIntro({
 
   const tablistRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Partial<Record<DashboardTab, HTMLButtonElement | null>>>({});
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, top: 0, height: 0 });
 
   useEffect(() => {
     const activeButton = tabRefs.current[activeTab];
-    const list = tablistRef.current;
-    if (!activeButton || !list) return;
+    if (!activeButton) return;
 
-    setIndicator({ left: activeButton.offsetLeft, width: activeButton.offsetWidth });
-    const listRect = list.getBoundingClientRect();
-    const tabRect = activeButton.getBoundingClientRect();
-    if (tabRect.left < listRect.left || tabRect.right > listRect.right) {
-      activeButton.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
-    }
+    setIndicator({
+      left: activeButton.offsetLeft,
+      width: activeButton.offsetWidth,
+      top: activeButton.offsetTop,
+      height: activeButton.offsetHeight,
+    });
   }, [activeTab, tabs]);
 
   /** 方向键在标签间移动焦点并切换；Home／End 跳到两端。 */
@@ -132,19 +131,21 @@ export default function DashboardIntro({
       </div>
 
       <div className="relative mt-5 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-4 md:flex-row md:items-center">
-        {/* 手机横向滚动，避免五标签挤压换行；滑块按当前标签的 offset 对齐。 */}
+        {/* 390px 一行五标签（略减内边距）；更窄时允许换行。滑块按当前标签 offset 对齐。 */}
         <div
           ref={tablistRef}
-          className="relative max-w-full overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="relative max-w-full"
           role="tablist"
           aria-label="仪表板视图"
           onKeyDown={onTabListKeyDown}
         >
-          <div className="relative flex w-max min-w-full items-center rounded-full bg-black/25 p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)]">
+          <div className="relative flex w-full min-w-0 flex-wrap items-center rounded-full bg-black/25 p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)]">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-1 bottom-1 left-0 rounded-full bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_14px_rgba(0,0,0,0.25)] transition-[transform,width] duration-300 ease-out"
+              className="pointer-events-none absolute left-0 rounded-full bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_14px_rgba(0,0,0,0.25)] transition-[transform,width,height,top] duration-300 ease-out"
               style={{
+                top: indicator.top || 4,
+                height: indicator.height || 0,
                 width: indicator.width || 0,
                 transform: `translateX(${indicator.left}px)`,
               }}
@@ -165,7 +166,7 @@ export default function DashboardIntro({
                   aria-controls={`dashboard-panel-${tabIds[tab]}`}
                   aria-selected={selected}
                   tabIndex={selected ? 0 : -1}
-                  className={`relative z-10 shrink-0 whitespace-nowrap px-5 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
+                  className={`relative z-10 min-h-10 shrink-0 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 sm:px-5 ${
                     selected ? "text-white font-bold" : "text-fg-secondary hover:text-white"
                   }`}
                 >
