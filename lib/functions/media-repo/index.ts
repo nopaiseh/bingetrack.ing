@@ -1,4 +1,4 @@
-export type { AlbumStats, BookStats } from "./types";
+export type { AlbumStats, BookStats, MovieGenreRow, MovieRowsData, MovieSeriesMembership } from "./types";
 export { MediaRepositoryError } from "./shared";
 export {
   getMediaById,
@@ -23,3 +23,4 @@ export {
   getBookStats,
   getAlbumStats,
 } from "./list";
+export { fetchMovieRowsServer, pickNextInSeries, pickTopRated, pickGenreRows } from "./movie-rows";

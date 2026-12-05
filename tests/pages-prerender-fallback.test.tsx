@@ -4,6 +4,7 @@ import { render } from "@testing-library/react";
 const connection = vi.hoisted(() => vi.fn(async () => undefined));
 const reportHandledError = vi.hoisted(() => vi.fn());
 const getCachedMovieStats = vi.hoisted(() => vi.fn());
+const getCachedMovieRows = vi.hoisted(() => vi.fn());
 const getCachedShowStats = vi.hoisted(() => vi.fn());
 const fetchMediaCardsServer = vi.hoisted(() => vi.fn());
 const getCachedReleaseYearStats = vi.hoisted(() => vi.fn());
@@ -30,6 +31,7 @@ vi.mock("@/lib/functions/media-repo", () => ({
 
 vi.mock("@/lib/functions/cached-media", () => ({
   getCachedMovieStats: (...args: unknown[]) => getCachedMovieStats(...args),
+  getCachedMovieRows: (...args: unknown[]) => getCachedMovieRows(...args),
   getCachedShowStats: (...args: unknown[]) => getCachedShowStats(...args),
   getCachedReleaseYearStats: (...args: unknown[]) => getCachedReleaseYearStats(...args),
   getCachedTopMediaServer: (...args: unknown[]) => getCachedTopMediaServer(...args),
@@ -63,6 +65,7 @@ const runtimeOutage = new Error("Supabase outage");
 
 function rejectAll(error: unknown = runtimeOutage) {
   getCachedMovieStats.mockRejectedValue(error);
+  getCachedMovieRows.mockRejectedValue(error);
   getCachedShowStats.mockRejectedValue(error);
   fetchMediaCardsServer.mockRejectedValue(error);
   getCachedReleaseYearStats.mockRejectedValue(error);
@@ -109,6 +112,7 @@ describe("Prerender graceful fallbacks", () => {
       const props = JSON.parse(catalogEl.getAttribute("data-props") || "{}");
       expect(props.watched).toEqual([]);
       expect(props.want).toEqual([]);
+      expect(props.movieRows).toEqual({ next: [], top: [], genres: [] });
       expect(props.stats).toBeNull();
       expect(warnSpy).toHaveBeenCalled();
     } finally {
@@ -159,12 +163,27 @@ describe("Runtime section degradation", () => {
 
   it("仅统计失败时降级渲染且 stats 为 null", async () => {
     getCachedMovieStats.mockRejectedValue(new Error("stats timeout"));
+    getCachedMovieRows.mockResolvedValue({ next: [], top: [], genres: [] });
     fetchMediaCardsServer.mockResolvedValue([]);
     const pageJsx = await MoviesPage();
     const { getByTestId } = render(pageJsx);
     const props = JSON.parse(getByTestId("movies-catalog").getAttribute("data-props") || "{}");
     expect(props.stats).toBeNull();
     expect(props.watched).toEqual([]);
+    expect(connection).toHaveBeenCalled();
+    expect(reportHandledError).toHaveBeenCalled();
+  });
+
+  it("仅电影横滑行失败时降级为空行且仍调用统计缓存", async () => {
+    getCachedMovieStats.mockResolvedValue({ total: 1, watched: 1, watching: 0, want: 0, upcoming: 0 });
+    getCachedMovieRows.mockRejectedValue(new Error("movie rows timeout"));
+    fetchMediaCardsServer.mockResolvedValue([]);
+    const pageJsx = await MoviesPage();
+    const { getByTestId } = render(pageJsx);
+    const props = JSON.parse(getByTestId("movies-catalog").getAttribute("data-props") || "{}");
+    expect(props.movieRows).toEqual({ next: [], top: [], genres: [] });
+    expect(props.stats).toEqual({ total: 1, watched: 1, want: 0, upcoming: 0 });
+    expect(getCachedMovieStats).toHaveBeenCalled();
     expect(connection).toHaveBeenCalled();
     expect(reportHandledError).toHaveBeenCalled();
   });

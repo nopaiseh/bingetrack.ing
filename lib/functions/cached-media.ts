@@ -15,6 +15,7 @@ import {
   getBookStats,
   getAlbumStats,
   fetchStatsServer,
+  fetchMovieRowsServer,
   getSitemapMediaEntries,
 } from "./media-repo";
 import { getAlbumDetail, getAlbumDetailForCache } from "./album-repo";
@@ -186,6 +187,17 @@ export const getCachedReleaseYearStats = cache(
 /** 电影目录统计（get_media_stats）；upcoming 按日历日变化，保留每天重建，写入仍走 media:lists。 */
 export const getCachedMovieStats = cache(
   unstable_cache(() => fetchStatsServer("movie"), ["public-movie-stats-v1"], {
+    revalidate: 86400,
+    tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
+  }),
+);
+
+/**
+ * 电影目录三行（继续看下一部／高分／类型）；候选含「已上映」比较，保留每天重建。
+ * 返回值须可序列化，供 RSC 传入客户端 MediaRow。
+ */
+export const getCachedMovieRows = cache(
+  unstable_cache(fetchMovieRowsServer, ["public-movie-rows-v1"], {
     revalidate: 86400,
     tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
   }),

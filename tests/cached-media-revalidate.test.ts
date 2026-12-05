@@ -29,6 +29,7 @@ vi.mock("@/lib/functions/media-repo", () => ({
   getBookStats: vi.fn(async () => ({})),
   getAlbumStats: vi.fn(async () => ({})),
   fetchStatsServer: vi.fn(async () => ({ total: 0, watched: 0, watching: 0, want: 0, upcoming: 0 })),
+  fetchMovieRowsServer: vi.fn(async () => ({ next: [], top: [], genres: [] })),
   getSitemapMediaEntries: vi.fn(async () => []),
 }));
 vi.mock("@/lib/functions/album-repo", () => ({
@@ -98,6 +99,7 @@ describe("cached-media revalidate 策略", () => {
     expect(byKey["public-media-upcoming-v2"]).toEqual({ revalidate: 86400, tags: TAGS_LISTS });
     // 电影／节目统计含 upcoming，须每天重建，不能只靠标签。
     expect(byKey["public-movie-stats-v1"]).toEqual({ revalidate: 86400, tags: TAGS_LISTS });
+    expect(byKey["public-movie-rows-v1"]).toEqual({ revalidate: 86400, tags: TAGS_LISTS });
     expect(byKey["public-show-stats-v1"]).toEqual({ revalidate: 86400, tags: TAGS_LISTS });
   });
 });
