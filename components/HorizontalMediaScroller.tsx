@@ -48,7 +48,7 @@ type HorizontalMediaScrollerProps = {
 /**
  * 站内横向媒体行共用外壳：统一标题栏、边缘渐隐、翻页按钮与方向键。
  * 桌面与手机均在可滚动方向显示翻页钮；焦点落在列表上时左右方向键翻页。
- * 滚动区用 pt-3/-mt-2 与 SectionHeader tight 合成约 16px 到海报，并为 hover／聚焦环留空；
+ * 标题 tight + mb-1，滚动区 pt-3：标题到海报 16px，并为卡片 hover 上移／聚焦环留空；
  * pb-8/-mb-6 替代原来的 pb-12/-mb-8，给阴影与底侧聚焦环留空且少占布局。
  */
 export default function HorizontalMediaScroller({
@@ -101,6 +101,7 @@ export default function HorizontalMediaScroller({
         id={headingId}
         title={title}
         tight
+        className="mb-1"
         action={
           viewAllLink ? (
             <HoverPrefetchLink
@@ -151,7 +152,7 @@ export default function HorizontalMediaScroller({
           aria-label={label}
           onKeyDown={onKeyDown}
           style={edgeFadeMask(canScrollLeft, canScrollRight, "3rem")}
-          className="no-scrollbar -mt-2 -mb-6 flex snap-x snap-mandatory space-x-4 overflow-x-auto overscroll-x-contain scroll-px-1 px-1 pb-8 pt-3 motion-safe:scroll-smooth focus-ring"
+          className="no-scrollbar -mb-6 flex snap-x snap-mandatory space-x-4 overflow-x-auto overscroll-x-contain scroll-px-1 px-1 pb-8 pt-3 motion-safe:scroll-smooth focus-ring"
         >
           {children}
         </div>

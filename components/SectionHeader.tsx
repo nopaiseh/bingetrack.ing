@@ -15,12 +15,13 @@ type SectionHeaderProps = {
 
 /**
  * 全站区块标题：统一字号、底部分隔线与到内容的间距。
- * tight 用于横向滑动列表等需要更紧凑的场景。
+ * tight 用于横向滑动列表等需要更紧凑的场景；className 若已带 mb-* 则不再套默认下边距。
  */
 export default function SectionHeader({ id, title, meta, action, tight = false, className = "" }: SectionHeaderProps) {
+  const marginClass = /\bmb-\S+/.test(className) ? "" : tight ? "mb-3" : "mb-4";
   return (
     <div
-      className={`flex min-h-6 items-baseline justify-between gap-3 border-b border-white/10 pb-3 ${tight ? "mb-3" : "mb-4"}${className ? ` ${className}` : ""}`}
+      className={`flex min-h-6 items-baseline justify-between gap-3 border-b border-white/10 pb-3${marginClass ? ` ${marginClass}` : ""}${className ? ` ${className}` : ""}`}
     >
       <div className="flex min-w-0 items-baseline gap-2">
         <h2 id={id} className="text-lg font-semibold leading-snug text-fg">
