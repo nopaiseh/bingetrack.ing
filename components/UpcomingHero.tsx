@@ -154,7 +154,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
 
             <div className="upcoming-hero-copy-body flex flex-1 flex-col py-4 sm:py-5 lg:py-6">
               <h2
-                className="font-display line-clamp-2 shrink-0 text-balance text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl xl:text-6xl"
+                className="font-display line-clamp-2 shrink-0 text-balance text-3xl font-bold tracking-tight text-white max-sm:leading-tight sm:text-4xl lg:text-5xl xl:text-6xl"
                 title={currentItem.title}
               >
                 {currentItem.title}
