@@ -158,7 +158,11 @@ function findFailedQuery(error: unknown): string | undefined {
 }
 
 /** 记录已被降级处理、不再向上抛出的错误并上报 Sentry；向上抛出的请求错误由 onRequestError 统一上报。 */
-export function reportHandledError(message: string, error: unknown): void {
+export function reportHandledError(
+  message: string,
+  error: unknown,
+  options?: { level?: "fatal" | "error" | "warning" | "log" | "info" | "debug" },
+): void {
   console.error(message, error);
   const db = findDbErrorFields(error);
   const query = findFailedQuery(error);
@@ -168,6 +172,7 @@ export function reportHandledError(message: string, error: unknown): void {
   if (query) tags["db.query"] = query;
 
   Sentry.captureException(error, {
+    ...(options?.level ? { level: options.level } : {}),
     extra: {
       message,
       ...(db ? { db } : {}),
