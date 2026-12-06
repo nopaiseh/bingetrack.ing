@@ -82,6 +82,15 @@ describe("password-policy 本地边界", () => {
     expect(checkPasswordLocal(over72).map((i) => i.code)).toContain("too_long");
   });
 
+  it("原始 UTF-8 超 72 字节也 too_long（即便 NFKC 后变短）", () => {
+    // ﬁ (U+FB01) 原始 3 字节，NFKC → "fi"（2 字节／2 码点）
+    const rawOver72 = "ﬁ".repeat(25); // 75 raw bytes；NFKC = 50 chars / 50 bytes
+    expect(passwordUtf8ByteLength(rawOver72)).toBe(75);
+    expect(passwordCharCount(rawOver72)).toBe(50);
+    expect(Buffer.byteLength(rawOver72.normalize("NFKC"), "utf8")).toBe(50);
+    expect(checkPasswordLocal(rawOver72).map((i) => i.code)).toContain("too_long");
+  });
+
   it("不 trim、不折叠空格；空格计入长度", () => {
     const withSpaces = "a b c d e f g h i"; // 17 码点含空格
     expect(passwordCharCount(withSpaces)).toBe(17);
@@ -99,12 +108,16 @@ describe("password-policy 本地边界", () => {
     expect(checkPasswordLocal(same).map((i) => i.code)).toContain("repetitive");
   });
 
-  it("拒绝数字／字母顺序与键盘行", () => {
+  it("拒绝数字／字母顺序与键盘行（含超过 haystack 旧长度的超长数字串）", () => {
     expect(checkPasswordLocal("123456789012345").map((i) => i.code)).toContain("sequential");
     expect(checkPasswordLocal("abcdefghijklmno").map((i) => i.code)).toContain("sequential");
     expect(checkPasswordLocal("qwertyuiopasdfg").map((i) => i.code)).toContain("sequential");
     // 完整键盘串的反向子串（mnbvcxzlkjhgfdsapoiuytrewq）
     expect(checkPasswordLocal("lkjhgfdsapoiuyt").map((i) => i.code)).toContain("sequential");
+    // 41 位连续数字：旧实现 haystack 仅 40 位会漏检
+    const longDigits = "01234567890123456789012345678901234567890";
+    expect(longDigits).toHaveLength(41);
+    expect(checkPasswordLocal(longDigits).map((i) => i.code)).toContain("sequential");
   });
 
   it("拒绝上下文词：邮箱本地部分、bingetrack、binge", () => {
@@ -180,7 +193,7 @@ describe("password-policy HIBP（mock，不出网）", () => {
   });
 
   it("后缀命中且 count≥1 → breached", async () => {
-    const sha1 = sha1HexUtf8(STRONG.normalize("NFKC")).toUpperCase();
+    const sha1 = sha1HexUtf8(STRONG).toUpperCase();
     const suffix = sha1.slice(5);
     fetchMock.mockResolvedValue({
       ok: true,
@@ -228,7 +241,7 @@ describe("password-policy HIBP（mock，不出网）", () => {
   });
 
   it("assertPasswordAcceptable：HIBP breached → breached", async () => {
-    const sha1 = sha1HexUtf8(STRONG.normalize("NFKC")).toUpperCase();
+    const sha1 = sha1HexUtf8(STRONG).toUpperCase();
     fetchMock.mockResolvedValue({
       ok: true,
       text: async () => `${sha1.slice(5)}:1\n`,

@@ -64,8 +64,9 @@ export function passwordCharCount(password: string): number {
   return [...password.normalize("NFKC")].length;
 }
 
+/** 原始 UTF-8 字节数（bcrypt／GoTrue 实际哈希的输入，不做 NFKC）。 */
 export function passwordUtf8ByteLength(password: string): number {
-  return Buffer.byteLength(password.normalize("NFKC"), "utf8");
+  return Buffer.byteLength(password, "utf8");
 }
 
 function isRepetitive(normalized: string): boolean {
@@ -85,11 +86,13 @@ const SEQUENCE_SOURCES = [
   "1qaz2wsx3edc4rfv5tgb6yhn7ujm8ik9ol0p",
 ] as const;
 
+/** haystack 至少覆盖最大口令长度，避免超长纯数字／字母顺序漏检。 */
 function buildSequenceHaystacks(): string[] {
   const haystacks: string[] = [];
   for (const source of SEQUENCE_SOURCES) {
-    const forward = source.repeat(4);
-    const reverse = [...source].reverse().join("").repeat(4);
+    const repeats = Math.ceil(MAX_PASSWORD_CHARS / source.length) + 1;
+    const forward = source.repeat(repeats);
+    const reverse = [...source].reverse().join("").repeat(repeats);
     haystacks.push(forward, reverse);
   }
   return haystacks;
@@ -130,12 +133,14 @@ export function checkPasswordLocal(password: string, ctx: PasswordContext = {}):
   const issues: PasswordIssue[] = [];
   const chars = [...normalized];
   const charCount = chars.length;
-  const byteLength = Buffer.byteLength(normalized, "utf8");
+  // bcrypt／GoTrue 哈希原始 UTF-8；兼容字符 NFKC 后可能变短，必须同时卡 raw 与 NFKC 字节。
+  const rawBytes = Buffer.byteLength(password, "utf8");
+  const nfkcBytes = Buffer.byteLength(normalized, "utf8");
 
   if (charCount < MIN_PASSWORD_LENGTH) {
     issues.push({ code: "too_short" });
   }
-  if (charCount > MAX_PASSWORD_CHARS || byteLength > MAX_PASSWORD_BYTES) {
+  if (charCount > MAX_PASSWORD_CHARS || rawBytes > MAX_PASSWORD_BYTES || nfkcBytes > MAX_PASSWORD_BYTES) {
     issues.push({ code: "too_long" });
   }
 
@@ -167,7 +172,8 @@ export type BreachCheckResult = "breached" | "ok" | "unavailable";
  * 避免 CodeQL 将「password → createHash(sha1)」误判为弱口令存储。
  */
 export async function checkPasswordBreached(password: string): Promise<BreachCheckResult> {
-  const sha1 = sha1HexUtf8(password.normalize("NFKC")).toUpperCase();
+  // 对「将提交给 GoTrue 的原始口令」做 HIBP，不用 NFKC，以免与落库哈希不一致而漏检。
+  const sha1 = sha1HexUtf8(password).toUpperCase();
   const prefix = sha1.slice(0, 5);
   const suffix = sha1.slice(5);
 
