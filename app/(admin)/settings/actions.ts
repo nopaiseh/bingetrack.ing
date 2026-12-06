@@ -8,7 +8,7 @@ export type AgentLinkResult = { url?: string; error?: string };
 
 /**
  * 为已通过 Passkey 认证的站长生成一条用完即焚的一次性登录链接，
- * 供 Muse / Grok Bot 等云端浏览器 Agent 直接打开并进入 /manage。
+ * 供 Grok Bot 云端浏览器直接打开并进入 /manage。
  */
 export async function createAgentLoginLink(): Promise<AgentLinkResult> {
   // 身份校验放在 try 之外，保证未登录时的重定向正常抛出。

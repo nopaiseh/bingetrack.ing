@@ -167,7 +167,7 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
           <div className="space-y-1">
             <h2 className="admin-section-title text-xl font-semibold text-white">Agent 临时登录链接</h2>
             <p className="text-sm text-fg-muted">
-              供 Muse / Grok Bot 等无法调用本地硬件 Passkey 的云端浏览器 Agent 登录。每次生成的链接只能验证 1 次（1
+              供无法调用本地硬件 Passkey 的 Grok Bot 云端浏览器登录。每次生成的链接只能验证 1 次（1
               小时内有效）。打开后要点击「Continue / 继续登录」才会进入管理台，闲置 30 分钟自动登出。
             </p>
           </div>
