@@ -15,29 +15,56 @@ function RuntimeValue({ runtime }: { runtime: number }) {
   const isZero = days === 0 && hours === 0 && minutes === 0;
 
   return (
-    <div className="mb-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+    <div un-flex="~ wrap" un-items="baseline" un-gap="x-2.5 y-1" un-m="b-2">
       {days > 0 && (
-        <span className="inline-flex items-baseline gap-1">
-          <span className="font-mono text-3xl sm:text-4xl lg:text-4xl xl:text-5xl tracking-tighter text-white">
+        <span un-inline-flex="~" un-items="baseline" un-gap="1">
+          <span
+            un-text="3xl white"
+            un-font="mono"
+            un-tracking="tighter"
+            un-sm="text-4xl"
+            un-lg="text-4xl"
+            un-xl="text-5xl"
+          >
             <AnimatedNumber value={days} />
           </span>
-          <span className="font-medium text-fg-subtle text-sm sm:text-base">天</span>
+          <span un-text="fg-subtle sm" un-font="medium" un-sm="text-base">
+            天
+          </span>
         </span>
       )}
       {hours > 0 && (
-        <span className="inline-flex items-baseline gap-1">
-          <span className="font-mono text-3xl sm:text-4xl lg:text-4xl xl:text-5xl tracking-tighter text-white">
+        <span un-inline-flex="~" un-items="baseline" un-gap="1">
+          <span
+            un-text="3xl white"
+            un-font="mono"
+            un-tracking="tighter"
+            un-sm="text-4xl"
+            un-lg="text-4xl"
+            un-xl="text-5xl"
+          >
             <AnimatedNumber value={hours} />
           </span>
-          <span className="font-medium text-fg-subtle text-sm sm:text-base">小时</span>
+          <span un-text="fg-subtle sm" un-font="medium" un-sm="text-base">
+            小时
+          </span>
         </span>
       )}
       {(minutes > 0 || isZero) && (
-        <span className="inline-flex items-baseline gap-1">
-          <span className="font-mono text-3xl sm:text-4xl lg:text-4xl xl:text-5xl tracking-tighter text-white">
+        <span un-inline-flex="~" un-items="baseline" un-gap="1">
+          <span
+            un-text="3xl white"
+            un-font="mono"
+            un-tracking="tighter"
+            un-sm="text-4xl"
+            un-lg="text-4xl"
+            un-xl="text-5xl"
+          >
             <AnimatedNumber value={minutes} />
           </span>
-          <span className="font-medium text-fg-subtle text-sm sm:text-base">分钟</span>
+          <span un-text="fg-subtle sm" un-font="medium" un-sm="text-base">
+            分钟
+          </span>
         </span>
       )}
     </div>
@@ -57,51 +84,104 @@ export default function MediaRuntimeCards({
   const completionPercent = percent(watchedRuntime, totalRuntime);
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
-      <div className="surface-card flex flex-col justify-between rounded-2xl p-4 sm:p-5 lg:p-6">
+    <div un-grid="~ cols-1" un-gap="4" un-md="grid-cols-2 gap-6" un-lg="grid-cols-3">
+      <div
+        className="surface-card"
+        un-flex="~ col"
+        un-justify="between"
+        un-p="4"
+        un-rounded="2xl"
+        un-sm="p-5"
+        un-lg="p-6"
+      >
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-fg-muted">
-            <div className="stat-icon flex items-center justify-center rounded-lg p-2">
-              <span className="i-material-symbols-play-circle-outline-rounded size-4 inline-block" aria-hidden="true" />
+          <div un-flex="~" un-items="center" un-gap="2" un-m="b-2" un-text="sm fg-muted">
+            <div className="stat-icon" un-flex="~" un-items="center" un-justify="center" un-p="2" un-rounded="lg">
+              <span
+                className="i-material-symbols-play-circle-outline-rounded"
+                un-inline-block="~"
+                un-size="4"
+                aria-hidden="true"
+              />
             </div>
-            <span className="text-sm font-bold tracking-wide text-fg-secondary">已看总时长</span>
+            <span un-text="sm fg-secondary" un-font="bold" un-tracking="wide">
+              已看总时长
+            </span>
           </div>
           <RuntimeValue runtime={watchedRuntime} />
         </div>
-        <p className="mt-4 border-t border-white/10 pt-4 text-xs text-fg-subtle">倾注在光影与故事里的专注时光</p>
+        <p un-p="t-4" un-m="t-4" un-text="xs fg-subtle" un-border="t white/10">
+          倾注在光影与故事里的专注时光
+        </p>
       </div>
 
-      <div className="surface-card flex flex-col justify-between rounded-2xl p-4 sm:p-5 lg:p-6">
+      <div
+        className="surface-card"
+        un-flex="~ col"
+        un-justify="between"
+        un-p="4"
+        un-rounded="2xl"
+        un-sm="p-5"
+        un-lg="p-6"
+      >
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-fg-muted">
-            <div className="stat-icon flex items-center justify-center rounded-lg p-2">
-              <span className="i-material-symbols-layers-rounded size-4 inline-block" aria-hidden="true" />
+          <div un-flex="~" un-items="center" un-gap="2" un-m="b-2" un-text="sm fg-muted">
+            <div className="stat-icon" un-flex="~" un-items="center" un-justify="center" un-p="2" un-rounded="lg">
+              <span className="i-material-symbols-layers-rounded" un-inline-block="~" un-size="4" aria-hidden="true" />
             </div>
-            <span className="text-sm font-bold tracking-wide text-fg-secondary">待看总时长</span>
+            <span un-text="sm fg-secondary" un-font="bold" un-tracking="wide">
+              待看总时长
+            </span>
           </div>
           <RuntimeValue runtime={unwatchedRuntime} />
         </div>
-        <p className="mt-4 border-t border-white/10 pt-4 text-xs text-fg-subtle">等待翻开的精彩篇章</p>
+        <p un-p="t-4" un-m="t-4" un-text="xs fg-subtle" un-border="t white/10">
+          等待翻开的精彩篇章
+        </p>
       </div>
 
-      <div className="surface-card flex flex-col justify-between rounded-2xl p-4 sm:p-5 lg:p-6">
+      <div
+        className="surface-card"
+        un-flex="~ col"
+        un-justify="between"
+        un-p="4"
+        un-rounded="2xl"
+        un-sm="p-5"
+        un-lg="p-6"
+      >
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm text-fg-muted">
-            <div className="stat-icon flex items-center justify-center rounded-lg p-2">
-              <span className="i-material-symbols-pie-chart-outline-rounded size-4 inline-block" aria-hidden="true" />
+          <div un-flex="~" un-items="center" un-gap="2" un-m="b-2" un-text="sm fg-muted">
+            <div className="stat-icon" un-flex="~" un-items="center" un-justify="center" un-p="2" un-rounded="lg">
+              <span
+                className="i-material-symbols-pie-chart-outline-rounded"
+                un-inline-block="~"
+                un-size="4"
+                aria-hidden="true"
+              />
             </div>
-            <span className="text-sm font-bold tracking-wide text-fg-secondary">完成进度</span>
+            <span un-text="sm fg-secondary" un-font="bold" un-tracking="wide">
+              完成进度
+            </span>
           </div>
-          <div className="mb-2 flex items-baseline gap-2">
-            <span className="font-mono text-3xl sm:text-4xl lg:text-4xl xl:text-5xl tracking-tighter text-[var(--accent-light)]">
+          <div un-flex="~" un-items="baseline" un-gap="2" un-m="b-2">
+            <span
+              un-text="3xl [var(--accent-light)]"
+              un-font="mono"
+              un-tracking="tighter"
+              un-sm="text-4xl"
+              un-lg="text-4xl"
+              un-xl="text-5xl"
+            >
               <AnimatedNumber value={completionPercent} />%
             </span>
-            <span className="font-medium text-fg-subtle text-sm sm:text-base">已完成</span>
+            <span un-text="fg-subtle sm" un-font="medium" un-sm="text-base">
+              已完成
+            </span>
           </div>
         </div>
-        <div className="mt-4 border-t border-white/10 pt-4">
-          <div className="progress-track h-2 w-full overflow-hidden rounded-full">
-            <div className="progress-fill h-full rounded-full" style={{ width: `${completionPercent}%` }} />
+        <div un-p="t-4" un-m="t-4" un-border="t white/10">
+          <div className="progress-track" un-overflow="hidden" un-w="full" un-h="2" un-rounded="full">
+            <div className="progress-fill" un-h="full" un-rounded="full" style={{ width: `${completionPercent}%` }} />
           </div>
         </div>
       </div>

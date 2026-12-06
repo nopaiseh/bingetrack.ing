@@ -4,19 +4,26 @@ import { SearchMediaCardSkeleton } from "@/components/SearchMediaCard";
 export default function SearchLoading() {
   return (
     <div
-      className="container mx-auto w-full max-w-7xl page-top px-4 sm:px-6 lg:px-8 page-bottom"
+      className="page-top page-bottom"
+      un-container="~"
+      un-w="full"
+      un-max="w-7xl"
+      un-p="x-4"
+      un-m="x-auto"
+      un-sm="px-6"
+      un-lg="px-8"
       aria-busy="true"
       aria-label="正在加载搜索结果"
     >
-      <h1 className="sr-only">搜索结果</h1>
-      <div className="shimmer-wave mb-3 h-10 w-64 max-w-full rounded-xl" />
-      <div className="shimmer-wave mb-6 h-4 w-28 rounded-md" />
-      <div className="search-bar-row mb-4">
-        <div className="search-bar-control shimmer-wave min-w-0 flex-1" />
-        <div className="search-bar-control shimmer-wave w-24 shrink-0" />
+      <h1 un-sr-only="~">搜索结果</h1>
+      <div className="shimmer-wave" un-w="64" un-h="10" un-max="w-full" un-m="b-3" un-rounded="xl" />
+      <div className="shimmer-wave" un-w="28" un-h="4" un-m="b-6" un-rounded="md" />
+      <div className="search-bar-row" un-m="b-4">
+        <div className="search-bar-control shimmer-wave" un-flex="1" un-min="w-0" />
+        <div className="search-bar-control shimmer-wave" un-shrink="0" un-w="24" />
       </div>
-      <div className="shimmer-wave mb-8 h-40 rounded-2xl" />
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="shimmer-wave" un-h="40" un-m="b-8" un-rounded="2xl" />
+      <div un-grid="~ cols-2" un-gap="4" un-sm="grid-cols-3" un-lg="grid-cols-4" un-xl="grid-cols-6">
         {Array.from(
           { length: 12 },
           /* 为搜索页生成一张带稳定索引键的卡片骨架。 */ (_, index) => (

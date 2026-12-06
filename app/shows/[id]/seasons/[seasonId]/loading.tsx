@@ -4,7 +4,7 @@ import { SeasonDetailLoadingSkeleton } from "@/components/LoadingSkeletons";
 export default function Loading() {
   return (
     <>
-      <h1 className="sr-only">季度详情</h1>
+      <h1 un-sr-only="~">季度详情</h1>
       <SeasonDetailLoadingSkeleton />
     </>
   );

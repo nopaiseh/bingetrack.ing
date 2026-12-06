@@ -12,7 +12,12 @@ function SquarePoster({ title, coverUrl }: { title: string; coverUrl: string | n
   return (
     <div
       data-poster
-      className="relative aspect-square w-full overflow-hidden rounded-xl shadow-[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
+      un-relative="~"
+      un-overflow="hidden"
+      un-aspect="square"
+      un-w="full"
+      un-rounded="xl"
+      un-shadow="[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
     >
       {coverUrl ? (
         <Image
@@ -20,7 +25,7 @@ function SquarePoster({ title, coverUrl }: { title: string; coverUrl: string | n
           alt=""
           fill
           sizes="(max-width: 639px) 64px, 96px"
-          className="object-cover"
+          un-object="cover"
           preload
           fetchPriority="high"
         />
@@ -45,21 +50,21 @@ export default function SongDetailHeader({ song }: { song: SongDetail }) {
         <SongBackLink />
       </Suspense>
 
-      <div className="flex items-start gap-4 sm:gap-5">
-        <div className="w-16 shrink-0 sm:w-24">
+      <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
+        <div un-shrink="0" un-w="16" un-sm="w-24">
           <SquarePoster title={song.title} coverUrl={song.cover_url} />
         </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-balance break-words text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+        <div un-flex="1" un-min="w-0">
+          <h1 un-text="balance 3xl fg" un-font="semibold" un-tracking="tight" un-break="words" un-sm="text-4xl">
             {song.title}
           </h1>
           {alternate ? (
-            <p className="mt-1 text-sm text-fg-secondary">
-              <span className="text-fg-muted">{altLabel}</span> {alternate}
+            <p un-m="t-1" un-text="sm fg-secondary">
+              <span un-text="fg-muted">{altLabel}</span> {alternate}
             </p>
           ) : null}
           {genres.length > 0 || languages.length > 0 ? (
-            <div className="mt-3 flex flex-wrap gap-2" aria-label="类型与语言">
+            <div un-flex="~ wrap" un-gap="2" un-m="t-3" aria-label="类型与语言">
               {genres.map((name) => (
                 <SearchTag key={`genre-${name}`} label={name} category="genre" />
               ))}
@@ -69,7 +74,7 @@ export default function SongDetailHeader({ song }: { song: SongDetail }) {
             </div>
           ) : null}
           {summary ? (
-            <div className="mt-4">
+            <div un-m="t-4">
               <ClampedCopy text={summary} persistClamp lines={3} expandLabel="展开 ↓" collapseLabel="收起 ↑" />
             </div>
           ) : null}

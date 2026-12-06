@@ -4,7 +4,7 @@ import { CatalogLoadingSkeleton } from "@/components/LoadingSkeletons";
 export default function Loading() {
   return (
     <>
-      <h1 className="sr-only">电影</h1>
+      <h1 un-sr-only="~">电影</h1>
       <CatalogLoadingSkeleton />
     </>
   );
