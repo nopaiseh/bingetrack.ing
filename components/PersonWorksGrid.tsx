@@ -66,9 +66,9 @@ export function PersonRoleWorksSection({
   if (visible.length === 0) return null;
 
   return (
-    <section className="section-top" aria-labelledby={headingId}>
+    <section aria-labelledby={headingId}>
       <SectionHeader id={headingId} title={heading} />
-      <div className="block-stack">
+      <div className="section-stack">
         {visible.map((group) => (
           <div key={`${heading}-${group.role}`}>
             <h3 className="mb-3 text-sm font-medium text-fg-muted">{group.label}</h3>

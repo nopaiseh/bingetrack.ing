@@ -10,7 +10,7 @@ export default function PersonDetailHeader({ person }: { person: PersonDetail })
   const alternate = person.alternate_name && person.alternate_name !== person.name ? person.alternate_name : null;
 
   return (
-    <header className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8 block-bottom">
+    <header className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
       <Suspense fallback={<BackLink href="/search" label="返回搜索页" />}>
         <PersonBackLink />
       </Suspense>

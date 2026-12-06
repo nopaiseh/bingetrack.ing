@@ -114,7 +114,8 @@ export function HomeLoadingSkeleton() {
 export function DetailLoadingSkeleton() {
   return (
     <section aria-label="正在加载媒体详情">
-      <div className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8 block-bottom">
+      {/* 页头 → 首块固定 32px（pb-8）；底边只用 page-bottom（勿叠 py-8，Uno 工具类会盖掉 @layer）。 */}
+      <div className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
         <SkeletonBlock className="mb-6 h-10 w-36 rounded-xl" />
         <div className="flex items-start gap-4 sm:gap-5">
           <SkeletonBlock className="aspect-2/3 w-16 shrink-0 sm:w-24" />
@@ -124,8 +125,7 @@ export function DetailLoadingSkeleton() {
           </div>
         </div>
       </div>
-      {/* pt-8 保留事实格上方间距；底边只用 page-bottom（勿再叠 py-8，Uno 工具类会盖掉 @layer 的 page-bottom）。 */}
-      <div className="container mx-auto max-w-7xl space-y-6 px-4 pt-8 sm:px-6 lg:px-8 page-bottom">
+      <div className="container mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8 page-bottom">
         <div className="grid grid-cols-2 gap-px sm:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <SkeletonBlock key={index} className="h-16" />

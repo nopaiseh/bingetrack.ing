@@ -275,7 +275,6 @@
 
   /* 间距语义变量（方案 V1：区块手机 40 / ≥640px 48）。页面只引用这些，换整体松紧只改这里。 */
   --section-gap: 2.5rem; /* 区块与区块之间 */
-  --block-gap: 1.5rem; /* 标题块 → 首个区块、区块内的子组之间 */
   --card-gap: 0.75rem; /* 卡片 / 列表网格间距 */
   --card-pad: 1rem; /* 卡片内边距 */
   --page-bottom: 2rem; /* 页面底部留白 */
@@ -345,7 +344,6 @@
     --nav-top: 1rem;
     --nav-gap: 1.5rem;
     --section-gap: 3rem;
-    --block-gap: 2rem;
     --card-gap: 1rem;
     --card-pad: 1.25rem;
     --page-bottom: 3rem;
@@ -512,15 +510,6 @@ html {
     display: flex;
     flex-direction: column;
     gap: var(--section-gap);
-  }
-  .block-stack {
-    display: flex;
-    flex-direction: column;
-    gap: var(--block-gap);
-  }
-  /* 页头标题块到下方首个内容块（原 pb-8）。 */
-  .block-bottom {
-    padding-bottom: var(--block-gap);
   }
   .section-top {
     margin-top: var(--section-gap);
