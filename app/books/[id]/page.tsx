@@ -79,7 +79,7 @@ export default async function BookDetailPage({ params }: { params: Promise<{ id:
   const jsonLd = buildMediaJsonLd(book);
 
   return (
-    <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
+    <div un-relative="~" un-text="fg" un-font="sans" un-selection="bg-[var(--accent-soft)] text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <BookInformation
         media={book}

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ClampedCopy from "@/components/ClampedCopy";
 import MediaInformation from "@/components/MediaInformation";
 import type { Media } from "@/lib/types";
+import { expectUn } from "./helpers/un-attrs";
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 
@@ -54,7 +55,8 @@ describe("详情页窄屏布局", () => {
       <MediaInformation media={{ ...media, status: "watched" }} seasons={null} releaseDateLabel="2012-09-28" />,
     );
     const poster = container.querySelector("[data-poster]");
-    expect(poster?.parentElement).toHaveClass("w-16", "sm:w-24");
+    expectUn(poster?.parentElement ?? null, "un-w", "16");
+    expectUn(poster?.parentElement ?? null, "un-sm", "w-24");
     expect(poster?.querySelector("img")).toHaveAttribute("src", expect.stringContaining("poster.jpg"));
     expect(container.querySelector("[data-hero]")).not.toBeInTheDocument();
     const copy = screen.getByText(/一段很长的剧情简介/);
@@ -62,8 +64,9 @@ describe("详情页窄屏布局", () => {
     expect(copy.closest("details")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "展开全文 ↓" })).toHaveAttribute("aria-expanded", "false");
     const title = screen.getByRole("heading", { level: 1, name: "完美音调" });
-    expect(title).toHaveClass("text-3xl", "sm:text-4xl");
-    expect(title).not.toHaveClass("sm:text-5xl");
+    expectUn(title, "un-text", "3xl");
+    expectUn(title, "un-sm", "text-4xl");
+    expect(title.getAttribute("un-sm") ?? "").not.toMatch(/(^|\s)text-5xl(\s|$)/);
     expect(screen.getByText("2012")).toBeInTheDocument();
     expect(screen.getByText("电影")).toBeInTheDocument();
     expect(screen.getByText("1 小时 52 分")).toBeInTheDocument();
@@ -164,9 +167,8 @@ describe("详情页窄屏布局", () => {
     );
     const link = screen.getByRole("link", { name: "王家卫" });
     expect(link).toHaveAttribute("href", "/search?q=%E7%8E%8B%E5%AE%B6%E5%8D%AB&creditRole=director");
-    expect(link.className).toContain("min-h-11");
-    expect(link.className).toContain("min-w-6");
-    expect(link.className).toContain("inline-flex");
+    expectUn(link, "un-min", "h-11", "w-6");
+    expectUn(link, "un-inline-flex", "~");
   });
 
   it("事实区四个取值行共用同一高度与正文字号", () => {
@@ -177,13 +179,18 @@ describe("详情页窄屏布局", () => {
         releaseDateLabel="2012-09-28"
       />,
     );
-    const values = container.querySelectorAll("dl.grid > div > dd");
+    const values = container.querySelectorAll("dl[un-grid] > div > dd");
     expect(values).toHaveLength(4);
     for (const value of values) {
-      expect(value).toHaveClass("min-h-11", "flex", "items-center", "text-sm", "leading-5");
+      expectUn(value, "un-min", "h-11");
+      expectUn(value, "un-flex", "~");
+      expectUn(value, "un-items", "center");
+      expectUn(value, "un-text", "sm");
+      expectUn(value, "un-leading", "5");
     }
-    expect(screen.getByText("7.4")).toHaveClass("font-mono", "text-sm");
-    expect(screen.getByText("7.4")).not.toHaveClass("text-base");
+    expectUn(screen.getByText("7.4"), "un-font", "mono");
+    expectUn(screen.getByText("7.4"), "un-text", "sm");
+    expect(screen.getByText("7.4").getAttribute("un-text") ?? "").not.toMatch(/(^|\s)base(\s|$)/);
   });
 
   it("华语作品副标题与侧栏用又名，外语作品用原名", () => {

@@ -19,7 +19,7 @@ function GenreChips({ genres }: { genres: readonly string[] }) {
   const sorted = sortedTrackGenres(genres);
   if (sorted.length === 0) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1" aria-label={`类型：${sorted.join("、")}`}>
+    <div un-flex="~ wrap" un-items="center" un-gap="1" aria-label={`类型：${sorted.join("、")}`}>
       {sorted.map((name) => (
         <span key={name} title={name} className={`${MUSIC_GENRE_CHIP_CLASS} max-w-[8rem]`}>
           {name}
@@ -40,43 +40,43 @@ export default function AlbumTracklist({
 }) {
   if (tracks.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-[var(--border)] px-6 py-12 text-center">
-        <p className="text-sm text-fg-muted">这张专辑还没有曲目。</p>
+      <div un-p="x-6 y-12" un-text="center" un-border="~ dashed [var(--border)]" un-rounded="2xl">
+        <p un-text="sm fg-muted">这张专辑还没有曲目。</p>
       </div>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[var(--border)]">
-      <table className="w-full min-w-0 border-collapse text-left text-sm">
-        <caption className="sr-only">曲目列表</caption>
-        <thead className="border-b border-[var(--border)] bg-[var(--surface-panel)] text-fg-muted">
+    <div un-overflow="x-auto" un-border="~ [var(--border)]" un-rounded="2xl">
+      <table un-w="full" un-min="w-0" un-text="left sm" un-border="collapse">
+        <caption un-sr-only="~">曲目列表</caption>
+        <thead un-text="fg-muted" un-bg="[var(--surface-panel)]" un-border="b [var(--border)]">
           <tr>
-            <th scope="col" className="w-10 px-3 py-3 font-medium sm:px-4">
+            <th scope="col" un-w="10" un-p="x-3 y-3" un-font="medium" un-sm="px-4">
               #
             </th>
-            <th scope="col" className="px-3 py-3 font-medium sm:px-4">
+            <th scope="col" un-p="x-3 y-3" un-font="medium" un-sm="px-4">
               曲目
             </th>
-            <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell sm:px-4">
+            <th scope="col" un-hidden="~" un-p="x-3 y-3" un-font="medium" un-sm="table-cell px-4">
               类型
             </th>
-            <th scope="col" className="hidden px-3 py-3 font-medium md:table-cell md:px-4">
+            <th scope="col" un-hidden="~" un-p="x-3 y-3" un-font="medium" un-md="table-cell px-4">
               演唱
             </th>
-            <th scope="col" className="hidden px-3 py-3 font-medium lg:table-cell lg:px-4">
+            <th scope="col" un-hidden="~" un-p="x-3 y-3" un-font="medium" un-lg="table-cell px-4">
               作词
             </th>
-            <th scope="col" className="hidden px-3 py-3 font-medium lg:table-cell lg:px-4">
+            <th scope="col" un-hidden="~" un-p="x-3 y-3" un-font="medium" un-lg="table-cell px-4">
               作曲
             </th>
-            <th scope="col" className="w-16 px-3 py-3 font-medium sm:px-4">
+            <th scope="col" un-w="16" un-p="x-3 y-3" un-font="medium" un-sm="px-4">
               时长
             </th>
-            <th scope="col" className="w-16 px-3 py-3 font-medium sm:px-4">
+            <th scope="col" un-w="16" un-p="x-3 y-3" un-font="medium" un-sm="px-4">
               状态
             </th>
-            <th scope="col" className="w-20 px-3 py-3 font-medium sm:px-4">
+            <th scope="col" un-w="20" un-p="x-3 y-3" un-font="medium" un-sm="px-4">
               评分
             </th>
           </tr>
@@ -99,45 +99,84 @@ export default function AlbumTracklist({
               songHref && albumId ? `${songHref}?from=${encodeURIComponent(`/albums/${albumId}`)}` : songHref;
 
             return (
-              <tr key={track.id} className="border-b border-[var(--border)] last:border-b-0 hover:bg-white/[0.03]">
-                <td className="px-3 py-3 align-top font-mono text-fg-muted sm:px-4">{track.trackNumber ?? "—"}</td>
-                <td className="min-w-0 px-3 py-3 align-top sm:px-4">
-                  <div className="font-medium text-fg">
+              <tr key={track.id} un-border="b [var(--border)]" un-hover="bg-white/[0.03]" un-last="border-b-0">
+                <td un-p="x-3 y-3" un-text="fg-muted" un-font="mono" un-align="top" un-sm="px-4">
+                  {track.trackNumber ?? "—"}
+                </td>
+                <td un-min="w-0" un-p="x-3 y-3" un-align="top" un-sm="px-4">
+                  <div un-text="fg" un-font="medium">
                     {songLink ? (
-                      <Link href={songLink} className="focus-ring rounded underline-offset-4 hover:underline">
+                      <Link
+                        href={songLink}
+                        className="focus-ring"
+                        un-rounded="~"
+                        un-underline-offset="4"
+                        un-hover="underline"
+                      >
                         {track.title}
                       </Link>
                     ) : (
                       track.title
                     )}
                   </div>
-                  <div className="mt-0.5 text-xs text-fg-muted md:hidden">{joinNames(track.singers)}</div>
+                  <div un-m="t-0.5" un-text="xs fg-muted" un-md="hidden">
+                    {joinNames(track.singers)}
+                  </div>
                   {hasGenres ? (
-                    <div className="mt-1 sm:hidden">
+                    <div un-m="t-1" un-sm="hidden">
                       <GenreChips genres={genres} />
                     </div>
                   ) : null}
-                  {creditsLine ? <div className="mt-0.5 text-xs text-fg-subtle lg:hidden">{creditsLine}</div> : null}
+                  {creditsLine ? (
+                    <div un-m="t-0.5" un-text="xs fg-subtle" un-lg="hidden">
+                      {creditsLine}
+                    </div>
+                  ) : null}
                 </td>
-                <td className="hidden px-3 py-3 align-top sm:table-cell sm:px-4">
-                  {hasGenres ? <GenreChips genres={genres} /> : <span className="text-fg-subtle">—</span>}
+                <td un-hidden="~" un-p="x-3 y-3" un-align="top" un-sm="table-cell px-4">
+                  {hasGenres ? <GenreChips genres={genres} /> : <span un-text="fg-subtle">—</span>}
                 </td>
-                <td className="hidden min-w-0 px-3 py-3 align-top text-fg-secondary md:table-cell md:px-4">
+                <td
+                  un-hidden="~"
+                  un-min="w-0"
+                  un-p="x-3 y-3"
+                  un-text="fg-secondary"
+                  un-align="top"
+                  un-md="table-cell px-4"
+                >
                   {joinNames(track.singers)}
                 </td>
-                <td className="hidden min-w-0 px-3 py-3 align-top text-fg-secondary lg:table-cell lg:px-4">
+                <td
+                  un-hidden="~"
+                  un-min="w-0"
+                  un-p="x-3 y-3"
+                  un-text="fg-secondary"
+                  un-align="top"
+                  un-lg="table-cell px-4"
+                >
                   {joinNames(track.lyricists)}
                 </td>
-                <td className="hidden min-w-0 px-3 py-3 align-top text-fg-secondary lg:table-cell lg:px-4">
+                <td
+                  un-hidden="~"
+                  un-min="w-0"
+                  un-p="x-3 y-3"
+                  un-text="fg-secondary"
+                  un-align="top"
+                  un-lg="table-cell px-4"
+                >
                   {joinNames(track.composers)}
                 </td>
-                <td className="px-3 py-3 align-top font-mono text-fg-secondary sm:px-4">{duration ?? "—"}</td>
-                <td className="px-3 py-3 align-top text-fg-secondary sm:px-4">{status ?? "—"}</td>
-                <td className="px-3 py-3 align-top sm:px-4">
+                <td un-p="x-3 y-3" un-text="fg-secondary" un-font="mono" un-align="top" un-sm="px-4">
+                  {duration ?? "—"}
+                </td>
+                <td un-p="x-3 y-3" un-text="fg-secondary" un-align="top" un-sm="px-4">
+                  {status ?? "—"}
+                </td>
+                <td un-p="x-3 y-3" un-align="top" un-sm="px-4">
                   {track.rating != null ? (
                     <MediaRatingBadge rating={track.rating} size="sm" showTier={false} />
                   ) : (
-                    <span className="text-fg-subtle">—</span>
+                    <span un-text="fg-subtle">—</span>
                   )}
                 </td>
               </tr>

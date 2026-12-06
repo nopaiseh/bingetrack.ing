@@ -33,12 +33,20 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
   const jsonLd = buildPersonJsonLd(person);
 
   return (
-    <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
+    <div un-relative="~" un-text="fg" un-font="sans" un-selection="bg-[var(--accent-soft)] text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <PersonDetailHeader person={person} />
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 section-stack page-bottom">
+      <div
+        className="section-stack page-bottom"
+        un-container="~"
+        un-max="w-7xl"
+        un-p="x-4"
+        un-m="x-auto"
+        un-sm="px-6"
+        un-lg="px-8"
+      >
         {!hasAny ? (
-          <p className="text-sm text-fg-muted">暂无公开作品。</p>
+          <p un-text="sm fg-muted">暂无公开作品。</p>
         ) : (
           <>
             <PersonRoleWorksSection

@@ -87,7 +87,7 @@ export default async function SeriesDetailPage({ params }: { params: Promise<{ i
           : "unwatched";
 
   return (
-    <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
+    <div un-relative="~" un-text="fg" un-font="sans" un-selection="bg-[var(--accent-soft)] text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <MediaInformation
         media={series}
