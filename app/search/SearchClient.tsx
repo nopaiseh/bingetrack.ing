@@ -402,20 +402,29 @@ function SearchContent({
   const countLabel = resultsCountLabel(displayTotal, [selectedCategory]);
 
   return (
-    <div className="text-fg page-top selection:bg-[var(--accent-soft)] selection:text-white font-sans relative page-bottom">
-      <div className="container relative z-1 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <section ref={resultsRef} className="w-full" aria-labelledby="search-results-heading">
+    <div
+      className="page-top page-bottom"
+      un-relative="~"
+      un-text="fg"
+      un-font="sans"
+      un-selection="bg-[var(--accent-soft)] text-white"
+    >
+      <div un-container="~" un-relative="~" un-z="1" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
+        <section ref={resultsRef} un-w="full" aria-labelledby="search-results-heading">
           <h1
             id="search-results-heading"
-            className="text-balance text-3xl font-semibold tracking-tight text-fg sm:text-4xl"
+            un-text="balance 3xl fg"
+            un-font="semibold"
+            un-tracking="tight"
+            un-sm="text-4xl"
           >
             {heading}
           </h1>
-          <p className="mt-2 text-sm text-fg-muted">
+          <p un-m="t-2" un-text="sm fg-muted">
             {isLoading ? "加载中..." : requestError ? "加载失败" : countLabel}
           </p>
 
-          <div className="mb-8 mt-6">
+          <div un-m="b-8 t-6">
             <SearchBar
               query={query}
               onQueryChange={setQuery}

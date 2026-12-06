@@ -53,24 +53,31 @@ export default function SearchResultSection({
   const tabId = category ? `search-tab-${category}` : undefined;
 
   return (
-    <div id={panelId} role="tabpanel" aria-labelledby={tabId} className="mt-2">
+    <div id={panelId} role="tabpanel" aria-labelledby={tabId} un-m="t-2">
       {(mediaItems.length > 0 || (isLoading && !requestError)) && (
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 text-sm text-fg-muted">
+        <div un-flex="~ wrap" un-items="baseline" un-justify="between" un-gap="2" un-m="b-4" un-text="sm fg-muted">
           <p>{sortCaption(filters.sort?.[0] || "date_desc")}</p>
-          {rangeLabel ? <p className="font-mono">{rangeLabel}</p> : null}
+          {rangeLabel ? <p un-font="mono">{rangeLabel}</p> : null}
         </div>
       )}
 
       {requestError && (
         <div
           role="alert"
-          className="mb-6 rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200"
+          un-p="x-4 y-3"
+          un-m="b-6"
+          un-text="sm red-200"
+          un-bg="red-500/10"
+          un-border="~ red-400/30"
+          un-rounded="xl"
         >
           {requestError}
           {!queryTooLong && (
             <button
               type="button"
-              className="ml-3 underline underline-offset-4"
+              un-m="l-3"
+              un-underline="~"
+              un-underline-offset="4"
               onClick={/* 清除已完成的查询键，重新请求当前搜索条件。 */ onRetry}
             >
               重试
@@ -110,14 +117,25 @@ export default function SearchResultSection({
       </div>
 
       {totalPages > 1 && !isLoading && (
-        <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="搜索结果分页">
+        <nav un-flex="~ wrap" un-items="center" un-justify="center" un-gap="2" un-m="t-10" aria-label="搜索结果分页">
           <button
             onClick={/* 返回上一页搜索结果。 */ () => onPage(page - 1)}
             disabled={page === 1}
-            className="surface-control rounded-xl p-2.5 text-fg-secondary transition-all hover:text-white disabled:pointer-events-none disabled:opacity-30"
+            className="surface-control"
+            un-p="2.5"
+            un-text="fg-secondary"
+            un-rounded="xl"
+            un-transition="all"
+            un-hover="text-white"
+            un-disabled="pointer-events-none opacity-30"
             aria-label="上一页"
           >
-            <span className="i-material-symbols-chevron-left-rounded inline-block size-4" aria-hidden="true" />
+            <span
+              className="i-material-symbols-chevron-left-rounded"
+              un-inline-block="~"
+              un-size="4"
+              aria-hidden="true"
+            />
           </button>
           {pageNumbers(page, totalPages).map(
             /* 将页码窗口中的一页渲染为分页按钮。 */ (pageNumber) => (
@@ -134,10 +152,21 @@ export default function SearchResultSection({
           <button
             onClick={/* 前往下一页搜索结果。 */ () => onPage(page + 1)}
             disabled={page === totalPages}
-            className="surface-control rounded-xl p-2.5 text-fg-secondary transition-all hover:text-white disabled:pointer-events-none disabled:opacity-30"
+            className="surface-control"
+            un-p="2.5"
+            un-text="fg-secondary"
+            un-rounded="xl"
+            un-transition="all"
+            un-hover="text-white"
+            un-disabled="pointer-events-none opacity-30"
             aria-label="下一页"
           >
-            <span className="i-material-symbols-chevron-right-rounded inline-block size-4" aria-hidden="true" />
+            <span
+              className="i-material-symbols-chevron-right-rounded"
+              un-inline-block="~"
+              un-size="4"
+              aria-hidden="true"
+            />
           </button>
         </nav>
       )}

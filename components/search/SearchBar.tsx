@@ -42,11 +42,26 @@ export default function SearchBar({
   const filterControlsId = isNarrow ? "search-filter-panel" : "search-filters";
 
   return (
-    <div className="search-bar-row group relative">
-      <div className="relative min-w-0 flex-1">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center pl-5">
+    <div className="search-bar-row group" un-relative="~">
+      <div un-flex="1" un-relative="~" un-min="w-0">
+        <div
+          un-flex="~"
+          un-absolute="~"
+          un-inset="y-0"
+          un-left="0"
+          un-z="10"
+          un-items="center"
+          un-p="l-5"
+          un-pointer-events="none"
+        >
           <span
-            className="i-material-symbols-search-rounded inline-block size-4 text-fg-subtle transition-all duration-300 group-focus-within:text-white"
+            className="i-material-symbols-search-rounded"
+            un-inline-block="~"
+            un-size="4"
+            un-text="fg-subtle"
+            un-transition="all"
+            un-duration="300"
+            un-group-focus-within="text-white"
             aria-hidden="true"
           />
         </div>
@@ -63,17 +78,44 @@ export default function SearchBar({
             }
           }
           placeholder="搜索电影、电视节目、音乐、图书或人物..."
-          className="search-bar-control surface-control relative z-0 w-full border border-[var(--accent-border)] py-4 pl-12 pr-12 text-base text-white outline-hidden transition-all duration-300 placeholder:text-fg-subtle"
+          className="search-bar-control surface-control"
+          un-relative="~"
+          un-z="0"
+          un-w="full"
+          un-p="y-4 l-12 r-12"
+          un-text="base white"
+          un-border="~ [var(--accent-border)]"
+          un-outline="hidden"
+          un-transition="all"
+          un-duration="300"
+          un-placeholder="text-fg-subtle"
         />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center pr-3">
+        <div
+          un-flex="~"
+          un-absolute="~"
+          un-inset="y-0"
+          un-right="0"
+          un-z="10"
+          un-items="center"
+          un-p="r-3"
+          un-pointer-events="none"
+        >
           {query && (
             <button
               type="button"
               onClick={/* 清空搜索词，后续由防抖逻辑同步到 URL。 */ onClearQuery}
-              className="tap-target-expand pointer-events-auto inline-flex items-center justify-center text-fg-subtle transition-all duration-300 hover:text-[var(--accent-hover)]"
+              className="tap-target-expand"
+              un-inline-flex="~"
+              un-items="center"
+              un-justify="center"
+              un-text="fg-subtle"
+              un-transition="all"
+              un-duration="300"
+              un-pointer-events="auto"
+              un-hover="text-[var(--accent-hover)]"
               aria-label="清除搜索"
             >
-              <span className="i-material-symbols-close-rounded inline-block size-5" aria-hidden="true" />
+              <span className="i-material-symbols-close-rounded" un-inline-block="~" un-size="5" aria-hidden="true" />
             </button>
           )}
         </div>
@@ -81,7 +123,17 @@ export default function SearchBar({
           <div
             id="search-query-limit"
             role="tooltip"
-            className="absolute left-0 top-full z-20 mt-2 rounded-lg border border-red-400/30 bg-neutral-900 px-3 py-2 text-sm text-red-200 shadow-lg"
+            un-absolute="~"
+            un-top="full"
+            un-left="0"
+            un-z="20"
+            un-p="x-3 y-2"
+            un-m="t-2"
+            un-text="sm red-200"
+            un-bg="neutral-900"
+            un-border="~ red-400/30"
+            un-rounded="lg"
+            un-shadow="lg"
           >
             搜索词最多 {maxLength} 个字符，请缩短后再搜索。
           </div>
@@ -96,7 +148,7 @@ export default function SearchBar({
           showAdvanced || hasActiveAdvancedFilters ? "filter-option-active" : "filter-option"
         }`}
       >
-        <span className="i-material-symbols-tune-rounded inline-block size-4" aria-hidden="true" />
+        <span className="i-material-symbols-tune-rounded" un-inline-block="~" un-size="4" aria-hidden="true" />
         {showAdvanced ? "收起筛选" : "筛选"}
       </button>
     </div>

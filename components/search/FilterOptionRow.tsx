@@ -20,12 +20,25 @@ export default function FilterOptionRow({
     <div
       role="group"
       aria-label={label}
-      className="flex flex-col items-start gap-3 border-b border-white/10 py-3.5 sm:flex-row sm:gap-0"
+      un-flex="~ col"
+      un-items="start"
+      un-gap="3"
+      un-p="y-3.5"
+      un-border="b white/10"
+      un-sm="flex-row gap-0"
     >
-      <span className="text-fg-muted mt-1.5 w-16 shrink-0 text-sm font-medium tracking-wider" aria-hidden="true">
+      <span
+        un-shrink="0"
+        un-w="16"
+        un-m="t-1.5"
+        un-text="fg-muted sm"
+        un-font="medium"
+        un-tracking="wider"
+        aria-hidden="true"
+      >
         {label}
       </span>
-      <div className="flex max-w-full flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+      <div un-flex="~ 1 wrap" un-items="center" un-gap="x-3 y-2" un-max="w-full">
         <button
           type="button"
           aria-pressed={isAllSelected}
@@ -53,7 +66,13 @@ export default function FilterOptionRow({
                 {option.label}
                 {isSelected && (
                   <span
-                    className="i-material-symbols-close-rounded ml-1 inline-block size-3 opacity-60 transition-opacity group-hover:opacity-100"
+                    className="i-material-symbols-close-rounded"
+                    un-inline-block="~"
+                    un-size="3"
+                    un-m="l-1"
+                    un-opacity="60"
+                    un-transition="opacity"
+                    un-group-hover="opacity-100"
                     aria-hidden="true"
                   />
                 )}

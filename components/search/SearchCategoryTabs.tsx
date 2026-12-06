@@ -52,9 +52,9 @@ export default function SearchCategoryTabs({
   }
 
   return (
-    <div className="mt-4">
-      <div className="max-w-full" role="tablist" aria-label="按分类查看搜索结果" onKeyDown={onTabListKeyDown}>
-        <div className="flex flex-wrap items-center gap-2 py-0.5">
+    <div un-m="t-4">
+      <div un-max="w-full" role="tablist" aria-label="按分类查看搜索结果" onKeyDown={onTabListKeyDown}>
+        <div un-flex="~ wrap" un-items="center" un-gap="2" un-p="y-0.5">
           {SEARCH_CATEGORY_TABS.map((type) => {
             const count = countsReady ? counts?.[type] : undefined;
             const countLabel = !countsReady || count === undefined ? "…" : count === null ? "—" : String(count);
@@ -82,16 +82,20 @@ export default function SearchCategoryTabs({
                 }`}
               >
                 {searchCategoryLabel(type)}
-                <span className="font-mono text-xs opacity-80" aria-hidden="true">
+                <span un-text="xs" un-font="mono" un-opacity="80" aria-hidden="true">
                   {countLabel}
                 </span>
-                <span className="sr-only">，{countLabel === "—" ? "计数不可用" : `${countLabel} 条`}</span>
+                <span un-sr-only="~">，{countLabel === "—" ? "计数不可用" : `${countLabel} 条`}</span>
               </button>
             );
           })}
         </div>
       </div>
-      {autoPicked ? <p className="mt-2 text-xs text-fg-muted">已为你打开匹配最好的分类。空分类不可选。</p> : null}
+      {autoPicked ? (
+        <p un-m="t-2" un-text="xs fg-muted">
+          已为你打开匹配最好的分类。空分类不可选。
+        </p>
+      ) : null}
     </div>
   );
 }

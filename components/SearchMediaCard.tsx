@@ -22,11 +22,26 @@ function UpcomingPosterBadge() {
   return (
     <span
       data-testid="media-card-upcoming-badge"
-      className="pointer-events-none absolute top-2 right-2 z-10 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--canvas)] px-2 py-1 text-xs font-medium text-[var(--accent-hover)] transition-opacity duration-300"
+      un-inline-flex="~"
+      un-absolute="~"
+      un-top="2"
+      un-right="2"
+      un-z="10"
+      un-items="center"
+      un-gap="1.5"
+      un-p="x-2 y-1"
+      un-text="xs [var(--accent-hover)]"
+      un-font="medium"
+      un-bg="[var(--canvas)]"
+      un-border="~ [var(--accent-border)]"
+      un-rounded="full"
+      un-transition="opacity"
+      un-duration="300"
+      un-pointer-events="none"
       aria-label="即将上映"
       title="即将上映"
     >
-      <span className="inline-block size-1.5 rounded-full bg-[var(--accent)]" aria-hidden="true" />
+      <span un-inline-block="~" un-size="1.5" un-bg="[var(--accent)]" un-rounded="full" aria-hidden="true" />
       即将上映
     </span>
   );
@@ -51,7 +66,7 @@ function detailHref(item: MediaCard, returnHref: string): string | null {
 /** 搜索结果加载时的卡片骨架；`coverAspect` 与当前分类标签一致（影视／图书 2:3，专辑／歌曲 1:1）。 */
 export function SearchMediaCardSkeleton({ coverAspect = "2/3" }: { coverAspect?: "2/3" | "1/1" }) {
   return (
-    <div className="search-media-card surface-card flex flex-col overflow-hidden rounded-xl">
+    <div className="search-media-card surface-card" un-flex="~ col" un-overflow="hidden" un-rounded="xl">
       <div
         className={`image-placeholder relative flex w-full items-center justify-center overflow-hidden ${
           coverAspect === "1/1" ? "aspect-square" : "aspect-2/3"
@@ -59,12 +74,15 @@ export function SearchMediaCardSkeleton({ coverAspect = "2/3" }: { coverAspect?:
       >
         <SkeletonBlock className="absolute inset-0 rounded-none bg-transparent" />
         <span
-          className="i-material-symbols-image-outline-rounded inline-block size-8 text-white/15"
+          className="i-material-symbols-image-outline-rounded"
+          un-inline-block="~"
+          un-size="8"
+          un-text="white/15"
           aria-hidden="true"
         />
       </div>
-      <div className="space-y-2 px-3 py-2.5">
-        <div className="min-h-10 space-y-1.5">
+      <div un-p="x-3 y-2.5" un-space="y-2">
+        <div un-min="h-10" un-space="y-1.5">
           <SkeletonBlock className="h-4 w-4/5 rounded-md" />
           <SkeletonBlock className="h-4 w-2/5 rounded-md" />
         </div>
@@ -133,7 +151,22 @@ export function SearchMediaCard({
         <MediaCardStatusBadge status={item.status} kind={book ? "book" : music ? "listen" : "watch"} />
       )}
       {showTypeOnFilmCard ? (
-        <span className="pointer-events-none absolute bottom-2 left-2 z-10 inline-flex items-center rounded-md border border-[var(--accent-border)] bg-[var(--canvas)]/90 px-1.5 py-0.5 text-[11px] font-medium text-[var(--accent-hover)]">
+        <span
+          className="text-[11px]"
+          un-inline-flex="~"
+          un-absolute="~"
+          un-left="2"
+          un-bottom="2"
+          un-z="10"
+          un-items="center"
+          un-p="x-1.5 y-0.5"
+          un-text="[var(--accent-hover)]"
+          un-font="medium"
+          un-bg="[var(--canvas)]/90"
+          un-border="~ [var(--accent-border)]"
+          un-rounded="md"
+          un-pointer-events="none"
+        >
           {typeLabel}
         </span>
       ) : null}

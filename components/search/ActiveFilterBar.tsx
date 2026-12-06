@@ -28,10 +28,30 @@ export default function ActiveFilterBar({
   const selectedTypes = filters.type ?? [];
   const creditRoleOptions = CREDIT_ROLE_OPTIONS.map((option) => ({ value: option.value, label: option.label }));
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2.5">
-      <span className="mr-1 flex items-center gap-1.5 text-xs font-semibold tracking-wider text-fg-subtle">
+    <div
+      un-flex="~ wrap"
+      un-items="center"
+      un-gap="2"
+      un-p="x-4 y-2.5"
+      un-m="t-3"
+      un-bg="white/5"
+      un-border="~ white/10"
+      un-rounded="xl"
+    >
+      <span
+        un-flex="~"
+        un-items="center"
+        un-gap="1.5"
+        un-m="r-1"
+        un-text="xs fg-subtle"
+        un-font="semibold"
+        un-tracking="wider"
+      >
         <span
-          className="i-material-symbols-filter-alt-outline-rounded inline-block size-3.5 text-[var(--accent)]"
+          className="i-material-symbols-filter-alt-outline-rounded"
+          un-inline-block="~"
+          un-size="3.5"
+          un-text="[var(--accent)]"
           aria-hidden="true"
         />
         已选条件:
@@ -101,8 +121,19 @@ export default function ActiveFilterBar({
       ))}
 
       {filters.year?.some(Boolean) && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-medium text-white shadow-xs">
-          <span className="text-fg-muted">年份:</span>
+        <span
+          un-inline-flex="~"
+          un-items="center"
+          un-gap="1"
+          un-p="x-2.5 y-1"
+          un-text="xs white"
+          un-font="medium"
+          un-bg="white/10"
+          un-border="~ white/15"
+          un-rounded="md"
+          un-shadow="xs"
+        >
+          <span un-text="fg-muted">年份:</span>
           <span>
             {filters.year[0] && filters.year[1]
               ? `${filters.year[0]} - ${filters.year[1]}`
@@ -114,9 +145,14 @@ export default function ActiveFilterBar({
             type="button"
             aria-label="清除年份筛选"
             onClick={() => setFilters((prev) => ({ ...prev, year: [] }))}
-            className="ml-0.5 rounded p-0.5 text-fg-secondary hover:bg-white/15 hover:text-white transition-colors"
+            un-p="0.5"
+            un-m="l-0.5"
+            un-text="fg-secondary"
+            un-rounded="~"
+            un-transition="colors"
+            un-hover="bg-white/15 text-white"
           >
-            <span className="i-material-symbols-close-rounded size-3 inline-block" aria-hidden="true" />
+            <span className="i-material-symbols-close-rounded" un-inline-block="~" un-size="3" aria-hidden="true" />
           </button>
         </span>
       )}
@@ -130,9 +166,17 @@ export default function ActiveFilterBar({
             sort: filters.sort || EMPTY_FILTERS.sort,
           })
         }
-        className="ml-auto inline-flex items-center gap-1 px-2 py-1 text-xs text-fg-secondary transition-colors hover:text-fg cursor-pointer"
+        un-inline-flex="~"
+        un-items="center"
+        un-gap="1"
+        un-p="x-2 y-1"
+        un-m="l-auto"
+        un-text="xs fg-secondary"
+        un-transition="colors"
+        un-cursor="pointer"
+        un-hover="text-fg"
       >
-        <span className="i-material-symbols-restart-alt-rounded size-3.5 inline-block" aria-hidden="true" />
+        <span className="i-material-symbols-restart-alt-rounded" un-inline-block="~" un-size="3.5" aria-hidden="true" />
         清空筛选
       </button>
     </div>
