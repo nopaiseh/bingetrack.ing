@@ -6,6 +6,7 @@ vi.mock("@sentry/nextjs", () => ({
 }));
 
 import * as Sentry from "@sentry/nextjs";
+import { sha1HexUtf8 } from "@/lib/auth/hibp-sha1.server";
 import {
   assertPasswordAcceptable,
   checkPasswordBreached,
@@ -152,9 +153,15 @@ describe("password-policy HIBP（mock，不出网）", () => {
     });
   });
 
+  it("纯 JS SHA-1 与 NIST／Node 向量一致", () => {
+    expect(sha1HexUtf8("")).toBe("da39a3ee5e6b4b0d3255bfef95601890afd80709");
+    expect(sha1HexUtf8("abc")).toBe("a9993e364706816aba3e25717850c26c9cd0d89d");
+    expect(sha1HexUtf8(STRONG)).toBe("a93d7ceb513c4055ce8f2bbba2861936d2853186");
+    expect(sha1HexUtf8("密码")).toBe("c839a8ff17885af0b098662ccc3ac5e3111b3b3b");
+  });
+
   it("后缀命中且 count≥1 → breached", async () => {
-    const { createHash } = await import("node:crypto");
-    const sha1 = createHash("sha1").update(STRONG.normalize("NFKC"), "utf8").digest("hex").toUpperCase();
+    const sha1 = sha1HexUtf8(STRONG.normalize("NFKC")).toUpperCase();
     const suffix = sha1.slice(5);
     fetchMock.mockResolvedValue({
       ok: true,
@@ -202,8 +209,7 @@ describe("password-policy HIBP（mock，不出网）", () => {
   });
 
   it("assertPasswordAcceptable：HIBP breached → breached", async () => {
-    const { createHash } = await import("node:crypto");
-    const sha1 = createHash("sha1").update(STRONG.normalize("NFKC"), "utf8").digest("hex").toUpperCase();
+    const sha1 = sha1HexUtf8(STRONG.normalize("NFKC")).toUpperCase();
     fetchMock.mockResolvedValue({
       ok: true,
       text: async () => `${sha1.slice(5)}:1\n`,

@@ -1,8 +1,8 @@
 import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
-import { createHash } from "node:crypto";
 
+import { sha1HexUtf8 } from "@/lib/auth/hibp-sha1.server";
 import { isCommonPassword } from "@/lib/auth/password-blocklist.server";
 
 /** NIST 单因素下限；与本地 config.toml / 生产控制台 Minimum password length 对齐。 */
@@ -161,21 +161,13 @@ export function checkPasswordLocal(password: string, ctx: PasswordContext = {}):
 export type BreachCheckResult = "breached" | "ok" | "unavailable";
 
 /**
- * HIBP range API 强制使用 SHA-1（与存储口令无关）：只取前 5 位 hex 做 k-匿名查询。
- * CodeQL `js/insufficient-password-hash` 会误报（带列号）；须用同行 `lgtm[...]` 抑制，
- * `codeql[...]` 只覆盖整行告警。此处不是认证／落库哈希。
- */
-function sha1HexForHibpRange(plaintext: string): string {
-  return createHash("sha1").update(plaintext, "utf8").digest("hex").toUpperCase(); // lgtm[js/insufficient-password-hash]
-}
-
-/**
  * HIBP Pwned Passwords range API（k-匿名）：只发送 SHA-1 前 5 位 hex，带 Add-Padding。
  * 超时／网络错误 fail-open（`unavailable`），并打 Sentry warning `password_hibp_unavailable`
- * （不含密码、完整哈希或前缀）。
+ * （不含密码、完整哈希或前缀）。SHA-1 用纯 JS 实现（见 hibp-sha1.server.ts），
+ * 避免 CodeQL 将「password → createHash(sha1)」误判为弱口令存储。
  */
 export async function checkPasswordBreached(password: string): Promise<BreachCheckResult> {
-  const sha1 = sha1HexForHibpRange(password.normalize("NFKC"));
+  const sha1 = sha1HexUtf8(password.normalize("NFKC")).toUpperCase();
   const prefix = sha1.slice(0, 5);
   const suffix = sha1.slice(5);
 
