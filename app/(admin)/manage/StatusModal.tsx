@@ -87,7 +87,7 @@ export default function StatusModal({ message, tone = "success", duration = 5000
           className={`${error ? "i-material-symbols-error-rounded text-rose-400" : "i-material-symbols-check-circle-rounded text-emerald-400"} size-5 shrink-0`}
           aria-hidden="true"
         />
-        <span className="break-words">{message}</span>
+        <span un-break="words">{message}</span>
       </div>
     </div>
   );

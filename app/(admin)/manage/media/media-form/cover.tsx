@@ -84,7 +84,9 @@ export function PosterPreview({
       ) : (
         <>
           <LetterTile title={tileTitle} decorative className="absolute inset-0" />
-          <span className="edit-poster-caption relative z-10">{emptyLabel}</span>
+          <span className="edit-poster-caption" un-relative="~" un-z="10">
+            {emptyLabel}
+          </span>
         </>
       )}
     </div>

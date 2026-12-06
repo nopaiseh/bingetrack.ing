@@ -24,9 +24,9 @@ export default function AlbumStrip({
   }
 
   return (
-    <section aria-label="曲目结构" className="surface-panel space-y-2.5 rounded-2xl p-3 lg:hidden">
-      <div className="flex items-center justify-between gap-3 px-1">
-        <div className="min-w-0">
+    <section aria-label="曲目结构" className="surface-panel" un-p="3" un-space="y-2.5" un-rounded="2xl" un-lg="hidden">
+      <div un-flex="~" un-items="center" un-justify="between" un-gap="3" un-p="x-1">
+        <div un-min="w-0">
           <Link
             href={albumMediaHref("album", structure.album.id)}
             aria-current={current.type === "album" ? "page" : undefined}
@@ -34,16 +34,27 @@ export default function AlbumStrip({
           >
             {structure.album.title}
           </Link>
-          <p className="font-mono text-xs text-fg-muted">{formatCount(trackCount ?? 0)} 首</p>
+          <p un-text="xs fg-muted" un-font="mono">
+            {formatCount(trackCount ?? 0)} 首
+          </p>
         </div>
-        <button type="button" onClick={onAdd} className="admin-add shrink-0">
-          <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />第{" "}
+        <button type="button" onClick={onAdd} className="admin-add" un-shrink="0">
+          <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />第{" "}
           {formatCount(nextTrackNumber)} 首
         </button>
       </div>
 
       {tracks.length > 0 && (
-        <div ref={strip} className="relative -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1" aria-label="曲目">
+        <div
+          ref={strip}
+          un-flex="~"
+          un-relative="~"
+          un-gap="1.5"
+          un-overflow="x-auto"
+          un-p="x-3 b-1"
+          un-m="x--3"
+          aria-label="曲目"
+        >
           {tracks.map((track) => {
             const selected = current.type === "music" && current.id === track.id;
             return (
@@ -57,7 +68,11 @@ export default function AlbumStrip({
                 {trackLabel(track.number)}
                 {track.listened && (
                   <span
-                    className="absolute bottom-1.5 size-1 rounded-full bg-[var(--accent-light)]"
+                    un-absolute="~"
+                    un-bottom="1.5"
+                    un-size="1"
+                    un-bg="[var(--accent-light)]"
+                    un-rounded="full"
                     aria-hidden="true"
                   />
                 )}

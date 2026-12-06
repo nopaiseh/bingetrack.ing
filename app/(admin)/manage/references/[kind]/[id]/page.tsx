@@ -164,21 +164,19 @@ export default async function ReferenceDetail({
       <PageHeader eyebrow={<BackToList category={kind} className="" />} title={item.name} />
       {search.saved && <StatusModal key={search.n} message="保存成功，关联作品已同步更新。" />}
       {/* 资料表单只有两三个字段，横排放在顶部，关联作品占满整宽。 */}
-      <div className="space-y-8">
+      <div un-space="y-8">
         <ReferenceForm key={`${id}:${item.name}:${item.alternate_name}`} kind={kind} item={item} count={count} inline />
-        <section className="min-w-0 space-y-4">
-          <h2 className="admin-section-title text-xl font-semibold text-white">
+        <section un-min="w-0" un-space="y-4">
+          <h2 className="admin-section-title" un-text="xl white" un-font="semibold">
             {collections ? "系列作品" : "关联作品"}{" "}
-            <span className="font-mono text-sm font-normal text-fg-muted">
+            <span un-text="sm fg-muted" un-font="mono normal">
               {kind === "people" ? `${works.length} 部作品 · ` : ""}
               {count} 个关联
             </span>
           </h2>
           {collections && (
             <>
-              <p className="text-sm text-fg-muted">
-                顺序越小越靠前，相同顺序按作品 ID 排列。移除只解除关联，不会删除作品。
-              </p>
+              <p un-text="sm fg-muted">顺序越小越靠前，相同顺序按作品 ID 排列。移除只解除关联，不会删除作品。</p>
               <CollectionMember series={id} />
             </>
           )}
@@ -186,11 +184,14 @@ export default async function ReferenceDetail({
             const visible = group.works.filter((work) => pageIds.has(work.media.id));
             if (!visible.length) return null;
             return (
-              <section key={group.type} aria-labelledby={`related-${group.type}`} className="space-y-3">
-                <h3 id={`related-${group.type}`} className="pt-2 text-base font-semibold text-white">
-                  {group.label} <span className="text-sm font-normal text-fg-muted">{group.works.length}</span>
+              <section key={group.type} aria-labelledby={`related-${group.type}`} un-space="y-3">
+                <h3 id={`related-${group.type}`} un-p="t-2" un-text="base white" un-font="semibold">
+                  {group.label}{" "}
+                  <span un-text="sm fg-muted" un-font="normal">
+                    {group.works.length}
+                  </span>
                 </h3>
-                <ol className="surface-panel divide-y divide-white/10 overflow-hidden rounded-2xl">
+                <ol className="surface-panel" un-overflow="hidden" un-divide="y white/10" un-rounded="2xl">
                   {visible.map((work, index) => (
                     <FilmographyRow
                       key={work.media.id}
@@ -219,7 +220,11 @@ export default async function ReferenceDetail({
                 </RelatedWork>
               ),
           )}
-          {!count && <p className="py-6 text-sm text-fg-muted">还没有关联作品。</p>}
+          {!count && (
+            <p un-p="y-6" un-text="sm fg-muted">
+              还没有关联作品。
+            </p>
+          )}
           <ManagePagination page={page} totalPages={totalPages} params={{}} basePath={basePath} label="关联作品分页" />
         </section>
       </div>

@@ -94,7 +94,7 @@ export default function RefreshCacheButton({ className = "", iconOnly = false }:
           }`}
           aria-hidden="true"
         />
-        <span className="truncate">
+        <span un-truncate="~">
           {isPending ? "刷新中..." : status === "success" ? "已刷新" : status === "error" ? errorMessage : "刷新缓存"}
         </span>
       </button>

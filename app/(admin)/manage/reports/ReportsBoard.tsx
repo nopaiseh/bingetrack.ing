@@ -77,7 +77,11 @@ function ClearedReports({ reports }: { reports: ReportCardModel[] }) {
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="i-material-symbols-chevron-right-rounded admin-report-chevron size-5" aria-hidden="true" />
+        <span
+          className="i-material-symbols-chevron-right-rounded admin-report-chevron"
+          un-size="5"
+          aria-hidden="true"
+        />
         <span className="admin-report-toggle-copy">
           <span className="admin-report-toggle-title">
             已清理 <span className="admin-report-count">{reports.length.toLocaleString("en-US")} 项</span>
@@ -99,7 +103,7 @@ function ClearedReports({ reports }: { reports: ReportCardModel[] }) {
                   <span className="admin-report-cleared-desc">{report.description}</span>
                 </span>
                 <span className="admin-report-cleared-state">
-                  <span className="i-material-symbols-check-rounded size-4" aria-hidden="true" />
+                  <span className="i-material-symbols-check-rounded" un-size="4" aria-hidden="true" />
                   已清理
                 </span>
               </Link>

@@ -73,11 +73,18 @@ export default function GlobalSearch() {
   }
 
   return (
-    <section aria-labelledby={`${listId}-title`} className="surface-panel space-y-3.5 rounded-2xl p-5 sm:p-6">
-      <h2 id={`${listId}-title`} className="admin-section-title text-base font-medium text-white">
+    <section
+      aria-labelledby={`${listId}-title`}
+      className="surface-panel"
+      un-p="5"
+      un-space="y-3.5"
+      un-rounded="2xl"
+      un-sm="p-6"
+    >
+      <h2 id={`${listId}-title`} className="admin-section-title" un-text="base white" un-font="medium">
         全局搜索
       </h2>
-      <label className="relative">
+      <label un-relative="~">
         <span className="sr-only">搜索全部影视</span>
         <span
           className={`${pending ? "i-material-symbols-sync-rounded animate-spin" : "i-material-symbols-search-rounded"} pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-fg-subtle`}
@@ -107,7 +114,7 @@ export default function GlobalSearch() {
         />
       </label>
       {searching && hits.length > 0 && (
-        <div role="group" aria-label="限定类型" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="限定类型" un-flex="~ wrap" un-gap="2">
           {filters.map((value) => {
             const count = value === "all" ? hits.length : hits.filter((hit) => hit.type === value).length;
             const selected = filter === value;
@@ -124,14 +131,16 @@ export default function GlobalSearch() {
                 className={`!min-h-8 !rounded-full !px-3 !py-0 !text-[13px] ${selected ? "!border-[var(--accent-border)] !bg-[var(--accent-soft)] text-[var(--accent-light)]" : ""}`}
               >
                 {value === "all" ? "全部" : mediaTypes[value]}
-                <span className="font-mono text-xs opacity-80">{count}</span>
+                <span un-text="xs" un-font="mono" un-opacity="80">
+                  {count}
+                </span>
               </button>
             );
           })}
         </div>
       )}
       {searching && (
-        <ul id={listId} role="listbox" aria-label="搜索结果" className="space-y-0.5 border-t border-white/10 pt-2">
+        <ul id={listId} role="listbox" aria-label="搜索结果" un-p="t-2" un-space="y-0.5" un-border="t white/10">
           {visible.map((hit, index) => {
             const active = index === Math.min(activeIndex, visible.length - 1);
             return (
@@ -147,16 +156,32 @@ export default function GlobalSearch() {
                       alt=""
                       width={30}
                       height={45}
-                      className="h-[45px] w-[30px] shrink-0 rounded object-cover"
+                      un-shrink="0"
+                      un-object="cover"
+                      un-w="[30px]"
+                      un-h="[45px]"
+                      un-rounded="~"
                     />
                   ) : (
-                    <span className="relative h-[45px] w-[30px] shrink-0 overflow-hidden rounded border border-white/10">
+                    <span
+                      un-relative="~"
+                      un-shrink="0"
+                      un-overflow="hidden"
+                      un-w="[30px]"
+                      un-h="[45px]"
+                      un-border="~ white/10"
+                      un-rounded="~"
+                    >
                       <LetterTile title={hit.title} decorative />
                     </span>
                   )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium text-white">{hit.title}</span>
-                    <span className="block truncate text-[13px] text-fg-muted">{hit.context}</span>
+                  <span un-flex="1" un-min="w-0">
+                    <span un-block="~" un-text="white" un-font="medium" un-truncate="~">
+                      {hit.title}
+                    </span>
+                    <span className="text-[13px]" un-block="~" un-text="fg-muted" un-truncate="~">
+                      {hit.context}
+                    </span>
                   </span>
                   <span
                     className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badges[hit.type]}`}
@@ -168,11 +193,13 @@ export default function GlobalSearch() {
             );
           })}
           {!pending && !visible.length && (
-            <li className="px-3 py-4 text-sm text-fg-muted">{error || "没有匹配的条目，试试其他标题或副标题。"}</li>
+            <li un-p="x-3 y-4" un-text="sm fg-muted">
+              {error || "没有匹配的条目，试试其他标题或副标题。"}
+            </li>
           )}
         </ul>
       )}
-      <p className="text-xs text-fg-muted">
+      <p un-text="xs fg-muted">
         {searching
           ? "↑↓ 选择 · 回车打开 · 季／集进节目工作台，曲目进专辑工作台"
           : "输入标题或副标题即可搜索，最多显示 40 条。"}

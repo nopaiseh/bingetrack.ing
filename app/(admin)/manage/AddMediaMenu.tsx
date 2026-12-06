@@ -79,7 +79,7 @@ export default function AddMediaMenu() {
           setOpen(true);
         }}
       >
-        <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />
+        <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />
         新增
         <span
           className={`i-material-symbols-expand-more-rounded size-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
@@ -95,7 +95,12 @@ export default function AddMediaMenu() {
             id={menuId}
             role="menu"
             aria-label="新增类型"
-            className="surface-overlay fixed z-50 w-44 rounded-2xl p-1"
+            className="surface-overlay"
+            un-fixed="~"
+            un-z="50"
+            un-w="44"
+            un-p="1"
+            un-rounded="2xl"
             style={{ top: position.top, right: position.right }}
             onKeyDown={(event) => {
               if (event.key === "Escape" || event.key === "Tab") {
@@ -116,7 +121,8 @@ export default function AddMediaMenu() {
                 role="menuitem"
                 tabIndex={-1}
                 data-active={active === index}
-                className="dropdown-option outline-hidden"
+                className="dropdown-option"
+                un-outline="hidden"
                 onMouseEnter={() => setActive(index)}
                 onClick={() => close()}
               >

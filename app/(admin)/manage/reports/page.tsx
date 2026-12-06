@@ -46,10 +46,10 @@ export default async function ReportsPage() {
         actions={
           <>
             <span className="admin-report-pill is-pending">
-              <span className="font-mono">{pending.length}</span> 份待处理
+              <span un-font="mono">{pending.length}</span> 份待处理
             </span>
             <span className="admin-report-pill">
-              <span className="font-mono">{cleared.length}</span> 份已清理
+              <span un-font="mono">{cleared.length}</span> 份已清理
             </span>
           </>
         }

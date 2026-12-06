@@ -28,7 +28,19 @@ function AdminMobileBar({
   setDrawerOpen: (open: boolean) => void;
 }) {
   return (
-    <div className="admin-mobile-bar sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-[var(--border)] bg-[var(--canvas)] px-3">
+    <div
+      className="admin-mobile-bar"
+      un-flex="~"
+      un-sticky="~"
+      un-top="0"
+      un-z="30"
+      un-items="center"
+      un-gap="2"
+      un-h="14"
+      un-p="x-3"
+      un-bg="[var(--canvas)]"
+      un-border="b [var(--border)]"
+    >
       <button
         type="button"
         className="admin-nav-item is-icon"
@@ -45,14 +57,18 @@ function AdminMobileBar({
       <Link
         href="/manage"
         prefetch={false}
-        className="min-w-0 truncate font-mono text-sm font-medium tracking-tight text-fg"
+        un-min="w-0"
+        un-text="sm fg"
+        un-font="mono medium"
+        un-tracking="tight"
+        un-truncate="~"
       >
-        bingetrack<span className="text-[var(--accent)]">.</span>ing
+        bingetrack<span un-text="[var(--accent)]">.</span>ing
       </Link>
-      <div className="ml-auto flex items-center gap-1">
+      <div un-flex="~" un-items="center" un-gap="1" un-m="l-auto">
         <RefreshCacheButton iconOnly />
         <form action="/auth/logout" method="POST">
-          <button type="submit" className="admin-nav-item !w-auto px-3">
+          <button type="submit" className="admin-nav-item !w-auto" un-p="x-3">
             退出
           </button>
         </form>
@@ -101,7 +117,7 @@ export default function AdminFrame({
 
   return (
     <NavState value={{ collapsed, toggle, drawerOpen, setDrawerOpen, isDesktop }}>
-      <div className="admin-frame flex min-h-dvh w-full items-start">
+      <div className="admin-frame" un-flex="~" un-items="start" un-w="full" un-min="h-dvh">
         {drawerOpen ? (
           <button
             type="button"
@@ -111,9 +127,19 @@ export default function AdminFrame({
           />
         ) : null}
         {nav}
-        <div className="flex min-w-0 flex-1 flex-col" inert={drawerOpen && !isDesktop ? true : undefined}>
+        <div un-flex="~ 1 col" un-min="w-0" inert={drawerOpen && !isDesktop ? true : undefined}>
           <AdminMobileBar drawerOpen={drawerOpen} setDrawerOpen={setDrawerOpen} />
-          <div className="admin-content w-full min-w-0 flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">{children}</div>
+          <div
+            className="admin-content"
+            un-flex="1"
+            un-w="full"
+            un-min="w-0"
+            un-p="x-4 y-5"
+            un-sm="px-6"
+            un-lg="px-8 py-6"
+          >
+            {children}
+          </div>
         </div>
       </div>
     </NavState>

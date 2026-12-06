@@ -81,7 +81,7 @@ export async function PagedMediaList({
           </>
         }
         actions={
-          <Link href={`/manage/media/new?type=${type}`} className="admin-button admin-primary shrink-0">
+          <Link href={`/manage/media/new?type=${type}`} className="admin-button admin-primary" un-shrink="0">
             新增{mediaTypes[type]}
           </Link>
         }
@@ -241,12 +241,11 @@ export async function PagedPeopleList({
         title="人物"
         description={
           <>
-            共 <span className="font-mono">{result.total.toLocaleString("en-US")}</span> 项资料 ·
-            集中维护，关联作品同步更新
+            共 <span un-font="mono">{result.total.toLocaleString("en-US")}</span> 项资料 · 集中维护，关联作品同步更新
           </>
         }
         actions={
-          <Link className="admin-button admin-primary shrink-0" href="/manage/references/people/new">
+          <Link className="admin-button admin-primary" un-shrink="0" href="/manage/references/people/new">
             新增人物
           </Link>
         }
@@ -325,7 +324,8 @@ export async function PagedChildList({
         actions={
           <Link
             href={`/manage/media/new?type=${type}${result.parent ? `&parent=${result.parent}` : ""}`}
-            className="admin-button admin-primary shrink-0"
+            className="admin-button admin-primary"
+            un-shrink="0"
           >
             新增{mediaTypes[type]}
           </Link>
@@ -333,22 +333,39 @@ export async function PagedChildList({
       />
       {search.deleted === "1" && <StatusModal key={search.n} message="条目及其下属资料已删除。" />}
       {result.parent && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--accent-border)] bg-[var(--accent-soft)]/40 px-4 py-3 text-sm">
-          <div className="flex items-center gap-2 text-neutral-200">
+        <div
+          un-flex="~ wrap"
+          un-items="center"
+          un-justify="between"
+          un-gap="3"
+          un-p="x-4 y-3"
+          un-m="b-6"
+          un-text="sm"
+          un-bg="[var(--accent-soft)]/40"
+          un-border="~ [var(--accent-border)]"
+          un-rounded="2xl"
+        >
+          <div un-flex="~" un-items="center" un-gap="2" un-text="neutral-200">
             <span
-              className="i-material-symbols-filter-alt-rounded size-4.5 text-[var(--accent)] shrink-0"
+              className="i-material-symbols-filter-alt-rounded"
+              un-shrink="0"
+              un-size="4.5"
+              un-text="[var(--accent)]"
               aria-hidden="true"
             />
             <span>当前仅显示所选条目的下属{mediaTypes[type]}</span>
           </div>
-          <div className="flex items-center gap-3">
+          <div un-flex="~" un-items="center" un-gap="3">
             <Link
               href={`/manage/media/${result.parent}`}
-              className="text-sm text-fg-secondary underline hover:text-white transition-colors"
+              un-text="sm fg-secondary"
+              un-underline="~"
+              un-transition="colors"
+              un-hover="text-white"
             >
               返回上级条目
             </Link>
-            <Link href={`/manage?type=${type}`} className="admin-button !min-h-10 !py-1 !px-3 text-sm">
+            <Link href={`/manage?type=${type}`} className="admin-button !min-h-10 !py-1 !px-3" un-text="sm">
               查看全部{mediaTypes[type]}
             </Link>
           </div>

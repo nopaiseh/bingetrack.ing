@@ -13,7 +13,7 @@ export default async function AdminGroupLayout({ children }: { children: React.R
   await requireOwner();
   const collapsed = (await cookies()).get(NAV_COOKIE)?.value === "collapsed";
   return (
-    <div className="admin-shell flex min-h-dvh w-full flex-1 text-fg">
+    <div className="admin-shell" un-flex="~ 1" un-w="full" un-min="h-dvh" un-text="fg">
       <AdminFrame
         initialCollapsed={collapsed}
         nav={

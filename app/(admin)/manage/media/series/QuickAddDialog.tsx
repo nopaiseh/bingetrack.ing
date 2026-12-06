@@ -58,24 +58,42 @@ export default function QuickAddDialog({
         if (pending) event.preventDefault();
       }}
     >
-      <div className="mb-5 flex items-start justify-between gap-4">
-        <div className="min-w-0 space-y-2.5">
-          <h2 id={heading} className="text-xl font-semibold text-white">
+      <div un-flex="~" un-items="start" un-justify="between" un-gap="4" un-m="b-5">
+        <div un-min="w-0" un-space="y-2.5">
+          <h2 id={heading} un-text="xl white" un-font="semibold">
             新增{episode ? "单集" : "季"}
           </h2>
-          <p className="flex flex-wrap items-center gap-1.5 text-sm text-fg-muted">
-            <span className="rounded-full border border-sky-500/25 bg-sky-500/10 px-2.5 py-0.5 text-xs font-semibold text-sky-300">
+          <p un-flex="~ wrap" un-items="center" un-gap="1.5" un-text="sm fg-muted">
+            <span
+              un-p="x-2.5 y-0.5"
+              un-text="xs sky-300"
+              un-font="semibold"
+              un-bg="sky-500/10"
+              un-border="~ sky-500/25"
+              un-rounded="full"
+            >
               {structure.show.title}
             </span>
             {episode && season && (
               <>
-                <span className="i-material-symbols-chevron-right-rounded size-4" aria-hidden="true" />
-                <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+                <span className="i-material-symbols-chevron-right-rounded" un-size="4" aria-hidden="true" />
+                <span
+                  un-p="x-2.5 y-0.5"
+                  un-text="xs amber-300"
+                  un-font="semibold"
+                  un-bg="amber-500/10"
+                  un-border="~ amber-500/25"
+                  un-rounded="full"
+                >
                   第 {season.number} 季
                 </span>
               </>
             )}
-            {episode && next?.afterTitle && <span className="ml-1 break-words">接在「{next.afterTitle}」之后</span>}
+            {episode && next?.afterTitle && (
+              <span un-m="l-1" un-break="words">
+                接在「{next.afterTitle}」之后
+              </span>
+            )}
           </p>
         </div>
         <button
@@ -85,7 +103,7 @@ export default function QuickAddDialog({
           className="!min-h-9 !px-2.5"
           onClick={() => dialog.current?.close()}
         >
-          <span className="i-material-symbols-close-rounded size-5" aria-hidden="true" />
+          <span className="i-material-symbols-close-rounded" un-size="5" aria-hidden="true" />
         </button>
       </div>
       {lastSaved !== null && state.saved && (
@@ -99,20 +117,24 @@ export default function QuickAddDialog({
           if (!keepGoing && !mayLeaveEditor()) event.preventDefault();
         }}
       >
-        <fieldset disabled={pending} className="space-y-4">
+        <fieldset disabled={pending} un-space="y-4">
           <legend className="sr-only">新增{episode ? "单集" : "季"}资料</legend>
           <input type="hidden" name="id" value="" />
           <input type="hidden" name="type" value={episode ? "tv_episode" : "tv_season"} />
           <input type="hidden" name="parent_id" value={parentId} />
           <input type="hidden" name="after" value={keepGoing ? "continue" : "open"} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div un-grid="~" un-gap="4" un-sm="grid-cols-2">
             {/* 「第」「集」只作视觉提示，放在 label 之外，字段名称只含标签文字。 */}
-            <div className="grid min-w-0 gap-[.45rem]">
+            <div un-grid="~" un-gap="[.45rem]" un-min="w-0">
               <label htmlFor={numberId}>{episode ? "集编号" : "季编号（特别篇可填 0）"}</label>
-              <span className="relative flex items-center">
+              <span un-flex="~" un-relative="~" un-items="center">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute left-3.5 select-none text-sm text-fg-muted"
+                  un-absolute="~"
+                  un-left="3.5"
+                  un-text="sm fg-muted"
+                  un-pointer-events="none"
+                  un-select="none"
                 >
                   第
                 </span>
@@ -125,11 +147,16 @@ export default function QuickAddDialog({
                   step="1"
                   required
                   defaultValue={number}
-                  className="!pl-9 !pr-10 font-mono font-semibold"
+                  className="!pl-9 !pr-10"
+                  un-font="mono semibold"
                 />
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute right-3.5 select-none text-sm text-fg-muted"
+                  un-absolute="~"
+                  un-right="3.5"
+                  un-text="sm fg-muted"
+                  un-pointer-events="none"
+                  un-select="none"
                 >
                   {unit}
                 </span>
@@ -138,11 +165,15 @@ export default function QuickAddDialog({
             {episode && (
               <label>
                 发行日期
-                <input name="release_date" type="date" defaultValue={next?.releaseDate ?? ""} className="font-mono" />
+                <input name="release_date" type="date" defaultValue={next?.releaseDate ?? ""} un-font="mono" />
               </label>
             )}
           </div>
-          {episode && next && <p className="-mt-2 text-xs text-fg-muted">{dateHints[next.dateBasis]}</p>}
+          {episode && next && (
+            <p un-m="t--2" un-text="xs fg-muted">
+              {dateHints[next.dateBasis]}
+            </p>
+          )}
           <label>
             标题
             <input
@@ -159,7 +190,7 @@ export default function QuickAddDialog({
             <input name="alternate_title" maxLength={300} placeholder="外文原名或别名（可选）" />
           </label>
           {episode && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div un-grid="~" un-gap="4" un-sm="grid-cols-2">
               <label>
                 时长（分钟）
                 <input
@@ -169,7 +200,7 @@ export default function QuickAddDialog({
                   max="100000"
                   step="any"
                   defaultValue={next?.runtime ?? ""}
-                  className="font-mono"
+                  un-font="mono"
                 />
               </label>
               <label>
@@ -181,7 +212,7 @@ export default function QuickAddDialog({
                   max="10"
                   step="0.1"
                   placeholder="填写即标为看过"
-                  className="font-mono"
+                  un-font="mono"
                 />
               </label>
             </div>
@@ -191,17 +222,18 @@ export default function QuickAddDialog({
             <textarea name="summary" rows={3} maxLength={20000} placeholder="输入剧情梗概…" />
           </label>
           <ActionNotice state={state} />
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-            <label className="!flex !items-center !gap-2.5 text-sm !font-normal text-neutral-200">
+          <div un-flex="~ wrap" un-items="center" un-justify="between" un-gap="3" un-p="t-4" un-border="t white/10">
+            <label className="!flex !items-center !gap-2.5 !font-normal" un-text="sm neutral-200">
               <input
                 type="checkbox"
                 checked={keepGoing}
                 onChange={(event) => setKeepGoing(event.target.checked)}
-                className="!size-4.5 !min-w-0 !p-0 accent-[var(--accent)]"
+                className="!size-4.5 !min-w-0 !p-0"
+                un-accent="[var(--accent)]"
               />
               保存后继续新增第 {formatCount(number + 1)} {unit}
             </label>
-            <div className="flex gap-3">
+            <div un-flex="~" un-gap="3">
               <button type="button" onClick={() => dialog.current?.close()}>
                 取消
               </button>
@@ -212,11 +244,13 @@ export default function QuickAddDialog({
           </div>
         </fieldset>
       </form>
-      <p className="mt-4 text-xs text-fg-muted">
+      <p un-m="t-4" un-text="xs fg-muted">
         需要填写完整资料？
         <Link
           href={`/manage/media/new?type=${episode ? "tv_episode" : "tv_season"}&parent=${parentId}`}
-          className="text-neutral-200 underline hover:text-white"
+          un-text="neutral-200"
+          un-underline="~"
+          un-hover="text-white"
         >
           打开完整表单 →
         </Link>

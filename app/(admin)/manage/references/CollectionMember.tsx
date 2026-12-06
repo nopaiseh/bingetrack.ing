@@ -33,7 +33,7 @@ export default function CollectionMember({
       action={action}
       className={`rounded-xl border p-4 ${item ? "border-white/10" : "border-dashed border-[var(--accent-border)] bg-white/[0.02]"}`}
     >
-      <fieldset disabled={pending} className="space-y-3">
+      <fieldset disabled={pending} un-space="y-3">
         <legend className="sr-only">{item ? `调整${item.title}` : "添加系列作品"}</legend>
         <input type="hidden" name="series_id" value={series} />
         {item ? (
@@ -41,8 +41,8 @@ export default function CollectionMember({
         ) : (
           <ChoicePicker key={pickerKey} kind="media" name="media_item_id" label="作品" multiple={false} />
         )}
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="max-w-36">
+        <div un-flex="~ wrap" un-items="end" un-gap="3">
+          <label un-max="w-36">
             顺序
             <input
               type="number"

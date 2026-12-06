@@ -45,7 +45,7 @@ export function CoverSection({
           square={isAlbum}
           musicCover={isAlbum || isBook}
         />
-        <div className="min-w-0">
+        <div un-min="w-0">
           {normalizeCover(coverUrl, type) ? (
             <p className="edit-hint">
               {isAlbum || isBook ? "已填写封面地址，预览使用这张图片。" : "已填写海报地址，预览使用这张图片。"}
@@ -64,7 +64,7 @@ export function CoverSection({
           {isBook ? "粘贴封面地址" : "从 TMDB 加载海报"}
         </button>
       ) : null}
-      <label htmlFor="field-cover-url" className="mb-1.5 mt-4">
+      <label htmlFor="field-cover-url" un-m="b-1.5 t-4">
         {isAlbum ? "封面图片 URL" : isBook ? "封面图片 URL" : "TMDB 海报路径"}
       </label>
       <input
@@ -85,7 +85,7 @@ export function CoverSection({
         }
         autoComplete="off"
         spellCheck={false}
-        className="font-mono"
+        un-font="mono"
       />
       <p className="edit-hint">
         {isAlbum
@@ -94,7 +94,11 @@ export function CoverSection({
             ? "粘贴完整 TMDB HTTPS 地址或文件路径。"
             : "粘贴完整网址或文件路径。路径会补成 TMDB 原图地址后再保存。"}
       </p>
-      {isBook ? <p className="edit-hint mt-1">未填封面时，保存会按 ISBN 自动配封面；已填的封面不会被覆盖。</p> : null}
+      {isBook ? (
+        <p className="edit-hint" un-m="t-1">
+          未填封面时，保存会按 ISBN 自动配封面；已填的封面不会被覆盖。
+        </p>
+      ) : null}
     </section>
   );
 }

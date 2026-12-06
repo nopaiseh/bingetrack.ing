@@ -108,10 +108,13 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
     });
   }
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="admin-section-title text-xl font-semibold text-white">
-          已绑定凭证 <span className="text-sm font-normal text-fg-muted">{keys.length}</span>
+    <div un-space="y-6">
+      <div un-flex="~ wrap" un-items="center" un-justify="between" un-gap="4">
+        <h2 className="admin-section-title" un-text="xl white" un-font="semibold">
+          已绑定凭证{" "}
+          <span un-text="sm fg-muted" un-font="normal">
+            {keys.length}
+          </span>
         </h2>
         <button type="button" onClick={add} disabled={busy} className="admin-primary">
           {busy ? "处理中…" : "添加 Passkey"}
@@ -119,29 +122,49 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
       </div>
       {message.text && <StatusModal key={message.id} tone={message.tone} message={message.text} />}
       {!keys.length && (
-        <p className="surface-panel rounded-2xl px-6 py-16 text-center text-sm text-fg-secondary">
+        <p className="surface-panel" un-p="x-6 y-16" un-text="center sm fg-secondary" un-rounded="2xl">
           尚未绑定凭证。添加后即可使用 Passkey 登录。
         </p>
       )}
-      <ul className="grid gap-5 lg:grid-cols-2">
+      <ul un-grid="~" un-gap="5" un-lg="grid-cols-2">
         {keys.map(
           /* 每个凭证提供独立名称表单和移除操作。 */ (key) => (
-            <li key={key.id} className="surface-card space-y-4 rounded-2xl border border-white/10 p-5 sm:p-6">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-light)]">
-                  <span className="i-material-symbols-key-rounded size-5" aria-hidden="true" />
+            <li
+              key={key.id}
+              className="surface-card"
+              un-p="5"
+              un-space="y-4"
+              un-border="~ white/10"
+              un-rounded="2xl"
+              un-sm="p-6"
+            >
+              <div un-flex="~" un-items="center" un-gap="3">
+                <span
+                  un-inline-flex="~"
+                  un-items="center"
+                  un-justify="center"
+                  un-shrink="0"
+                  un-size="10"
+                  un-text="[var(--accent-light)]"
+                  un-bg="[var(--accent-soft)]"
+                  un-border="~ [var(--accent-border)]"
+                  un-rounded="xl"
+                >
+                  <span className="i-material-symbols-key-rounded" un-size="5" aria-hidden="true" />
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate font-medium text-white">{key.friendly_name || "Passkey"}</p>
-                  <p className="font-mono text-xs text-fg-muted">
+                <div un-min="w-0">
+                  <p un-text="white" un-font="medium" un-truncate="~">
+                    {key.friendly_name || "Passkey"}
+                  </p>
+                  <p un-text="xs fg-muted" un-font="mono">
                     创建于 {key.created_at.slice(0, 10)}
                     {key.last_used_at ? ` · 最后使用 ${key.last_used_at.slice(0, 10)}` : " · 尚未使用"}
                   </p>
                 </div>
               </div>
-              <form action={rename} className="flex flex-wrap items-end gap-3">
+              <form action={rename} un-flex="~ wrap" un-items="end" un-gap="3">
                 <input type="hidden" name="id" value={key.id} />
-                <label className="min-w-0 basis-full">
+                <label un-basis="full" un-min="w-0">
                   凭证名称
                   <input name="name" defaultValue={key.friendly_name || "Passkey"} maxLength={120} required />
                 </label>
@@ -157,16 +180,18 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
                   移除
                 </button>
               </form>
-              {keys.length < 2 && <p className="text-xs text-fg-muted">请先添加备用凭证，再移除这个凭证。</p>}
+              {keys.length < 2 && <p un-text="xs fg-muted">请先添加备用凭证，再移除这个凭证。</p>}
             </li>
           ),
         )}
       </ul>
-      <section className="surface-card space-y-4 rounded-2xl border border-white/10 p-5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="admin-section-title text-xl font-semibold text-white">Agent 临时登录链接</h2>
-            <p className="text-sm text-fg-muted">
+      <section className="surface-card" un-p="5" un-space="y-4" un-border="~ white/10" un-rounded="2xl" un-sm="p-6">
+        <div un-flex="~ wrap" un-items="center" un-justify="between" un-gap="4">
+          <div un-space="y-1">
+            <h2 className="admin-section-title" un-text="xl white" un-font="semibold">
+              Agent 临时登录链接
+            </h2>
+            <p un-text="sm fg-muted">
               供无法调用本地硬件 Passkey 的 Grok Bot 云端浏览器登录。每次生成的链接只能验证 1 次（1
               小时内有效）。打开后要点击「Continue / 继续登录」才会进入管理台，闲置 30 分钟自动登出。
             </p>
@@ -175,21 +200,23 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
             type="button"
             onClick={generateAgentLink}
             disabled={generatingLink || busy}
-            className="admin-primary shrink-0"
+            className="admin-primary"
+            un-shrink="0"
           >
             {generatingLink ? "生成中…" : "生成一次性登录链接"}
           </button>
         </div>
         {agentLink && (
-          <div className="flex flex-wrap items-end gap-3 pt-2">
-            <label className="min-w-0 flex-1">
+          <div un-flex="~ wrap" un-items="end" un-gap="3" un-p="t-2">
+            <label un-flex="1" un-min="w-0">
               一次性登录链接（用完即失效）
               <input
                 type="text"
                 readOnly
                 value={agentLink}
                 onFocus={(event) => event.currentTarget.select()}
-                className="font-mono text-xs"
+                un-text="xs"
+                un-font="mono"
               />
             </label>
             <button type="button" onClick={copyAgentLink}>

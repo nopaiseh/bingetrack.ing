@@ -53,28 +53,35 @@ export default function QuickAddTrackDialog({
         if (pending) event.preventDefault();
       }}
     >
-      <div className="mb-5 flex items-start justify-between gap-4">
-        <div className="min-w-0 space-y-2.5">
-          <h2 id={heading} className="text-xl font-semibold text-white">
+      <div un-flex="~" un-items="start" un-justify="between" un-gap="4" un-m="b-5">
+        <div un-min="w-0" un-space="y-2.5">
+          <h2 id={heading} un-text="xl white" un-font="semibold">
             新增曲目
           </h2>
-          <p className="flex flex-wrap items-center gap-1.5 text-sm text-fg-muted">
-            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+          <p un-flex="~ wrap" un-items="center" un-gap="1.5" un-text="sm fg-muted">
+            <span
+              un-p="x-2.5 y-0.5"
+              un-text="xs emerald-300"
+              un-font="semibold"
+              un-bg="emerald-500/10"
+              un-border="~ emerald-500/25"
+              un-rounded="full"
+            >
               {structure.album.title}
             </span>
             <span>第 {formatCount(nextNumber)} 首</span>
           </p>
-          {lastSaved ? <p className="text-sm text-[var(--accent-light)]">已保存「{lastSaved}」</p> : null}
+          {lastSaved ? <p un-text="sm [var(--accent-light)]">已保存「{lastSaved}」</p> : null}
         </div>
         <button type="button" aria-label="关闭" disabled={pending} onClick={onClose} className="!w-11 !px-0">
-          <span className="i-material-symbols-close-rounded size-5" aria-hidden="true" />
+          <span className="i-material-symbols-close-rounded" un-size="5" aria-hidden="true" />
         </button>
       </div>
 
-      <form action={action} className="space-y-4">
+      <form action={action} un-space="y-4">
         <input type="hidden" name="type" value="music" />
         <input type="hidden" name="parent_id" value={structure.album.id} />
-        <div className="grid grid-cols-2 gap-3">
+        <div un-grid="~ cols-2" un-gap="3">
           <label htmlFor={numberId}>
             曲序
             <input
@@ -86,12 +93,12 @@ export default function QuickAddTrackDialog({
               step="1"
               required
               defaultValue={nextNumber}
-              className="font-mono"
+              un-font="mono"
             />
           </label>
           <label>
             时长（秒，可留空）
-            <input name="runtime" type="number" min="1" max="7200" step="1" placeholder="秒" className="font-mono" />
+            <input name="runtime" type="number" min="1" max="7200" step="1" placeholder="秒" un-font="mono" />
           </label>
         </div>
         <label>
@@ -120,7 +127,7 @@ export default function QuickAddTrackDialog({
           initial={[]}
         />
         <ActionNotice state={state} />
-        <label className="flex items-center gap-2 text-sm text-fg-secondary">
+        <label un-flex="~" un-items="center" un-gap="2" un-text="sm fg-secondary">
           <input
             type="checkbox"
             checked={keepGoing}
@@ -129,7 +136,7 @@ export default function QuickAddTrackDialog({
           />
           保存后继续新增下一首
         </label>
-        <div className="flex flex-wrap justify-end gap-3">
+        <div un-flex="~ wrap" un-justify="end" un-gap="3">
           <button type="button" disabled={pending} onClick={onClose}>
             取消
           </button>

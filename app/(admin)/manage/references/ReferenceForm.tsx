@@ -87,7 +87,7 @@ export default function ReferenceForm({
             </label>
           )}
           {inline ? (
-            <div className="flex flex-wrap items-center gap-3">
+            <div un-flex="~ wrap" un-items="center" un-gap="3">
               <button className="admin-primary">{pending ? "正在保存…" : "保存资料"}</button>
               {item && (
                 <button type="button" className="admin-danger" onClick={openConfirm}>
@@ -103,7 +103,7 @@ export default function ReferenceForm({
           )}
           <ActionNotice state={state} />
           {!inline && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div un-flex="~ wrap" un-items="center" un-justify="between" un-gap="3">
               <button className="admin-primary">{pending ? "正在保存…" : "保存资料"}</button>
               {item && (
                 <button type="button" className="admin-danger" onClick={openConfirm}>
@@ -123,13 +123,13 @@ export default function ReferenceForm({
             if (deleting) event.preventDefault();
           }}
         >
-          <h2 id={confirmHeading} className="break-words text-xl font-semibold text-white">
+          <h2 id={confirmHeading} un-text="xl white" un-font="semibold" un-break="words">
             永久删除「{item.name}」？
           </h2>
-          <p className="my-4 text-sm leading-6 text-fg-secondary">
+          <p un-m="y-4" un-text="sm fg-secondary" un-leading="6">
             将删除这项{referenceTypes[kind].label}资料及其 {count} 个关联，影视作品与观看记录会保留。此操作无法撤销。
           </p>
-          <form action={deleteAction} className="space-y-4">
+          <form action={deleteAction} un-space="y-4">
             <input type="hidden" name="kind" value={kind} />
             <input type="hidden" name="id" value={item.id} />
             <label>
@@ -143,7 +143,7 @@ export default function ReferenceForm({
               />
             </label>
             <ActionNotice state={deletion} />
-            <div className="flex flex-wrap justify-end gap-3">
+            <div un-flex="~ wrap" un-justify="end" un-gap="3">
               <button type="button" disabled={deleting} onClick={() => confirmDialog.current?.close()}>
                 取消
               </button>

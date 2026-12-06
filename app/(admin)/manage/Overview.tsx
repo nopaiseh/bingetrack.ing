@@ -53,7 +53,7 @@ export default async function Overview({ db }: { db: SupabaseClient }) {
     .sort((a, b) => b.count - a.count);
 
   return (
-    <section className="space-y-6">
+    <section un-space="y-6">
       <PageHeader
         eyebrow={<AdminCrumb current="概览" />}
         title="管理概览"
@@ -70,13 +70,13 @@ export default async function Overview({ db }: { db: SupabaseClient }) {
       <GlobalSearch />
 
       {/* 单列也要写明 grid-cols-1：隐式列按内容最小宽度撑开，不换行的标题会把卡片顶出手机屏幕。 */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:items-start">
-        <section aria-labelledby="airing-title" className="surface-panel rounded-2xl p-5 pb-3">
-          <div className="mb-1 flex items-baseline justify-between gap-3">
-            <h2 id="airing-title" className="admin-section-title text-base font-medium text-white">
+      <div un-grid="~ cols-1" un-gap="6" un-xl="grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] items-start">
+        <section aria-labelledby="airing-title" className="surface-panel" un-p="5 b-3" un-rounded="2xl">
+          <div un-flex="~" un-items="baseline" un-justify="between" un-gap="3" un-m="b-1">
+            <h2 id="airing-title" className="admin-section-title" un-text="base white" un-font="medium">
               待录入
             </h2>
-            <span className="text-xs text-fg-muted">最近 {RECENT_DAYS} 天有播出的节目</span>
+            <span un-text="xs fg-muted">最近 {RECENT_DAYS} 天有播出的节目</span>
           </div>
           {airing.length ? (
             <ul>
@@ -86,7 +86,13 @@ export default async function Overview({ db }: { db: SupabaseClient }) {
                 return (
                   <li
                     key={show.id}
-                    className="flex items-center gap-3.5 border-t border-white/[0.07] px-1 py-3 first:border-t-0 sm:px-2"
+                    un-flex="~"
+                    un-items="center"
+                    un-gap="3.5"
+                    un-p="x-1 y-3"
+                    un-border="t white/[0.07]"
+                    un-sm="px-2"
+                    un-first="border-t-0"
                   >
                     {show.coverUrl ? (
                       <Image
@@ -94,21 +100,37 @@ export default async function Overview({ db }: { db: SupabaseClient }) {
                         alt=""
                         width={36}
                         height={54}
-                        className="h-[54px] w-9 shrink-0 rounded-md object-cover"
+                        un-shrink="0"
+                        un-object="cover"
+                        un-w="9"
+                        un-h="[54px]"
+                        un-rounded="md"
                       />
                     ) : (
-                      <span className="relative h-[54px] w-9 shrink-0 overflow-hidden rounded-md border border-white/10">
+                      <span
+                        un-relative="~"
+                        un-shrink="0"
+                        un-overflow="hidden"
+                        un-w="9"
+                        un-h="[54px]"
+                        un-border="~ white/10"
+                        un-rounded="md"
+                      >
                         <LetterTile title={show.title} decorative />
                       </span>
                     )}
-                    <div className="min-w-0 flex-1">
+                    <div un-flex="1" un-min="w-0">
                       <Link
                         href={`/manage/media/${show.id}?type=tv_show`}
-                        className="block truncate font-medium text-white hover:text-[var(--accent-hover)]"
+                        un-block="~"
+                        un-text="white"
+                        un-font="medium"
+                        un-truncate="~"
+                        un-hover="text-[var(--accent-hover)]"
                       >
                         {show.title}
                       </Link>
-                      <p className="mt-0.5 font-mono text-xs text-fg-muted">
+                      <p un-m="t-0.5" un-text="xs fg-muted" un-font="mono">
                         最近播出 {show.lastAired}
                         {show.lastEpisode && show.season != null
                           ? ` · 已录入到 S${show.season}E${show.lastEpisode.number}`
@@ -123,9 +145,11 @@ export default async function Overview({ db }: { db: SupabaseClient }) {
                     <Link
                       href={`/manage/media/${show.id}?type=tv_show&add=${addSeason ? "season" : "episode"}`}
                       aria-label={`为${show.title}新增第 ${addSeason ? 1 : show.next.number} ${addSeason ? "季" : "集"}`}
-                      className="admin-button admin-add shrink-0 whitespace-nowrap"
+                      className="admin-button admin-add"
+                      un-shrink="0"
+                      un-whitespace="nowrap"
                     >
-                      <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />第{" "}
+                      <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />第{" "}
                       {formatCount(addSeason ? 1 : show.next.number)} {addSeason ? "季" : "集"}
                     </Link>
                   </li>
@@ -133,13 +157,15 @@ export default async function Overview({ db }: { db: SupabaseClient }) {
               })}
             </ul>
           ) : (
-            <p className="py-6 text-sm text-fg-muted">最近 {RECENT_DAYS} 天没有播出的节目。</p>
+            <p un-p="y-6" un-text="sm fg-muted">
+              最近 {RECENT_DAYS} 天没有播出的节目。
+            </p>
           )}
         </section>
 
-        <section aria-labelledby="reports-title" className="surface-panel space-y-2.5 rounded-2xl p-5">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 id="reports-title" className="admin-section-title text-base font-medium text-white">
+        <section aria-labelledby="reports-title" className="surface-panel" un-p="5" un-space="y-2.5" un-rounded="2xl">
+          <div un-flex="~" un-items="baseline" un-justify="between" un-gap="3">
+            <h2 id="reports-title" className="admin-section-title" un-text="base white" un-font="medium">
               数据报告
             </h2>
             <span className={`font-mono text-xs ${pending.length ? "text-[var(--accent-light)]" : "text-fg-muted"}`}>
@@ -150,16 +176,36 @@ export default async function Overview({ db }: { db: SupabaseClient }) {
             <Link
               key={kind}
               href={`/manage/reports/${kind}`}
-              className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3 text-sm transition-colors hover:bg-white/[0.06]"
+              un-flex="~"
+              un-items="center"
+              un-justify="between"
+              un-gap="3"
+              un-p="x-3.5 y-3"
+              un-text="sm"
+              un-bg="white/[0.03]"
+              un-border="~ white/[0.08]"
+              un-rounded="xl"
+              un-transition="colors"
+              un-hover="bg-white/[0.06]"
             >
-              <span className="text-neutral-100">{reports[kind].label}</span>
-              <span className="whitespace-nowrap font-mono text-[13px] text-[var(--accent-light)]">
+              <span un-text="neutral-100">{reports[kind].label}</span>
+              <span className="text-[13px]" un-text="[var(--accent-light)]" un-font="mono" un-whitespace="nowrap">
                 {formatCount(count)} {reports[kind].unit}
               </span>
             </Link>
           ))}
-          {!pending.length && <p className="py-3 text-sm text-fg-muted">没有需要处理的资料。</p>}
-          <Link href="/manage/reports" className="inline-block px-0.5 pt-1 text-sm text-fg-secondary hover:text-white">
+          {!pending.length && (
+            <p un-p="y-3" un-text="sm fg-muted">
+              没有需要处理的资料。
+            </p>
+          )}
+          <Link
+            href="/manage/reports"
+            un-inline-block="~"
+            un-p="x-0.5 t-1"
+            un-text="sm fg-secondary"
+            un-hover="text-white"
+          >
             查看全部报告 →
           </Link>
         </section>

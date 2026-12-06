@@ -63,7 +63,7 @@ export function BasicInfoSection({
               所属节目
             </span>
             <div className="edit-locked-value" aria-labelledby="ancestor-label">
-              <span className="truncate">{ancestorName}</span>
+              <span un-truncate="~">{ancestorName}</span>
               <span className="edit-hint">锁定</span>
             </div>
           </div>
@@ -92,7 +92,7 @@ export function BasicInfoSection({
         ) : null}
         {isChild ? (
           <div className={type === "tv_episode" || isMusicTrack ? "span-2" : "span-3"}>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
+            <div un-flex="~" un-items="center" un-justify="between" un-gap="2" un-m="b-1.5">
               <label htmlFor="field-number">
                 {type === "tv_season" ? "季编号（特别篇可填 0）" : type === "tv_episode" ? "集编号" : "曲序"}
               </label>
@@ -112,7 +112,7 @@ export function BasicInfoSection({
               aria-describedby={isMusicTrack ? "field-number-hint" : undefined}
             />
             {isMusicTrack ? (
-              <p id="field-number-hint" className="edit-hint mt-1">
+              <p id="field-number-hint" className="edit-hint" un-m="t-1">
                 同一专辑内曲序不能重复；若已占用，保存时会提示更换。
               </p>
             ) : null}
@@ -120,7 +120,7 @@ export function BasicInfoSection({
         ) : null}
         {isMusicTrack ? (
           <div className="span-1">
-            <div className="mb-1.5 flex items-center justify-between gap-2">
+            <div un-flex="~" un-items="center" un-justify="between" un-gap="2" un-m="b-1.5">
               <label htmlFor="field-disc-number">盘号</label>
             </div>
             <input
@@ -135,20 +135,20 @@ export function BasicInfoSection({
               className="font-mono"
               aria-describedby="field-disc-number-hint"
             />
-            <p id="field-disc-number-hint" className="edit-hint mt-1">
+            <p id="field-disc-number-hint" className="edit-hint" un-m="t-1">
               多碟专辑用盘号区分；留空则保存时保留原盘号（新建默认 1）。
             </p>
           </div>
         ) : null}
         <div className={type === "tv_episode" ? "span-2" : "span-3"}>
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div un-flex="~" un-items="center" un-justify="between" un-gap="2" un-m="b-1.5">
             <label htmlFor="field-title">中文标题</label>
             <span className="edit-required">必填</span>
           </div>
           <input id="field-title" name="title" {...titleField} maxLength={300} placeholder="作品名称" required />
         </div>
         <div className={type === "tv_episode" ? "span-2" : "span-3"}>
-          <label htmlFor="field-alt-title" className="mb-1.5">
+          <label htmlFor="field-alt-title" un-m="b-1.5">
             又名 / 原名
           </label>
           <input
@@ -159,13 +159,13 @@ export function BasicInfoSection({
             placeholder="可留空"
             aria-describedby="field-alt-title-hint"
           />
-          <p id="field-alt-title-hint" className="edit-hint mt-1">
+          <p id="field-alt-title-hint" className="edit-hint" un-m="t-1">
             华语片填英文名等别名；外语片填原文片名。
           </p>
         </div>
         {hasReleaseDate ? (
           <div className={showTypeSelect || hasRuntime ? "span-2" : "span-3"}>
-            <label htmlFor="field-release-date" className="mb-1.5">
+            <label htmlFor="field-release-date" un-m="b-1.5">
               {dateLabel}
             </label>
             <DateField
@@ -178,7 +178,7 @@ export function BasicInfoSection({
         ) : null}
         {hasRuntime ? (
           <div className={showTypeSelect ? "span-2" : "span-3"}>
-            <label htmlFor="field-runtime" className="mb-1.5">
+            <label htmlFor="field-runtime" un-m="b-1.5">
               {isMusicTrack ? "时长（秒）" : "片长"}
             </label>
             <div className="edit-runtime">
@@ -202,7 +202,7 @@ export function BasicInfoSection({
         ) : null}
         {isAlbum ? (
           <div className="span-2">
-            <label htmlFor="field-label" className="mb-1.5">
+            <label htmlFor="field-label" un-m="b-1.5">
               厂牌
             </label>
             <input
@@ -217,7 +217,7 @@ export function BasicInfoSection({
         {isBook ? (
           <>
             <div className="span-2">
-              <label htmlFor="field-publisher" className="mb-1.5">
+              <label htmlFor="field-publisher" un-m="b-1.5">
                 出版社
               </label>
               <input
@@ -229,7 +229,7 @@ export function BasicInfoSection({
               />
             </div>
             <div className="span-2">
-              <label htmlFor="field-isbn" className="mb-1.5">
+              <label htmlFor="field-isbn" un-m="b-1.5">
                 ISBN
               </label>
               <input
@@ -243,12 +243,12 @@ export function BasicInfoSection({
                 spellCheck={false}
                 aria-describedby="field-isbn-hint"
               />
-              <p id="field-isbn-hint" className="edit-hint mt-1">
+              <p id="field-isbn-hint" className="edit-hint" un-m="t-1">
                 支持 ISBN-10 / ISBN-13，可带或不带连字符，示例 978-7-02-000220-7。
               </p>
             </div>
             <div className="span-2">
-              <label htmlFor="field-page-count" className="mb-1.5">
+              <label htmlFor="field-page-count" un-m="b-1.5">
                 页数
               </label>
               <input
@@ -263,7 +263,7 @@ export function BasicInfoSection({
                 className="font-mono"
                 aria-describedby="field-page-count-hint"
               />
-              <p id="field-page-count-hint" className="edit-hint mt-1">
+              <p id="field-page-count-hint" className="edit-hint" un-m="t-1">
                 只记录总页数，不跟踪阅读进度。
               </p>
             </div>
@@ -271,7 +271,7 @@ export function BasicInfoSection({
         ) : null}
         {showTypeSelect && locked ? (
           <div className="span-2">
-            <label htmlFor="field-type-locked" className="mb-1.5">
+            <label htmlFor="field-type-locked" un-m="b-1.5">
               类型
             </label>
             <select id="field-type-locked" value={type} disabled aria-disabled="true">
@@ -284,7 +284,7 @@ export function BasicInfoSection({
           </div>
         ) : showTypeSelect ? (
           <div className="span-2">
-            <label htmlFor="media-type-select" className="mb-1.5">
+            <label htmlFor="media-type-select" un-m="b-1.5">
               类型
             </label>
             <select
@@ -302,7 +302,7 @@ export function BasicInfoSection({
           </div>
         ) : null}
         <div className="span-6">
-          <div className="mb-1.5 flex items-center justify-between gap-2">
+          <div un-flex="~" un-items="center" un-justify="between" un-gap="2" un-m="b-1.5">
             <label htmlFor="field-summary">简介</label>
             <span className="edit-hint">当前 {summaryField.value.length} 字</span>
           </div>

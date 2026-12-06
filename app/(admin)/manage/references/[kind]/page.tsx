@@ -50,15 +50,14 @@ export default async function ReferenceList({
         title={config.label}
         description={
           <>
-            共 <span className="font-mono">{(count ?? 0).toLocaleString("en-US")}</span> 项资料 ·
-            集中维护，关联作品同步更新
+            共 <span un-font="mono">{(count ?? 0).toLocaleString("en-US")}</span> 项资料 · 集中维护，关联作品同步更新
           </>
         }
         actions={
           quick ? (
             <ReferenceQuickEdit kind={kind} />
           ) : (
-            <Link className="admin-button admin-primary shrink-0" href={`/manage/references/${kind}/new`}>
+            <Link className="admin-button admin-primary" un-shrink="0" href={`/manage/references/${kind}/new`}>
               新增{config.label}
             </Link>
           )

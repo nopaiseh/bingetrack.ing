@@ -78,10 +78,10 @@ export function DeleteDialog({
         if (deleting) event.preventDefault();
       }}
     >
-      <h2 id={confirmHeading} className="break-words text-xl font-semibold text-white">
+      <h2 id={confirmHeading} un-text="xl white" un-font="semibold" un-break="words">
         永久删除「{item.title}」？
       </h2>
-      <p className="my-4 text-sm leading-relaxed text-fg-secondary">
+      <p un-m="y-4" un-text="sm fg-secondary" un-leading="relaxed">
         将删除这个条目及其
         {type === "book" ? "阅读" : type === "album" || type === "music" ? "收听" : "观看"}
         记录、评分和关联。
@@ -97,21 +97,23 @@ export function DeleteDialog({
         此操作无法撤销。
       </p>
       {impact && (isTvChild || type === "tv_show") && (
-        <p className="mb-4 text-sm text-red-200">
+        <p un-m="b-4" un-text="sm red-200">
           本次还会删除 {impact.seasons} 季、{impact.episodes} 集及其观看记录。
         </p>
       )}
       {impact && isAlbum && (impact.tracks ?? 0) > 0 && (
-        <p className="mb-4 text-sm text-red-200">本次还会删除 {impact.tracks} 首曲目及其收听记录。</p>
+        <p un-m="b-4" un-text="sm red-200">
+          本次还会删除 {impact.tracks} 首曲目及其收听记录。
+        </p>
       )}
-      <form action={deleteAction} className="space-y-4">
+      <form action={deleteAction} un-space="y-4">
         <input type="hidden" name="id" value={item.id ?? ""} />
         <label>
           输入完整标题以确认删除
           <input ref={confirmInput} name="confirm_title" required autoComplete="off" disabled={pending || deleting} />
         </label>
         <ActionNotice state={deleteState} />
-        <div className="flex flex-wrap justify-end gap-3">
+        <div un-flex="~ wrap" un-justify="end" un-gap="3">
           <button type="button" disabled={deleting} onClick={() => confirmDialog.current?.close()}>
             取消
           </button>

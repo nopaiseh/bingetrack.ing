@@ -158,10 +158,18 @@ export default function ManageNav() {
         className={itemClass(selected)}
       >
         {selected && !iconOnly ? (
-          <span className="absolute inset-y-2 left-0 w-0.5 rounded-r-full bg-[var(--accent)]" aria-hidden="true" />
+          <span
+            un-absolute="~"
+            un-inset="y-2"
+            un-left="0"
+            un-w="0.5"
+            un-bg="[var(--accent)]"
+            un-rounded="r-full"
+            aria-hidden="true"
+          />
         ) : null}
         <span className={`${item.icon} size-4.5 inline-block shrink-0`} aria-hidden="true" />
-        {!iconOnly && <span className="truncate">{item.label}</span>}
+        {!iconOnly && <span un-truncate="~">{item.label}</span>}
       </Link>
     );
   }
@@ -186,13 +194,13 @@ export default function ManageNav() {
         >
           <BrandMark className="size-6 shrink-0" />
           {!iconOnly && (
-            <span className="truncate font-mono text-sm font-medium tracking-tight">
-              bingetrack<span className="text-[var(--accent)]">.</span>ing
+            <span un-text="sm" un-font="mono medium" un-tracking="tight" un-truncate="~">
+              bingetrack<span un-text="[var(--accent)]">.</span>ing
             </span>
           )}
         </Link>
         {!iconOnly && (
-          <span className="ml-auto">
+          <span un-m="l-auto">
             <RefreshCacheButton iconOnly />
           </span>
         )}
@@ -203,7 +211,7 @@ export default function ManageNav() {
             aria-label="关闭管理导航"
             onClick={() => setDrawerOpen(false)}
           >
-            <span className="i-material-symbols-close-rounded size-5" aria-hidden="true" />
+            <span className="i-material-symbols-close-rounded" un-size="5" aria-hidden="true" />
           </button>
         )}
       </div>
@@ -218,7 +226,11 @@ export default function ManageNav() {
             key={group.label}
             className={iconOnly ? "flex w-full flex-col items-center gap-1 border-t border-[var(--border)] pt-3" : ""}
           >
-            {iconOnly ? null : <p className="mb-2 px-3 text-sm font-medium text-fg-subtle">{group.label}</p>}
+            {iconOnly ? null : (
+              <p un-p="x-3" un-m="b-2" un-text="sm fg-subtle" un-font="medium">
+                {group.label}
+              </p>
+            )}
             <div
               role="group"
               aria-label={group.label}
@@ -241,8 +253,8 @@ export default function ManageNav() {
           title={iconOnly ? "查看公开网站" : undefined}
           className={itemClass(false)}
         >
-          <span className="i-material-symbols-open-in-new-rounded size-4.5 shrink-0" aria-hidden="true" />
-          {!iconOnly && <span className="truncate">查看公开网站</span>}
+          <span className="i-material-symbols-open-in-new-rounded" un-shrink="0" un-size="4.5" aria-hidden="true" />
+          {!iconOnly && <span un-truncate="~">查看公开网站</span>}
         </Link>
         <form action="/auth/logout" method="POST" className={iconOnly ? "" : "w-full"}>
           <button
@@ -251,11 +263,11 @@ export default function ManageNav() {
             aria-label={iconOnly ? "退出" : undefined}
             title={iconOnly ? "退出" : undefined}
           >
-            <span className="i-material-symbols-logout-rounded size-4.5 shrink-0" aria-hidden="true" />
+            <span className="i-material-symbols-logout-rounded" un-shrink="0" un-size="4.5" aria-hidden="true" />
             {!iconOnly && "退出"}
           </button>
         </form>
-        <div className="hidden lg:flex">
+        <div un-hidden="~" un-lg="flex">
           <button
             type="button"
             onClick={toggle}

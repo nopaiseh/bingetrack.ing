@@ -7,27 +7,38 @@ import type { DraftField, TypeFlags } from "./types";
 /** 专辑语言只读汇总：来自曲目并集（v_all_media），不可在此编辑。 */
 function AlbumLanguagesReadonly({ languages }: { languages: readonly string[] }) {
   return (
-    <div className="edit-inline-field relative min-w-0">
+    <div className="edit-inline-field" un-relative="~" un-min="w-0">
       <div className="edit-inline-label">
         <span className="edit-field-label !mb-0">语言（来自曲目）</span>
       </div>
       {languages.length > 0 ? (
-        <ul className="flex flex-wrap gap-2" aria-label="由曲目汇总的语言">
+        <ul un-flex="~ wrap" un-gap="2" aria-label="由曲目汇总的语言">
           {languages.map((name) => (
             <li
               key={name}
-              className="admin-tag-chip max-w-full border-[var(--border)] bg-[var(--surface-2)] opacity-90"
+              className="admin-tag-chip"
+              un-max="w-full"
+              un-bg="[var(--surface-2)]"
+              un-border="[var(--border)]"
+              un-opacity="90"
             >
               <span
-                className="i-material-symbols-translate-rounded size-3.5 shrink-0 text-fg-muted"
+                className="i-material-symbols-translate-rounded"
+                un-shrink="0"
+                un-size="3.5"
+                un-text="fg-muted"
                 aria-hidden="true"
               />
-              <span className="break-words font-medium">{name}</span>
+              <span un-font="medium" un-break="words">
+                {name}
+              </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="edit-note !py-2.5 text-fg-muted">尚无曲目语言</p>
+        <p className="edit-note !py-2.5" un-text="fg-muted">
+          尚无曲目语言
+        </p>
       )}
       <p className="edit-hint">只读汇总：请在各曲目编辑页设置语言。地区仍表示发行地，写在专辑上。</p>
     </div>
@@ -212,9 +223,11 @@ export function PublishSection({
               </button>
             ))}
           </div>
-          <div className="mb-1.5 mt-4 flex items-center justify-between gap-2">
+          <div un-flex="~" un-items="center" un-justify="between" un-gap="2" un-m="b-1.5 t-4">
             <label htmlFor="field-rating">评分（0–10，可留空）</label>
-            <span className="edit-hint font-mono">{rated ? `当前 ${ratingField.value}` : "未评分"}</span>
+            <span className="edit-hint" un-font="mono">
+              {rated ? `当前 ${ratingField.value}` : "未评分"}
+            </span>
           </div>
           <input
             id="field-rating"
@@ -261,9 +274,11 @@ export function PublishSection({
               {isMusicTrack ? "没听过" : "未看"}
             </button>
           </div>
-          <div className="mb-1.5 mt-4 flex items-center justify-between gap-2">
+          <div un-flex="~" un-items="center" un-justify="between" un-gap="2" un-m="b-1.5 t-4">
             <label htmlFor="field-rating">评分（0–10，可留空）</label>
-            <span className="edit-hint font-mono">{rated ? `当前 ${ratingField.value}` : "未评分"}</span>
+            <span className="edit-hint" un-font="mono">
+              {rated ? `当前 ${ratingField.value}` : "未评分"}
+            </span>
           </div>
           <input
             id="field-rating"
@@ -323,7 +338,11 @@ export function PublishSection({
               </button>
             ))}
           </div>
-          {item?.rating != null ? <p className="edit-hint font-mono">当前 {Number(item.rating).toFixed(1)}</p> : null}
+          {item?.rating != null ? (
+            <p className="edit-hint" un-font="mono">
+              当前 {Number(item.rating).toFixed(1)}
+            </p>
+          ) : null}
           <p className="edit-hint">
             {isAlbum
               ? "专辑的收听状态由下属曲目自动汇总决定，不可在此直接删改。"

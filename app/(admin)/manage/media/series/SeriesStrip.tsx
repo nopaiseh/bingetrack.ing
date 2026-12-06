@@ -35,30 +35,43 @@ export default function SeriesStrip({
   }
 
   return (
-    <section aria-label="剧集结构" className="surface-panel space-y-2.5 rounded-2xl p-3 lg:hidden">
+    <section aria-label="剧集结构" className="surface-panel" un-p="3" un-space="y-2.5" un-rounded="2xl" un-lg="hidden">
       {expanded ? (
         <button
           type="button"
           onClick={() => sheet.current?.showModal()}
-          className="w-full !justify-start !gap-2.5 !px-3"
+          className="!justify-start !gap-2.5 !px-3"
+          un-w="full"
         >
-          <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-px font-mono text-[11px] font-semibold text-amber-300">
+          <span
+            className="text-[11px]"
+            un-p="x-2 y-px"
+            un-text="amber-300"
+            un-font="mono semibold"
+            un-bg="amber-500/10"
+            un-border="~ amber-500/25"
+            un-rounded="full"
+          >
             S{expanded.number}
           </span>
-          <span className="truncate">{expanded.title}</span>
-          <span className="truncate font-mono text-xs font-normal text-fg-muted">
+          <span un-truncate="~">{expanded.title}</span>
+          <span un-text="xs fg-muted" un-font="mono normal" un-truncate="~">
             {formatCount(expanded.episodeCount)} 集 · 共 {formatCount(seasons.length)} 季
           </span>
           <span
-            className="i-material-symbols-expand-more-rounded ml-auto size-4.5 shrink-0 text-fg-muted"
+            className="i-material-symbols-expand-more-rounded"
+            un-shrink="0"
+            un-size="4.5"
+            un-m="l-auto"
+            un-text="fg-muted"
             aria-hidden="true"
           />
         </button>
       ) : (
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm text-fg-muted">还没有季。</p>
+        <div un-flex="~" un-items="center" un-justify="between" un-gap="3">
+          <p un-text="sm fg-muted">还没有季。</p>
           <button type="button" onClick={() => onAdd("season")} className="admin-add">
-            <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />
+            <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />
             新增第 {formatCount(structure.nextSeasonNumber)} 季
           </button>
         </div>
@@ -67,7 +80,12 @@ export default function SeriesStrip({
       {episodes.length > 0 && (
         <div
           ref={strip}
-          className="relative -mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1"
+          un-flex="~"
+          un-relative="~"
+          un-gap="1.5"
+          un-overflow="x-auto"
+          un-p="x-3 b-1"
+          un-m="x--3"
           aria-label={`第 ${expanded?.number ?? ""} 季单集`}
         >
           {episodes.map((episode) => {
@@ -83,7 +101,11 @@ export default function SeriesStrip({
                 {episode.number}
                 {episode.watched && (
                   <span
-                    className="absolute bottom-1.5 size-1 rounded-full bg-[var(--accent-light)]"
+                    un-absolute="~"
+                    un-bottom="1.5"
+                    un-size="1"
+                    un-bg="[var(--accent-light)]"
+                    un-rounded="full"
                     aria-hidden="true"
                   />
                 )}
@@ -94,9 +116,9 @@ export default function SeriesStrip({
       )}
 
       {expanded && nextEpisode && (
-        <div className="flex gap-2">
+        <div un-flex="~" un-gap="2">
           {episodes.length > JUMP_THRESHOLD && (
-            <label className="min-w-0 flex-1">
+            <label un-flex="1" un-min="w-0">
               <span className="sr-only">跳到集号，按回车打开</span>
               <input
                 type="number"
@@ -110,7 +132,8 @@ export default function SeriesStrip({
                     jumpToEpisode(event.currentTarget.value);
                   }
                 }}
-                className="font-mono !text-[13px]"
+                className="!text-[13px]"
+                un-font="mono"
               />
             </label>
           )}
@@ -119,25 +142,25 @@ export default function SeriesStrip({
             onClick={() => onAdd("episode")}
             className={`admin-add !min-h-11 ${episodes.length > JUMP_THRESHOLD ? "" : "w-full"}`}
           >
-            <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />第{" "}
+            <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />第{" "}
             {formatCount(nextEpisode.number)} 集
           </button>
         </div>
       )}
 
       <dialog ref={sheet} aria-labelledby={sheetHeading} className="admin-sheet">
-        <span className="h-1 w-10 shrink-0 self-center rounded-full bg-white/25" aria-hidden="true" />
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id={sheetHeading} className="text-lg font-semibold text-white">
+        <span un-self="center" un-shrink="0" un-w="10" un-h="1" un-bg="white/25" un-rounded="full" aria-hidden="true" />
+        <div un-flex="~" un-items="center" un-justify="between" un-gap="3">
+          <div un-min="w-0">
+            <h2 id={sheetHeading} un-text="lg white" un-font="semibold">
               选择季
             </h2>
-            <p className="truncate font-mono text-xs text-fg-muted">
+            <p un-text="xs fg-muted" un-font="mono" un-truncate="~">
               {show.title} · {formatCount(seasons.length)} 季 · {formatCount(structure.totalEpisodes)} 集
             </p>
           </div>
           <button type="button" aria-label="关闭" onClick={() => sheet.current?.close()} className="!w-11 !px-0">
-            <span className="i-material-symbols-close-rounded size-5" aria-hidden="true" />
+            <span className="i-material-symbols-close-rounded" un-size="5" aria-hidden="true" />
           </button>
         </div>
         {seasons.length > 8 && (
@@ -148,7 +171,7 @@ export default function SeriesStrip({
             onJump={(value) => jumpToSeason(value)}
           />
         )}
-        <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">
+        <ul un-flex="1" un-overflow="y-auto" un-min="h-0" un-space="y-0.5">
           {[...seasons].reverse().map((season) => {
             const selected = season.id === expandedSeasonId;
             return (
@@ -159,11 +182,20 @@ export default function SeriesStrip({
                   aria-current={selected ? "true" : undefined}
                   className={`flex min-h-12 items-center gap-2.5 rounded-xl border px-3 text-sm ${selected ? "border-[var(--accent-border)] bg-[var(--accent-soft)] font-medium text-[var(--accent-light)]" : "border-transparent text-white"}`}
                 >
-                  <span className="min-w-9 rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-px text-center font-mono text-[11px] font-semibold text-amber-300">
+                  <span
+                    className="text-[11px]"
+                    un-min="w-9"
+                    un-p="x-2 y-px"
+                    un-text="center amber-300"
+                    un-font="mono semibold"
+                    un-bg="amber-500/10"
+                    un-border="~ amber-500/25"
+                    un-rounded="full"
+                  >
                     S{season.number}
                   </span>
-                  <span className="truncate">{season.title}</span>
-                  <span className="ml-auto whitespace-nowrap font-mono text-xs text-fg-muted">
+                  <span un-truncate="~">{season.title}</span>
+                  <span un-m="l-auto" un-text="xs fg-muted" un-font="mono" un-whitespace="nowrap">
                     {formatCount(season.episodeCount)} 集 · {statusLabels[season.status]}
                   </span>
                   <StatusDot status={season.status} />
@@ -178,9 +210,10 @@ export default function SeriesStrip({
             sheet.current?.close();
             onAdd("season");
           }}
-          className="admin-add w-full !min-h-11"
+          className="admin-add !min-h-11"
+          un-w="full"
         >
-          <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />
+          <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />
           新增第 {formatCount(structure.nextSeasonNumber)} 季
         </button>
       </dialog>

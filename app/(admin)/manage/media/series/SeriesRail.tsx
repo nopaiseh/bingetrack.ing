@@ -47,7 +47,7 @@ export default function SeriesRail({
   }
 
   const episodeList = episodes.length ? (
-    <ul className="space-y-0.5">
+    <ul un-space="y-0.5">
       {episodes.map((episode) => {
         const selected = current.type === "tv_episode" && current.id === episode.id;
         return (
@@ -63,7 +63,9 @@ export default function SeriesRail({
               >
                 {episodeLabel(episode.number)}
               </span>
-              <span className="min-w-0 flex-1 truncate">{episode.title}</span>
+              <span un-flex="1" un-min="w-0" un-truncate="~">
+                {episode.title}
+              </span>
               <StatusDot status={episode.watched ? "watched" : "want_to_watch"} />
             </Link>
           </li>
@@ -71,17 +73,28 @@ export default function SeriesRail({
       })}
     </ul>
   ) : (
-    <p className="px-2.5 py-2 text-xs text-fg-muted">这一季还没有单集。</p>
+    <p un-p="x-2.5 y-2" un-text="xs fg-muted">
+      这一季还没有单集。
+    </p>
   );
 
   return (
     <aside
       aria-label="剧集结构"
-      className="admin-rail-panel surface-panel hidden min-w-0 flex-col gap-3 rounded-2xl p-4 lg:sticky lg:top-4 lg:flex"
+      className="admin-rail-panel surface-panel"
+      un-hidden="~"
+      un-flex="col"
+      un-gap="3"
+      un-min="w-0"
+      un-p="4"
+      un-rounded="2xl"
+      un-lg="sticky top-4 flex"
     >
-      <div className="flex items-center justify-between px-1">
-        <p className="text-xs tracking-wider text-fg-subtle">剧集结构</p>
-        <p className="font-mono text-[11px] text-fg-subtle">
+      <div un-flex="~" un-items="center" un-justify="between" un-p="x-1">
+        <p un-text="xs fg-subtle" un-tracking="wider">
+          剧集结构
+        </p>
+        <p className="text-[11px]" un-text="fg-subtle" un-font="mono">
           {formatCount(seasons.length)} 季 · {formatCount(structure.totalEpisodes)} 集
         </p>
       </div>
@@ -96,20 +109,34 @@ export default function SeriesRail({
             alt=""
             width={36}
             height={54}
-            className="h-[54px] w-9 shrink-0 rounded-md object-cover"
+            un-shrink="0"
+            un-object="cover"
+            un-w="9"
+            un-h="[54px]"
+            un-rounded="md"
           />
         ) : (
-          <span className="relative h-[54px] w-9 shrink-0 overflow-hidden rounded-md">
+          <span un-relative="~" un-shrink="0" un-overflow="hidden" un-w="9" un-h="[54px]" un-rounded="md">
             <LetterTile title={show.title} decorative />
           </span>
         )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold text-white">{show.title}</span>
-          <span className="mt-1 flex items-center gap-1.5">
-            <span className="rounded-full border border-sky-500/25 bg-sky-500/10 px-2 py-px text-[11px] font-semibold text-sky-300">
+        <span un-flex="1" un-min="w-0">
+          <span un-block="~" un-text="white" un-font="semibold" un-truncate="~">
+            {show.title}
+          </span>
+          <span un-flex="~" un-items="center" un-gap="1.5" un-m="t-1">
+            <span
+              className="text-[11px]"
+              un-p="x-2 y-px"
+              un-text="sky-300"
+              un-font="semibold"
+              un-bg="sky-500/10"
+              un-border="~ sky-500/25"
+              un-rounded="full"
+            >
               电视节目
             </span>
-            <span className="font-mono text-xs text-fg-muted">
+            <span un-text="xs fg-muted" un-font="mono">
               {statusLabels[show.status]}
               {show.rating != null ? ` · ${show.rating.toFixed(1)}` : ""}
             </span>
@@ -118,13 +145,14 @@ export default function SeriesRail({
       </Link>
 
       {!tree && expanded && (
-        <div className="flex gap-2">
-          <label className="min-w-0 flex-1">
+        <div un-flex="~" un-gap="2">
+          <label un-flex="1" un-min="w-0">
             <span className="sr-only">选择季</span>
             <select
               value={expanded.id}
               onChange={(event) => go(mediaHref("tv_season", event.target.value))}
-              className="font-mono !text-[13px]"
+              className="!text-[13px]"
+              un-font="mono"
             >
               {seasons.map((season) => (
                 <option key={season.id} value={season.id}>
@@ -139,7 +167,7 @@ export default function SeriesRail({
             aria-current={current.type === "tv_season" ? "page" : undefined}
             className={`admin-button !w-11 !px-0 ${current.type === "tv_season" ? "!border-[var(--accent-border)] !bg-[var(--accent-soft)] text-[var(--accent-light)]" : ""}`}
           >
-            <span className="i-material-symbols-edit-rounded size-4.5" aria-hidden="true" />
+            <span className="i-material-symbols-edit-rounded" un-size="4.5" aria-hidden="true" />
           </Link>
         </div>
       )}
@@ -153,10 +181,14 @@ export default function SeriesRail({
         />
       )}
 
-      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto">
-        {!seasons.length && <p className="px-2.5 py-2 text-sm text-fg-muted">还没有季，先新增第 1 季。</p>}
+      <div ref={scroller} un-flex="1" un-relative="~" un-overflow="y-auto" un-min="h-0">
+        {!seasons.length && (
+          <p un-p="x-2.5 y-2" un-text="sm fg-muted">
+            还没有季，先新增第 1 季。
+          </p>
+        )}
         {tree ? (
-          <ul className="space-y-0.5">
+          <ul un-space="y-0.5">
             {seasons.map((season) => {
               const open = season.id === expandedSeasonId;
               const selected = current.type === "tv_season" && current.id === season.id;
@@ -172,15 +204,27 @@ export default function SeriesRail({
                       className={`${open ? "i-material-symbols-expand-more-rounded text-amber-300" : "i-material-symbols-chevron-right-rounded text-fg-muted"} size-4 shrink-0`}
                       aria-hidden="true"
                     />
-                    <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-2 py-px font-mono text-[11px] font-semibold text-amber-300">
+                    <span
+                      className="text-[11px]"
+                      un-p="x-2 y-px"
+                      un-text="amber-300"
+                      un-font="mono semibold"
+                      un-bg="amber-500/10"
+                      un-border="~ amber-500/25"
+                      un-rounded="full"
+                    >
                       S{season.number}
                     </span>
-                    <span className="truncate">{season.title}</span>
-                    <span className="ml-auto whitespace-nowrap font-mono text-xs font-normal text-fg-muted">
+                    <span un-truncate="~">{season.title}</span>
+                    <span un-m="l-auto" un-text="xs fg-muted" un-font="mono normal" un-whitespace="nowrap">
                       {formatCount(season.episodeCount)} 集 · {statusLabels[season.status]}
                     </span>
                   </Link>
-                  {open && <div className="my-1 ml-[1.125rem] border-l border-amber-500/25 pl-3">{episodeList}</div>}
+                  {open && (
+                    <div un-p="l-3" un-m="y-1 l-[1.125rem]" un-border="l amber-500/25">
+                      {episodeList}
+                    </div>
+                  )}
                 </li>
               );
             })}
@@ -192,27 +236,29 @@ export default function SeriesRail({
 
       {expanded && nextEpisode && (
         <button type="button" onClick={() => onAdd("episode")} className="admin-add !justify-start">
-          <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />
+          <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />
           新增第 {formatCount(nextEpisode.number)} 集
-          <span className="ml-auto text-xs font-normal text-[var(--accent-light)]/80">第 {expanded.number} 季</span>
+          <span un-m="l-auto" un-text="xs [var(--accent-light)]/80" un-font="normal">
+            第 {expanded.number} 季
+          </span>
         </button>
       )}
-      <div className="border-t border-white/10 pt-3">
-        <button type="button" onClick={() => onAdd("season")} className="admin-add w-full !justify-start">
-          <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />
+      <div un-p="t-3" un-border="t white/10">
+        <button type="button" onClick={() => onAdd("season")} className="admin-add !justify-start" un-w="full">
+          <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />
           新增第 {formatCount(structure.nextSeasonNumber)} 季
         </button>
       </div>
-      <p className="flex gap-3.5 px-1 text-[11px] text-fg-muted" aria-hidden="true">
-        <span className="inline-flex items-center gap-1.5">
+      <p className="text-[11px]" un-flex="~" un-gap="3.5" un-p="x-1" un-text="fg-muted" aria-hidden="true">
+        <span un-inline-flex="~" un-items="center" un-gap="1.5">
           <StatusDot status="watched" />
           看过
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span un-inline-flex="~" un-items="center" un-gap="1.5">
           <StatusDot status="watching" />
           在看
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span un-inline-flex="~" un-items="center" un-gap="1.5">
           <StatusDot status="want_to_watch" />
           没看过
         </span>
