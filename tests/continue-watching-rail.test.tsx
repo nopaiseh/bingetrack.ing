@@ -5,6 +5,7 @@ import ContinueWatchingRail, {
   continueWatchingPosterSrc,
   type ContinueWatchingCard,
 } from "@/components/ContinueWatchingRail";
+import { expectUn } from "./helpers/un-attrs";
 
 function card(overrides: Partial<ContinueWatchingCard> = {}): ContinueWatchingCard {
   return {
@@ -72,7 +73,7 @@ describe("ContinueWatchingRail", () => {
       "aria-valuenow",
       "33",
     );
-    expect(screen.getByRole("heading", { level: 3, name: "跑男" }).className).toContain("line-clamp-2");
+    expectUn(screen.getByRole("heading", { level: 3, name: "跑男" }), "un-line-clamp", "2");
     expect(screen.getByRole("heading", { name: "在看" })).toBeInTheDocument();
   });
 

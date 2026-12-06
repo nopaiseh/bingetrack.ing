@@ -105,34 +105,62 @@ export default function DashboardIntro({
   return (
     <section
       aria-labelledby="dashboard-title"
-      className="surface-panel dashboard-intro relative z-10 rounded-3xl p-5 sm:p-6 lg:px-8 lg:py-6"
+      className="surface-panel dashboard-intro"
+      un-relative="~"
+      un-z="10"
+      un-p="5"
+      un-rounded="3xl"
+      un-sm="p-6"
+      un-lg="px-8 py-6"
     >
-      <div className="relative">
-        <div className="mb-3 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--accent-light)]/90">
-          <span className="h-px w-8 bg-[var(--accent)]" />
+      <div un-relative="~">
+        <div
+          un-flex="~"
+          un-items="center"
+          un-gap="3"
+          un-m="b-3"
+          un-text="xs [var(--accent-light)]/90"
+          un-font="semibold"
+          un-tracking="[0.24em]"
+          un-uppercase="~"
+        >
+          <span un-w="8" un-h="px" un-bg="[var(--accent)]" />
           <span>{selectedYear === "All Time" ? "全时段档案" : `${selectedYear} 年度档案`}</span>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div className="max-w-3xl">
+        <div un-grid="~" un-gap="6" un-lg="grid-cols-[minmax(0,1fr)_auto] items-end">
+          <div un-max="w-3xl">
             <h1
               id="dashboard-title"
-              className="font-display text-3xl font-bold leading-none text-white sm:text-4xl sm:leading-[2.5rem] lg:text-5xl lg:leading-none"
+              un-text="3xl white"
+              un-font="display bold"
+              un-leading="none"
+              un-sm="text-4xl leading-[2.5rem]"
+              un-lg="text-5xl leading-none"
             >
               媒体全景
             </h1>
-            <p className="mt-2 max-w-xl text-xs leading-5 text-fg-secondary sm:mt-2.5 sm:text-sm sm:leading-6">
+            <p un-max="w-xl" un-m="t-2" un-text="xs fg-secondary" un-leading="5" un-sm="mt-2.5 text-sm leading-6">
               收录我倾注在光影、声音与文字里的时光。
             </p>
           </div>
 
-          <dl className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-white/10 pt-4 sm:grid-cols-3 lg:min-w-[28rem] lg:grid-cols-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+          <dl
+            un-grid="~ cols-2"
+            un-gap="x-3 y-3"
+            un-p="t-4"
+            un-border="t white/10"
+            un-sm="grid-cols-3"
+            un-lg="min-w-[28rem] grid-cols-5 border-l border-t-0 pl-8 pt-0"
+          >
             {totals.map((stat) => {
               const accent = "accent" in stat && stat.accent;
               const exact = normalizeCount(stat.value);
               return (
                 <div key={stat.label}>
-                  <dt className="text-xs tracking-wide text-fg-secondary">{stat.label}</dt>
+                  <dt un-text="xs fg-secondary" un-tracking="wide">
+                    {stat.label}
+                  </dt>
                   <dd
                     className={`mt-1 font-mono text-2xl font-normal tracking-tight sm:text-3xl ${
                       accent ? "text-[var(--accent-light)]" : "text-white"
@@ -155,19 +183,48 @@ export default function DashboardIntro({
         </div>
       </div>
 
-      <div className="relative mt-5 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-4 md:flex-row md:items-center">
+      <div
+        un-flex="~ col"
+        un-relative="~"
+        un-items="start"
+        un-justify="between"
+        un-gap="4"
+        un-p="t-4"
+        un-m="t-5"
+        un-border="t white/10"
+        un-md="flex-row items-center"
+      >
         {/* 390px 一行五标签（略减内边距）；更窄时允许换行。滑块按当前标签 offset 对齐。 */}
         <div
           ref={tablistRef}
-          className="relative max-w-full"
+          un-relative="~"
+          un-max="w-full"
           role="tablist"
           aria-label="仪表板视图"
           onKeyDown={onTabListKeyDown}
         >
-          <div className="relative flex w-full min-w-0 flex-wrap items-center rounded-full bg-black/25 p-1 shadow-[inset_0_1px_2px_rgba(0,0,0,0.4)]">
+          <div
+            un-flex="~ wrap"
+            un-relative="~"
+            un-items="center"
+            un-w="full"
+            un-min="w-0"
+            un-p="1"
+            un-bg="black/25"
+            un-rounded="full"
+            un-shadow="[inset_0_1px_2px_rgba(0,0,0,0.4)]"
+          >
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-0 rounded-full bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_14px_rgba(0,0,0,0.25)] transition-[transform,width,height,top] duration-300 ease-out"
+              un-absolute="~"
+              un-left="0"
+              un-bg="white/15"
+              un-rounded="full"
+              un-shadow="[inset_0_1px_0_rgba(255,255,255,0.3),0_4px_14px_rgba(0,0,0,0.25)]"
+              un-transition="[transform,width,height,top]"
+              un-duration="300"
+              un-ease="out"
+              un-pointer-events="none"
               style={{
                 top: indicator.height > 0 ? indicator.top : 4,
                 height: indicator.height,

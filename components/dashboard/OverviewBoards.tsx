@@ -43,11 +43,13 @@ export default function OverviewBoards({ stats, selectedYear }: { stats: Dashboa
       id="dashboard-panel-overview"
       role="tabpanel"
       aria-labelledby="dashboard-tab-overview"
-      className="flex flex-col gap-4 md:gap-6"
+      un-flex="~ col"
+      un-gap="4"
+      un-md="gap-6"
     >
-      <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-2">
+      <div un-grid="~ cols-1" un-gap="4" un-md="gap-6" un-xl="grid-cols-2">
         <TypeBoardShell title="电影看板" icon="i-material-symbols-movie-rounded" total={totalMovies} unit="部">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div un-grid="~ cols-2" un-gap="3" un-sm="gap-4">
             <MediaStatusCard
               title={WATCH_STATUSES.watched.label}
               icon="i-material-symbols-check-circle-outline-rounded"
@@ -73,7 +75,7 @@ export default function OverviewBoards({ stats, selectedYear }: { stats: Dashboa
         </TypeBoardShell>
 
         <TypeBoardShell title="电视节目看板" icon="i-material-symbols-tv-rounded" total={totalSeries} unit="部">
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div un-grid="~ cols-3" un-gap="2.5" un-sm="gap-4">
             <MediaStatusCard
               title={WATCH_STATUSES.watched.label}
               icon="i-material-symbols-check-circle-outline-rounded"
@@ -115,7 +117,7 @@ export default function OverviewBoards({ stats, selectedYear }: { stats: Dashboa
           unit="首"
           empty={musicEmpty}
         >
-          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div un-grid="~ cols-2" un-gap="3" un-sm="gap-4">
             <MediaStatusCard
               title="已听"
               icon="i-material-symbols-check-circle-outline-rounded"
@@ -134,7 +136,9 @@ export default function OverviewBoards({ stats, selectedYear }: { stats: Dashboa
             />
           </div>
           {musicEmpty ? (
-            <p className="mt-auto text-xs text-fg-muted">暂无收听记录</p>
+            <p un-m="t-auto" un-text="xs fg-muted">
+              暂无收听记录
+            </p>
           ) : (
             <ProgressFooter
               label="已听占比"
@@ -153,7 +157,7 @@ export default function OverviewBoards({ stats, selectedYear }: { stats: Dashboa
           unit="本"
           empty={booksEmpty}
         >
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div un-grid="~ cols-3" un-gap="2.5" un-sm="gap-4">
             <MediaStatusCard
               title="已读"
               icon="i-material-symbols-check-circle-outline-rounded"
@@ -180,7 +184,9 @@ export default function OverviewBoards({ stats, selectedYear }: { stats: Dashboa
             />
           </div>
           {booksEmpty ? (
-            <p className="mt-auto text-xs text-fg-muted">暂无阅读记录</p>
+            <p un-m="t-auto" un-text="xs fg-muted">
+              暂无阅读记录
+            </p>
           ) : (
             <ProgressFooter label="已读占比" done={readBooks} total={totalBooks} unit="本" percent={booksPercent} />
           )}
@@ -211,20 +217,24 @@ function TypeBoardShell({
         empty ? "opacity-80" : ""
       }`}
     >
-      <div className="flex items-center justify-between border-b border-white/10 pb-3">
-        <div className="flex items-center gap-2">
-          <div className="stat-icon flex items-center justify-center rounded-lg p-2">
+      <div un-flex="~" un-items="center" un-justify="between" un-p="b-3" un-border="b white/10">
+        <div un-flex="~" un-items="center" un-gap="2">
+          <div className="stat-icon" un-flex="~" un-items="center" un-justify="center" un-p="2" un-rounded="lg">
             <span className={`${icon} size-4 inline-block`} aria-hidden="true" />
           </div>
           <div>
-            <span className="text-sm font-bold tracking-wide text-fg-secondary">{title}</span>
-            <p className="mt-0.5 font-mono text-xs text-fg-muted">
+            <span un-text="sm fg-secondary" un-font="bold" un-tracking="wide">
+              {title}
+            </span>
+            <p un-m="t-0.5" un-text="xs fg-muted" un-font="mono">
               共 {Number.isFinite(total) ? total : 0} {unit}
             </p>
           </div>
         </div>
         {empty ? (
-          <span className="rounded-full border border-white/10 px-2.5 py-1 text-[11px] text-fg-muted">暂无收录</span>
+          <span className="text-[11px]" un-p="x-2.5 y-1" un-text="fg-muted" un-border="~ white/10" un-rounded="full">
+            暂无收录
+          </span>
         ) : null}
       </div>
       {children}
@@ -249,16 +259,20 @@ function ProgressFooter({
   const safeTotal = Number.isFinite(total) ? total : 0;
   const safePercent = Number.isFinite(percent) ? percent : 0;
   return (
-    <div className="mt-auto flex flex-col gap-2">
-      <div className="flex items-center justify-between text-xs font-medium text-fg-secondary">
+    <div un-flex="~ col" un-gap="2" un-m="t-auto">
+      <div un-flex="~" un-items="center" un-justify="between" un-text="xs fg-secondary" un-font="medium">
         <span>{label}</span>
-        <span className="font-mono text-fg">
+        <span un-text="fg" un-font="mono">
           {safeDone} / {safeTotal} {unit} · {safePercent}%
         </span>
       </div>
-      <div className="progress-track h-2 w-full overflow-hidden rounded-full">
+      <div className="progress-track" un-overflow="hidden" un-w="full" un-h="2" un-rounded="full">
         <div
-          className="progress-fill h-full rounded-full transition-all duration-500"
+          className="progress-fill"
+          un-h="full"
+          un-rounded="full"
+          un-transition="all"
+          un-duration="500"
           style={{ width: `${safePercent}%` }}
         />
       </div>

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import UpcomingHero from "@/components/UpcomingHero";
 import type { UpcomingRelease } from "@/lib/types";
+import { expectUn } from "./helpers/un-attrs";
 
 const mockItems: UpcomingRelease[] = [
   {
@@ -191,7 +192,9 @@ test("没有海报时用同尺寸字块，倒计时仍在，不渲染虚化底�
 test("有海报时只渲染锐利前景海报，不渲染虚化底图", () => {
   const { container } = render(<UpcomingHero items={[mockItems[0]]} />);
   const hero = screen.getByTestId("upcoming-hero");
-  expect(hero).toHaveClass("upcoming-hero", "w-full", "overflow-hidden");
+  expect(hero).toHaveClass("upcoming-hero");
+  expectUn(hero, "un-w", "full");
+  expectUn(hero, "un-overflow", "hidden");
   expect(hero.querySelector(".upcoming-hero-backdrop")).not.toBeInTheDocument();
   expect(hero.querySelector(".upcoming-hero-haze")).not.toBeInTheDocument();
   expect(hero.querySelector(".upcoming-hero-wash")).not.toBeInTheDocument();
@@ -207,7 +210,8 @@ test("有海报时只渲染锐利前景海报，不渲染虚化底图", () => {
 test("左侧文案为三段分布，用满左栏且简介走专用截断类", () => {
   render(<UpcomingHero items={[mockItems[0]]} />);
   const panel = document.getElementById("upcoming-panel");
-  expect(panel).toHaveClass("upcoming-hero-copy", "flex", "flex-col");
+  expect(panel).toHaveClass("upcoming-hero-copy");
+  expectUn(panel, "un-flex", "~", "col");
   expect(panel?.className).not.toMatch(/max-w-\[40rem\]/);
   expect(panel?.className).not.toMatch(/\bmax-w-xl\b/);
   expect(panel?.querySelector(".upcoming-hero-summary")).toHaveTextContent(/保罗·厄崔迪/);
@@ -221,7 +225,7 @@ test("海报栏保留宽高比 2/3，宽度由 upcoming-hero-poster-col 提供",
   expect(posterCol?.className).not.toMatch(/\blg:w-80\b/);
   expect(posterCol?.className).not.toMatch(/xl:w-\[22rem\]/);
   const aspectBox = posterCol?.querySelector(":scope > div");
-  expect(aspectBox?.className).toMatch(/aspect-\[2\/3\]/);
+  expectUn(aspectBox ?? null, "un-aspect", "[2/3]");
 });
 
 test("手机海报宽度变量为 11.5rem，桌面断点仍为 16／20／22rem", async () => {

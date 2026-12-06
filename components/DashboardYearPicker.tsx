@@ -78,13 +78,25 @@ export default function DashboardYearPicker({
   }
 
   return (
-    <div className="relative" ref={pickerRef}>
+    <div un-relative="~" ref={pickerRef}>
       <label
-        className="surface-control group flex w-35 cursor-pointer items-center gap-2 rounded-full py-2.75 pl-4 pr-3.5"
+        className="surface-control group"
+        un-flex="~"
+        un-items="center"
+        un-gap="2"
+        un-w="35"
+        un-p="y-2.75 l-4 r-3.5"
+        un-rounded="full"
+        un-cursor="pointer"
         onClick={/* 点击年份选择区域时展开候选列表。 */ () => setIsOpen(true)}
       >
         <span
-          className="i-material-symbols-calendar-today-rounded inline-block size-4 text-[var(--accent)] transition-colors group-hover:text-[var(--accent-hover)]"
+          className="i-material-symbols-calendar-today-rounded"
+          un-inline-block="~"
+          un-size="4"
+          un-text="[var(--accent)]"
+          un-transition="colors"
+          un-group-hover="text-[var(--accent-hover)]"
           aria-hidden="true"
         />
         <input
@@ -127,7 +139,12 @@ export default function DashboardYearPicker({
           aria-controls={isOpen ? "dashboard-year-options" : undefined}
           aria-autocomplete="list"
           aria-activedescendant={activeIndex >= 0 ? `dashboard-year-option-${activeIndex}` : undefined}
-          className="w-full cursor-pointer bg-transparent text-sm text-white outline-hidden placeholder:text-fg-subtle"
+          className="bg-transparent"
+          un-w="full"
+          un-text="sm white"
+          un-outline="hidden"
+          un-cursor="pointer"
+          un-placeholder="text-fg-subtle"
         />
         <span
           className={`i-material-symbols-expand-more-rounded inline-block size-3 text-fg-subtle transition-transform duration-300 ${isOpen ? "rotate-180 text-white" : "group-hover:text-white"}`}
@@ -141,14 +158,23 @@ export default function DashboardYearPicker({
         createPortal(
           <div
             ref={listRef}
-            className="surface-overlay fixed z-50 w-36 overflow-hidden rounded-2xl"
+            className="surface-overlay"
+            un-fixed="~"
+            un-z="50"
+            un-overflow="hidden"
+            un-w="36"
+            un-rounded="2xl"
             style={{ top: listPosition.top, right: listPosition.right }}
           >
             <div
               id="dashboard-year-options"
               role="listbox"
               aria-label="年份"
-              className="custom-scrollbar flex max-h-64 flex-col overflow-y-auto p-1"
+              className="custom-scrollbar"
+              un-flex="~ col"
+              un-overflow="y-auto"
+              un-max="h-64"
+              un-p="1"
             >
               {options.length > 0 ? (
                 options.map(
@@ -170,7 +196,9 @@ export default function DashboardYearPicker({
                   ),
                 )
               ) : (
-                <div className="px-5 py-4 text-center text-sm text-fg-subtle">无结果</div>
+                <div un-p="x-5 y-4" un-text="center sm fg-subtle">
+                  无结果
+                </div>
               )}
             </div>
           </div>,

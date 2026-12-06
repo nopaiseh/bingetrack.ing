@@ -13,7 +13,7 @@ import { formatCompactCount, normalizeCount } from "@/lib/format-compact-count";
 import type { MediaCard } from "@/lib/types";
 
 const DistributionTop5Cards = dynamic(() => import("@/components/dashboard/DistributionTop5Cards"), {
-  loading: () => <div className="min-h-60 rounded-2xl bg-white/5 animate-pulse" />,
+  loading: () => <div un-min="h-60" un-bg="white/5" un-rounded="2xl" un-animate="pulse" />,
 });
 
 const MediaRow = dynamic(() => import("@/components/MediaRow"), {
@@ -67,7 +67,10 @@ export default function MusicBookCategoryPanel({
       id={`dashboard-panel-${panelKey}`}
       role="tabpanel"
       aria-labelledby={`dashboard-tab-${panelKey}`}
-      className="animate-fade-in flex flex-col gap-4 md:gap-6"
+      un-flex="~ col"
+      un-gap="4"
+      un-animate="fade-in"
+      un-md="gap-6"
     >
       {empty ? (
         <CatalogEmptyState
@@ -80,13 +83,22 @@ export default function MusicBookCategoryPanel({
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-4">
-            <div className="surface-card col-span-1 flex flex-col justify-center rounded-2xl p-4 sm:p-5 lg:col-span-3 lg:p-6">
-              <div className="mb-4 flex items-center justify-between text-fg-secondary">
-                <h3 className="text-lg font-semibold">
+          <div un-grid="~ cols-1" un-gap="4" un-md="grid-cols-2 gap-6" un-lg="grid-cols-4">
+            <div
+              className="surface-card"
+              un-flex="~ col"
+              un-justify="center"
+              un-col="span-1"
+              un-p="4"
+              un-rounded="2xl"
+              un-sm="p-5"
+              un-lg="col-span-3 p-6"
+            >
+              <div un-flex="~" un-items="center" un-justify="between" un-m="b-4" un-text="fg-secondary">
+                <h3 un-text="lg" un-font="semibold">
                   {yearLabel} {categoryName} {isMusic ? "收听进度" : "阅读进度"}
                 </h3>
-                <p className="font-mono text-xs text-fg-muted sm:text-sm">
+                <p un-text="xs fg-muted" un-font="mono" un-sm="text-sm">
                   共{" "}
                   <span title={String(exactTotal)} aria-label={String(exactTotal)}>
                     {compactTotal}
@@ -96,7 +108,7 @@ export default function MusicBookCategoryPanel({
               </div>
 
               {isMusic ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                <div un-grid="~ cols-2" un-gap="3" un-sm="gap-4">
                   <MediaStatusCard
                     title="已听"
                     icon="i-material-symbols-check-circle-outline-rounded"
@@ -115,7 +127,7 @@ export default function MusicBookCategoryPanel({
                   />
                 </div>
               ) : (
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+                <div un-grid="~ cols-3" un-gap="2.5" un-sm="gap-4">
                   <MediaStatusCard
                     title="已读"
                     icon="i-material-symbols-check-circle-outline-rounded"
@@ -144,15 +156,19 @@ export default function MusicBookCategoryPanel({
               )}
 
               {showTrackProgress ? (
-                <div className="mt-5 flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-xs font-medium text-fg-secondary">
+                <div un-flex="~ col" un-gap="2" un-m="t-5">
+                  <div un-flex="~" un-items="center" un-justify="between" un-text="xs fg-secondary" un-font="medium">
                     <span>曲目收听进度</span>
-                    <span className="font-mono text-fg">
+                    <span un-text="fg" un-font="mono">
                       {stats.listenedTracks} / {stats.totalTracks} 首 · {stats.tracksPercent}%
                     </span>
                   </div>
                   <div
-                    className="progress-track h-2 w-full overflow-hidden rounded-full"
+                    className="progress-track"
+                    un-overflow="hidden"
+                    un-w="full"
+                    un-h="2"
+                    un-rounded="full"
                     role="progressbar"
                     aria-label={`已听 ${stats.listenedTracks} 首，共 ${stats.totalTracks} 首`}
                     aria-valuenow={stats.tracksPercent}
@@ -160,7 +176,9 @@ export default function MusicBookCategoryPanel({
                     aria-valuemax={100}
                   >
                     <div
-                      className="progress-fill h-full rounded-full"
+                      className="progress-fill"
+                      un-h="full"
+                      un-rounded="full"
                       style={{
                         width: `${stats.tracksPercent}%`,
                         transition: "width 1s cubic-bezier(0.4, 0, 0.2, 1)",
@@ -171,22 +189,37 @@ export default function MusicBookCategoryPanel({
               ) : null}
             </div>
 
-            <div className="surface-card col-span-1 flex flex-col justify-center rounded-2xl p-4 sm:p-5 lg:p-6">
-              <div className="mb-4 flex items-center justify-between text-fg-secondary">
-                <h3 className="text-lg font-semibold">平均{categoryName}评分</h3>
+            <div
+              className="surface-card"
+              un-flex="~ col"
+              un-justify="center"
+              un-col="span-1"
+              un-p="4"
+              un-rounded="2xl"
+              un-sm="p-5"
+              un-lg="p-6"
+            >
+              <div un-flex="~" un-items="center" un-justify="between" un-m="b-4" un-text="fg-secondary">
+                <h3 un-text="lg" un-font="semibold">
+                  平均{categoryName}评分
+                </h3>
               </div>
               <div>
                 {hasRating ? (
                   <>
-                    <div className="mb-2 flex items-baseline gap-2">
-                      <span className="font-mono text-4xl text-white">
+                    <div un-flex="~" un-items="baseline" un-gap="2" un-m="b-2">
+                      <span un-text="4xl white" un-font="mono">
                         <AnimatedNumber value={avgRating} decimals={1} />
                       </span>
-                      <span className="text-sm font-medium text-fg-secondary">/ 10</span>
+                      <span un-text="sm fg-secondary" un-font="medium">
+                        / 10
+                      </span>
                     </div>
-                    <div className="progress-track h-2 w-full overflow-hidden rounded-full">
+                    <div className="progress-track" un-overflow="hidden" un-w="full" un-h="2" un-rounded="full">
                       <div
-                        className="progress-fill h-full rounded-full"
+                        className="progress-fill"
+                        un-h="full"
+                        un-rounded="full"
                         style={{
                           width: `${Number.isFinite(avgRatingPercent) ? avgRatingPercent : 0}%`,
                           transition: "width 1s cubic-bezier(0.4, 0, 0.2, 1)",
@@ -195,7 +228,9 @@ export default function MusicBookCategoryPanel({
                     </div>
                   </>
                 ) : (
-                  <p className="text-2xl font-medium text-fg-muted sm:text-3xl">暂无评分</p>
+                  <p un-text="2xl fg-muted" un-font="medium" un-sm="text-3xl">
+                    暂无评分
+                  </p>
                 )}
               </div>
             </div>
@@ -203,7 +238,7 @@ export default function MusicBookCategoryPanel({
 
           <DistributionTop5Cards distribution={distribution} regionTitle="产地分布 Top 5" />
 
-          <div className="mt-4 section-stack">
+          <div className="section-stack" un-m="t-4">
             {isTopMediaLoading ? (
               <PosterRowSkeleton />
             ) : topMediaError && onRetryTopMedia ? (

@@ -120,7 +120,10 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
       aria-label="即将上映倒计时"
       aria-roledescription="轮播"
       data-testid="upcoming-hero"
-      className="upcoming-hero relative w-full overflow-hidden"
+      className="upcoming-hero"
+      un-relative="~"
+      un-overflow="hidden"
+      un-w="full"
       onMouseEnter={() => setInteracting(true)}
       onMouseLeave={() => setInteracting(false)}
       onFocus={() => setInteracting(true)}
@@ -128,9 +131,26 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false);
       }}
     >
-      <div className="relative z-10 container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8">
+      <div
+        className="page-top"
+        un-container="~"
+        un-relative="~"
+        un-z="10"
+        un-max="w-7xl"
+        un-p="x-4"
+        un-m="x-auto"
+        un-sm="px-6"
+        un-lg="px-8"
+      >
         {/* 桌面贴齐海报本体（不含进度条）；手机不强制同高，避免大片空白。 */}
-        <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 xl:gap-14">
+        <div
+          un-grid="~"
+          un-items="start"
+          un-gap="6"
+          un-sm="gap-8"
+          un-lg="grid-cols-[minmax(0,1fr)_auto] gap-10"
+          un-xl="gap-14"
+        >
           {/* 左侧三段：顶栏徽标／日期、中部片名简介、底部倒计时与 CTA。 */}
           <div
             id="upcoming-panel"
@@ -139,39 +159,85 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             aria-roledescription="条目"
             aria-label={hasMultiple ? `第 ${activeIndex + 1} 条，共 ${upcomingList.length} 条` : undefined}
             aria-live={canRotate && !rotationPaused ? "off" : "polite"}
-            className="upcoming-hero-copy animate-spotlight-fade order-2 flex min-w-0 w-full flex-col lg:order-1"
+            className="upcoming-hero-copy animate-spotlight-fade"
+            un-flex="~ col"
+            un-order="2"
+            un-w="full"
+            un-min="w-0"
+            un-lg="order-1"
           >
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold tracking-wider text-[var(--accent-light)]">
-                <span className="size-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
+            <div un-flex="~ wrap" un-items="center" un-gap="3" un-shrink="0">
+              <span
+                un-inline-flex="~"
+                un-items="center"
+                un-gap="1.5"
+                un-p="x-3 y-1"
+                un-text="xs [var(--accent-light)]"
+                un-font="semibold"
+                un-tracking="wider"
+                un-bg="[var(--accent-soft)]"
+                un-border="~ [var(--accent-border)]"
+                un-rounded="full"
+              >
+                <span un-size="1.5" un-bg="[var(--accent)]" un-rounded="full" un-animate="pulse" />
                 {labels.badge}
               </span>
-              <span className="text-xs font-mono text-fg-secondary">{releaseDateLabel}</span>
+              <span un-text="xs fg-secondary" un-font="mono">
+                {releaseDateLabel}
+              </span>
               {currentItem.languages.length > 0 && (
-                <span className="text-xs text-fg-secondary">{currentItem.languages.slice(0, 2).join(" / ")}</span>
+                <span un-text="xs fg-secondary">{currentItem.languages.slice(0, 2).join(" / ")}</span>
               )}
             </div>
 
-            <div className="upcoming-hero-copy-body flex flex-1 flex-col py-4 sm:py-5 lg:py-6">
+            <div className="upcoming-hero-copy-body" un-flex="~ 1 col" un-p="y-4" un-sm="py-5" un-lg="py-6">
               <h2
-                className="font-display line-clamp-2 shrink-0 text-balance text-3xl font-bold tracking-tight text-white max-sm:leading-tight sm:text-4xl lg:text-5xl xl:text-6xl"
+                un-shrink="0"
+                un-text="balance 3xl white"
+                un-font="display bold"
+                un-tracking="tight"
+                un-line-clamp="2"
+                un-sm="text-4xl"
+                un-lg="text-5xl"
+                un-xl="text-6xl"
+                un-max-sm="leading-tight"
                 title={currentItem.title}
               >
                 {currentItem.title}
               </h2>
 
               {currentItem.subtitle && (
-                <p className="mt-2 shrink-0 text-sm font-medium text-[var(--accent-light)] line-clamp-1 sm:text-base">
+                <p
+                  un-shrink="0"
+                  un-m="t-2"
+                  un-text="sm [var(--accent-light)]"
+                  un-font="medium"
+                  un-line-clamp="1"
+                  un-sm="text-base"
+                >
                   {currentItem.subtitle}
                 </p>
               )}
 
               {currentItem.genres.length > 0 && (
-                <div className="upcoming-hero-genres mt-3 flex shrink-0 flex-wrap items-center gap-2">
+                <div
+                  className="upcoming-hero-genres"
+                  un-flex="~ wrap"
+                  un-items="center"
+                  un-gap="2"
+                  un-shrink="0"
+                  un-m="t-3"
+                >
                   {currentItem.genres.map((genre) => (
                     <span
                       key={genre}
-                      className="surface-inline inline-flex items-center rounded-full px-3 py-1 text-xs font-medium text-fg"
+                      className="surface-inline"
+                      un-inline-flex="~"
+                      un-items="center"
+                      un-p="x-3 y-1"
+                      un-text="xs fg"
+                      un-font="medium"
+                      un-rounded="full"
                     >
                       {genre}
                     </span>
@@ -180,29 +246,40 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               )}
 
               {currentItem.summary && (
-                <p className="upcoming-hero-summary mt-4 min-h-0 text-sm leading-relaxed text-fg-secondary font-normal">
+                <p
+                  className="upcoming-hero-summary"
+                  un-min="h-0"
+                  un-m="t-4"
+                  un-text="sm fg-secondary"
+                  un-font="normal"
+                  un-leading="relaxed"
+                >
                   {currentItem.summary}
                 </p>
               )}
             </div>
 
-            <div className="mt-1 flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 sm:mt-0">
-              <p className="flex items-baseline gap-2">
-                <span className="sr-only">
+            <div un-flex="~ wrap" un-items="center" un-gap="x-6 y-3" un-shrink="0" un-m="t-1" un-sm="mt-0">
+              <p un-flex="~" un-items="baseline" un-gap="2">
+                <span un-sr-only="~">
                   {days <= 1 ? `${countdown.value}${labels.verb}` : `距${labels.verb}还有 ${days} 天`}
                 </span>
                 {days > 1 && (
-                  <span className="text-sm text-fg-secondary" aria-hidden="true">
+                  <span un-text="sm fg-secondary" aria-hidden="true">
                     距{labels.verb}
                   </span>
                 )}
                 <span
-                  className="font-mono text-4xl sm:text-5xl font-black tabular-nums leading-none text-white"
+                  un-text="4xl white"
+                  un-font="mono black"
+                  un-leading="none"
+                  un-tabular="nums"
+                  un-sm="text-5xl"
                   aria-hidden="true"
                 >
                   {countdown.value}
                 </span>
-                <span className="text-sm text-fg-secondary" aria-hidden="true">
+                <span un-text="sm fg-secondary" aria-hidden="true">
                   {countdown.unit || labels.verb}
                 </span>
               </p>
@@ -212,7 +289,10 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               >
                 <span>{labels.cta}</span>
                 <span
-                  className="i-material-symbols-arrow-forward-rounded size-4 transition-transform group-hover:translate-x-1"
+                  className="i-material-symbols-arrow-forward-rounded"
+                  un-size="4"
+                  un-transition="transform"
+                  un-group-hover="translate-x-1"
                   aria-hidden="true"
                 />
               </HoverPrefetchLink>
@@ -221,7 +301,13 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
 
           {/* 右侧大海报 + 轮播控件；宽度见 globals.css --upcoming-poster-width，与左栏高度同源。 */}
           <div
-            className="upcoming-hero-poster-col order-1 mx-auto flex shrink-0 flex-col gap-3 lg:order-2 lg:mx-0"
+            className="upcoming-hero-poster-col"
+            un-flex="~ col"
+            un-gap="3"
+            un-order="1"
+            un-shrink="0"
+            un-m="x-auto"
+            un-lg="order-2 mx-0"
             onTouchStart={(event) => {
               touchStartX.current = event.touches[0]?.clientX ?? null;
             }}
@@ -233,7 +319,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               step(endX < startX ? 1 : -1);
             }}
           >
-            <div key={`poster-${currentItem.id}`} className="relative aspect-[2/3] w-full">
+            <div key={`poster-${currentItem.id}`} un-relative="~" un-aspect="[2/3]" un-w="full">
               <HoverPrefetchLink
                 href={currentItem.href}
                 aria-label={`查看《${currentItem.title}》详情`}
@@ -246,7 +332,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                     fill
                     preload={prioritizePoster}
                     fetchPriority={prioritizePoster ? "high" : "auto"}
-                    className="object-cover"
+                    un-object="cover"
                     sizes="(max-width: 640px) 216px, (max-width: 1024px) 240px, 320px"
                   />
                 ) : (
@@ -259,30 +345,74 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                     type="button"
                     onClick={() => step(-1)}
                     aria-label="上一条"
-                    className="surface-panel absolute left-1.5 top-1/2 z-10 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-fg-secondary shadow-lg shadow-black/40 transition-all duration-200 hover:bg-white/15 hover:text-white focus-ring active:scale-95"
+                    className="surface-panel focus-ring"
+                    un-flex="~"
+                    un-absolute="~"
+                    un-top="1/2"
+                    un-left="1.5"
+                    un-z="10"
+                    un-items="center"
+                    un-justify="center"
+                    un-size="10"
+                    un-text="fg-secondary"
+                    un-rounded="full"
+                    un-shadow="lg black/40"
+                    un-transition="all"
+                    un-duration="200"
+                    un-cursor="pointer"
+                    un-translate-y="-1/2"
+                    un-hover="bg-white/15 text-white"
+                    un-active="scale-95"
                   >
-                    <span className="i-material-symbols-chevron-left-rounded size-6" aria-hidden="true" />
+                    <span className="i-material-symbols-chevron-left-rounded" un-size="6" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={() => step(1)}
                     aria-label="下一条"
-                    className="surface-panel absolute right-1.5 top-1/2 z-10 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-fg-secondary shadow-lg shadow-black/40 transition-all duration-200 hover:bg-white/15 hover:text-white focus-ring active:scale-95"
+                    className="surface-panel focus-ring"
+                    un-flex="~"
+                    un-absolute="~"
+                    un-top="1/2"
+                    un-right="1.5"
+                    un-z="10"
+                    un-items="center"
+                    un-justify="center"
+                    un-size="10"
+                    un-text="fg-secondary"
+                    un-rounded="full"
+                    un-shadow="lg black/40"
+                    un-transition="all"
+                    un-duration="200"
+                    un-cursor="pointer"
+                    un-translate-y="-1/2"
+                    un-hover="bg-white/15 text-white"
+                    un-active="scale-95"
                   >
-                    <span className="i-material-symbols-chevron-right-rounded size-6" aria-hidden="true" />
+                    <span className="i-material-symbols-chevron-right-rounded" un-size="6" aria-hidden="true" />
                   </button>
                 </>
               )}
             </div>
 
             {hasMultiple && (
-              <div className="flex items-center justify-center gap-3">
+              <div un-flex="~" un-items="center" un-justify="center" un-gap="3">
                 {canRotate && (
                   <button
                     type="button"
                     onClick={() => setUserPaused((paused) => !paused)}
                     aria-label={userPaused ? "继续自动切换" : "暂停自动切换"}
-                    className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-secondary transition-colors hover:bg-white/10 hover:text-white focus-ring"
+                    className="focus-ring"
+                    un-flex="~"
+                    un-items="center"
+                    un-justify="center"
+                    un-shrink="0"
+                    un-size="8"
+                    un-text="fg-secondary"
+                    un-rounded="full"
+                    un-transition="colors"
+                    un-cursor="pointer"
+                    un-hover="bg-white/10 text-white"
                   >
                     <span
                       className={`${userPaused ? "i-material-symbols-play-arrow-rounded" : "i-material-symbols-pause-rounded"} size-5`}
@@ -290,7 +420,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                     />
                   </button>
                 )}
-                <div className="flex items-center gap-1.5">
+                <div un-flex="~" un-items="center" un-gap="1.5">
                   {upcomingList.map((media, idx) => {
                     const isActive = idx === activeIndex;
                     const thumbDays = daysUntil(media.releaseDate, today);
@@ -302,7 +432,12 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                         aria-label={`切换展台为 ${media.title}（${dayLabel}）`}
                         aria-current={isActive ? "true" : undefined}
                         onClick={() => setSelectedId(media.id)}
-                        className="group flex h-6 cursor-pointer items-center focus-ring rounded-xs"
+                        className="group focus-ring"
+                        un-flex="~"
+                        un-items="center"
+                        un-h="6"
+                        un-rounded="xs"
+                        un-cursor="pointer"
                       >
                         <span
                           className={`relative block h-1 overflow-hidden rounded-full transition-all duration-300 group-hover:bg-white/40 ${isActive ? "bg-white/40" : "bg-white/20"} ${upcomingList.length > 6 ? "w-4 sm:w-6" : "w-6 sm:w-9"}`}
@@ -312,7 +447,13 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                               <span
                                 key={`progress-${media.id}`}
                                 data-testid="upcoming-progress"
-                                className="animate-upcoming-progress absolute inset-y-0 left-0 rounded-full bg-[var(--accent)] shadow-[0_0_8px_var(--accent-glow)]"
+                                className="animate-upcoming-progress"
+                                un-absolute="~"
+                                un-inset="y-0"
+                                un-left="0"
+                                un-bg="[var(--accent)]"
+                                un-rounded="full"
+                                un-shadow="[0_0_8px_var(--accent-glow)]"
                                 style={{
                                   animationDuration: `${ROTATE_SECONDS}s`,
                                   animationPlayState: rotationPaused ? "paused" : "running",
@@ -320,7 +461,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                                 onAnimationEnd={() => step(1)}
                               />
                             ) : (
-                              <span className="absolute inset-0 rounded-full bg-[var(--accent)]" />
+                              <span un-absolute="~" un-inset="0" un-bg="[var(--accent)]" un-rounded="full" />
                             ))}
                         </span>
                       </button>

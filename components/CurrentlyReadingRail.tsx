@@ -32,7 +32,7 @@ export function currentlyReadingAuthorsLine(authors: readonly string[]): string 
 
 function CoverFallback({ title }: { title: string }) {
   return (
-    <div className="relative aspect-2/3 w-full overflow-hidden" data-poster-fallback="">
+    <div un-relative="~" un-overflow="hidden" un-aspect="2/3" un-w="full" data-poster-fallback="">
       <LetterTile title={title} decorative className="h-full w-full" />
     </div>
   );
@@ -44,13 +44,13 @@ function ReadingCover({ item, eager }: { item: CurrentlyReadingCard; eager: bool
   const src = failed ? null : continueWatchingPosterSrc(item.posterPath);
   if (!src) return <CoverFallback title={title} />;
   return (
-    <div className="image-placeholder relative aspect-2/3 w-full overflow-hidden">
+    <div className="image-placeholder" un-relative="~" un-overflow="hidden" un-aspect="2/3" un-w="full">
       <Image
         src={src}
         alt=""
         fill
         sizes={RAIL_POSTER_SIZES}
-        className="object-cover"
+        un-object="cover"
         loading={eager ? "eager" : "lazy"}
         onError={() => setFailed(true)}
       />
@@ -64,15 +64,22 @@ function ReadingCard({ item, eager }: { item: CurrentlyReadingCard; eager: boole
   return (
     <HoverPrefetchLink href={item.href} className={HORIZONTAL_MEDIA_CARD_CLASS}>
       <ReadingCover item={item} eager={eager} />
-      <div className="flex min-w-0 grow flex-col gap-1.5 px-3 py-3">
+      <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-3">
         <h3
-          className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-fg transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
+          un-min="h-10"
+          un-text="sm fg"
+          un-font="semibold"
+          un-leading="5"
+          un-line-clamp="2"
+          un-transition="colors"
+          un-duration="300"
+          un-group-hover="text-[var(--accent-hover)]"
           title={title}
         >
           {title}
         </h3>
         {authors ? (
-          <p className="line-clamp-2 text-sm leading-5 text-fg-secondary" title={authors}>
+          <p un-text="sm fg-secondary" un-leading="5" un-line-clamp="2" title={authors}>
             {authors}
           </p>
         ) : null}
