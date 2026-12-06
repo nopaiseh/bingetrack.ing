@@ -92,12 +92,14 @@ export async function saveMedia(_previous: ActionResult, form: FormData): Promis
         return { error: writeError() };
       }
     } else {
+      const { credits, roles } = buildCreditsPayload(payload.type, {
+        actors: payload.actors,
+        directors: payload.directors,
+      });
       const rpcPayload = {
         ...payload,
-        credits: buildCreditsPayload({
-          actors: payload.actors,
-          directors: payload.directors,
-        }),
+        credits,
+        credit_roles: roles,
         actors: undefined,
         directors: undefined,
         artists: undefined,
