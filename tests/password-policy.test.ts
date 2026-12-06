@@ -1,8 +1,23 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const clearBreadcrumbs = vi.fn();
+const setLevel = vi.fn();
+const setTag = vi.fn();
+
 vi.mock("@sentry/nextjs", () => ({
   captureMessage: vi.fn(),
+  withScope: vi.fn(
+    (
+      callback: (scope: {
+        clearBreadcrumbs: typeof clearBreadcrumbs;
+        setLevel: typeof setLevel;
+        setTag: typeof setTag;
+      }) => void,
+    ) => {
+      callback({ clearBreadcrumbs, setLevel, setTag });
+    },
+  ),
 }));
 
 import * as Sentry from "@sentry/nextjs";
@@ -130,6 +145,10 @@ describe("password-policy HIBP（mock，不出网）", () => {
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
     vi.mocked(Sentry.captureMessage).mockClear();
+    vi.mocked(Sentry.withScope).mockClear();
+    clearBreadcrumbs.mockClear();
+    setLevel.mockClear();
+    setTag.mockClear();
   });
 
   afterEach(() => {
@@ -183,23 +202,23 @@ describe("password-policy HIBP（mock，不出网）", () => {
   it("超时／失败 fail-open，并打 password_hibp_unavailable（无密码派生数据）", async () => {
     fetchMock.mockRejectedValue(new Error("network down"));
     expect(await checkPasswordBreached(STRONG)).toBe("unavailable");
+    expect(Sentry.withScope).toHaveBeenCalledOnce();
+    expect(clearBreadcrumbs).toHaveBeenCalledOnce();
+    expect(setLevel).toHaveBeenCalledWith("warning");
+    expect(setTag).toHaveBeenCalledWith("code", "password_hibp_unavailable");
     expect(Sentry.captureMessage).toHaveBeenCalledOnce();
-    expect(Sentry.captureMessage).toHaveBeenCalledWith("password_hibp_unavailable", {
-      level: "warning",
-      tags: { code: "password_hibp_unavailable" },
-    });
-    const [, options] = vi.mocked(Sentry.captureMessage).mock.calls[0]!;
-    expect(JSON.stringify(options)).not.toMatch(/horse|battery|staple/i);
-    expect(JSON.stringify(options)).not.toMatch(/[0-9A-F]{5}/);
+    expect(Sentry.captureMessage).toHaveBeenCalledWith("password_hibp_unavailable");
+    const payload = JSON.stringify(vi.mocked(Sentry.captureMessage).mock.calls);
+    expect(payload).not.toMatch(/horse|battery|staple/i);
+    expect(payload).not.toMatch(/pwnedpasswords/i);
+    expect(payload).not.toMatch(/\/range\/[0-9A-F]{5}/i);
   });
 
   it("HTTP 非 2xx 同样 fail-open", async () => {
     fetchMock.mockResolvedValue({ ok: false, status: 503, text: async () => "" });
     expect(await checkPasswordBreached(STRONG)).toBe("unavailable");
-    expect(Sentry.captureMessage).toHaveBeenCalledWith(
-      "password_hibp_unavailable",
-      expect.objectContaining({ level: "warning" }),
-    );
+    expect(clearBreadcrumbs).toHaveBeenCalledOnce();
+    expect(Sentry.captureMessage).toHaveBeenCalledWith("password_hibp_unavailable");
   });
 
   it("assertPasswordAcceptable：本地失败优先于 HIBP", async () => {

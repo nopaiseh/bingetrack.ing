@@ -207,11 +207,16 @@ export async function checkPasswordBreached(password: string): Promise<BreachChe
   }
 }
 
-/** Sentry warning：固定文案，不附带任何密码派生数据。 */
+/**
+ * Sentry warning：固定文案，不附带任何密码派生数据。
+ * 独立 scope + 清空面包屑，避免默认 HTTP breadcrumb 里的 HIBP range 前缀被一并上报。
+ */
 function reportHibpUnavailable(): void {
-  Sentry.captureMessage("password_hibp_unavailable", {
-    level: "warning",
-    tags: { code: "password_hibp_unavailable" },
+  Sentry.withScope((scope) => {
+    scope.clearBreadcrumbs();
+    scope.setLevel("warning");
+    scope.setTag("code", "password_hibp_unavailable");
+    Sentry.captureMessage("password_hibp_unavailable");
   });
 }
 

@@ -4,6 +4,14 @@ import type { Breadcrumb, ErrorEvent, Event } from "@sentry/nextjs";
 /** 一次性登录凭证和常见 OAuth 查询参数，不能进入 Sentry。 */
 const SENSITIVE_QUERY_KEYS = new Set(["token_hash", "token", "code"]);
 
+/**
+ * HIBP range URL 中的 5 位 SHA-1 前缀是密码派生数据，不得进入 Sentry
+ * （breadcrumb / span / event）。打码为固定占位，不保留原前缀。
+ */
+const HIBP_RANGE_PREFIX_RE = /((?:https?:\/\/)?(?:www\.)?api\.pwnedpasswords\.com\/range\/)[0-9A-Fa-f]{5}\b/gi;
+
+const HIBP_HOST_RE = /api\.pwnedpasswords\.com/i;
+
 function isSensitiveKey(key: string): boolean {
   let decoded = key;
   try {
@@ -38,21 +46,36 @@ function looksLikeBareQuery(value: string): boolean {
   return !value.includes("://") && !value.includes("/") && value.includes("=");
 }
 
+/** 将 HIBP range 路径中的 5 位前缀打码。 */
+export function scrubHibpRangeUrl(value: string): string {
+  return value.replace(HIBP_RANGE_PREFIX_RE, "$1[redacted]");
+}
+
+export function mentionsHibpHost(value: unknown): boolean {
+  if (typeof value === "string") return HIBP_HOST_RE.test(value);
+  if (Array.isArray(value)) return value.some((item) => mentionsHibpHost(item));
+  if (value && typeof value === "object") {
+    return Object.values(value as Record<string, unknown>).some((item) => mentionsHibpHost(item));
+  }
+  return false;
+}
+
 /**
- * 从 URL、带查询串的路径，或单独的查询串中去掉 token_hash、token 和 code。
- * 没有这些参数时原样返回。
+ * 从 URL、带查询串的路径，或单独的查询串中去掉 token_hash、token 和 code；
+ * 同时打码 HIBP range 的 SHA-1 前缀。没有这些内容时原样返回。
  */
 export function scrubSensitiveUrl(value: string): string {
-  const question = value.indexOf("?");
+  const withHibp = scrubHibpRangeUrl(value);
+  const question = withHibp.indexOf("?");
   if (question === -1) {
-    return looksLikeBareQuery(value) ? stripQuery(value) : value;
+    return looksLikeBareQuery(withHibp) ? stripQuery(withHibp) : withHibp;
   }
-  const hash = value.indexOf("#", question);
-  const query = hash === -1 ? value.slice(question + 1) : value.slice(question + 1, hash);
+  const hash = withHibp.indexOf("#", question);
+  const query = hash === -1 ? withHibp.slice(question + 1) : withHibp.slice(question + 1, hash);
   const stripped = stripQuery(query);
-  if (stripped === query) return value;
-  const suffix = hash === -1 ? "" : value.slice(hash);
-  return `${value.slice(0, question)}${stripped ? `?${stripped}` : ""}${suffix}`;
+  if (stripped === query) return withHibp;
+  const suffix = hash === -1 ? "" : withHibp.slice(hash);
+  return `${withHibp.slice(0, question)}${stripped ? `?${stripped}` : ""}${suffix}`;
 }
 
 function scrubQueryValue(
@@ -74,8 +97,16 @@ function scrubUnknown(value: unknown): unknown {
   return value;
 }
 
-/** 面包屑里的导航和请求地址可能带上确认页的一次性凭证。 */
-export function scrubSentryBreadcrumb<T extends Breadcrumb>(breadcrumb: T): T {
+/** HTTP／fetch 面包屑若指向 HIBP，整条丢弃（URL 含 5 位前缀）。 */
+export function shouldDropHibpBreadcrumb(breadcrumb: Breadcrumb): boolean {
+  if (typeof breadcrumb.message === "string" && mentionsHibpHost(breadcrumb.message)) return true;
+  if (breadcrumb.data && mentionsHibpHost(breadcrumb.data)) return true;
+  return false;
+}
+
+/** 面包屑里的导航和请求地址可能带上确认页的一次性凭证或 HIBP 前缀。 */
+export function scrubSentryBreadcrumb<T extends Breadcrumb>(breadcrumb: T): T | null {
+  if (shouldDropHibpBreadcrumb(breadcrumb)) return null;
   if (typeof breadcrumb.message === "string") breadcrumb.message = scrubSensitiveUrl(breadcrumb.message);
   if (breadcrumb.data) {
     for (const key of Object.keys(breadcrumb.data)) {
@@ -108,7 +139,7 @@ function scrubStaticSpan(span: NonNullable<Event["spans"]>[number]): void {
 }
 
 /**
- * stream 模式下 beforeSendSpan 收到的 StreamedSpanJSON：清理 name 与 attributes 中的一次性凭证。
+ * stream 模式下 beforeSendSpan 收到的 StreamedSpanJSON：清理 name 与 attributes 中的一次性凭证／HIBP 前缀。
  * 替代已失效的 beforeSendTransaction（traceLifecycle 默认为 stream 时会被 SDK 忽略）。
  */
 export function scrubSentrySpan<T extends StreamedSpanJSON>(span: T): T {
@@ -117,7 +148,7 @@ export function scrubSentrySpan<T extends StreamedSpanJSON>(span: T): T {
   return span;
 }
 
-/** 错误事件：请求 URL、事务名、面包屑和嵌套 span 里的凭证都去掉。 */
+/** 错误事件：请求 URL、事务名、面包屑和嵌套 span 里的凭证／HIBP 前缀都去掉。 */
 export function scrubSentryEvent<T extends Event>(event: T): T {
   if (event.request) {
     if (typeof event.request.url === "string") event.request.url = scrubSensitiveUrl(event.request.url);
@@ -132,7 +163,10 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
   }
   if (typeof event.transaction === "string") event.transaction = scrubSensitiveUrl(event.transaction);
   if (event.breadcrumbs) {
-    for (const breadcrumb of event.breadcrumbs) scrubSentryBreadcrumb(breadcrumb);
+    event.breadcrumbs = event.breadcrumbs.flatMap((breadcrumb) => {
+      const scrubbed = scrubSentryBreadcrumb(breadcrumb);
+      return scrubbed ? [scrubbed] : [];
+    });
   }
   if (event.spans) {
     for (const span of event.spans) scrubStaticSpan(span);
@@ -150,7 +184,7 @@ export function getSentryPrivacyHooks() {
     beforeSendSpan(span: StreamedSpanJSON): StreamedSpanJSON {
       return scrubSentrySpan(span);
     },
-    beforeBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb {
+    beforeBreadcrumb(breadcrumb: Breadcrumb): Breadcrumb | null {
       return scrubSentryBreadcrumb(breadcrumb);
     },
   };
