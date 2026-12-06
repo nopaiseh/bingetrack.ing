@@ -65,10 +65,9 @@ export default function Navbar() {
 
   const onSearchPage = pathname === "/search";
 
-  /** 首页要求路径完全匹配，其他栏目按路径前缀判断当前状态。 */
-  const isActive = (href: string) => {
-    return href === "/" ? pathname === href : pathname.startsWith(href);
-  };
+  /** 首页要求路径完全匹配，其他栏目按路径前缀判断。预渲染有时把根路径写成内部名 "/index" 或空串，先归一成 "/"。 */
+  const path = pathname === "/index" || pathname === "" ? "/" : pathname;
+  const isActive = (href: string) => (href === "/" ? path === href : path.startsWith(href));
 
   /** 阻止表单默认提交，修剪搜索词，再导航到带编码关键词的搜索页。 */
   const handleSearch = (e: React.SubmitEvent<HTMLFormElement>) => {
