@@ -23,13 +23,21 @@ export default function SectionHeader({ id, title, meta, action, tight = false, 
     <div
       className={`flex min-h-6 items-baseline justify-between gap-3 border-b border-white/10 pb-3${marginClass ? ` ${marginClass}` : ""}${className ? ` ${className}` : ""}`}
     >
-      <div className="flex min-w-0 items-baseline gap-2">
-        <h2 id={id} className="text-lg font-semibold leading-snug text-fg">
+      <div un-flex="~" un-items="baseline" un-gap="2" un-min="w-0">
+        <h2 id={id} un-text="lg fg" un-font="semibold" un-leading="snug">
           {title}
         </h2>
-        {meta != null ? <span className="font-mono text-sm text-fg-muted">{meta}</span> : null}
+        {meta != null ? (
+          <span un-text="sm fg-muted" un-font="mono">
+            {meta}
+          </span>
+        ) : null}
       </div>
-      {action ? <div className="flex shrink-0 items-center self-center">{action}</div> : null}
+      {action ? (
+        <div un-flex="~" un-items="center" un-self="center" un-shrink="0">
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }

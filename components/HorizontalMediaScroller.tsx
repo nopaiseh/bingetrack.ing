@@ -115,7 +115,7 @@ export default function HorizontalMediaScroller({
         }
       />
 
-      <div className="relative min-w-0">
+      <div un-relative="~" un-min="w-0">
         <button
           ref={prevBtnRef}
           type="button"
@@ -126,7 +126,11 @@ export default function HorizontalMediaScroller({
           className={`${SCROLL_BTN_CLASS} left-0 ${scrollButtonTopClass} ${canScrollLeft ? "flex" : "hidden"}`}
         >
           <span
-            className="i-material-symbols-chevron-left-rounded relative z-2 inline-block size-6"
+            className="i-material-symbols-chevron-left-rounded"
+            un-inline-block="~"
+            un-relative="~"
+            un-z="2"
+            un-size="6"
             aria-hidden="true"
           />
         </button>
@@ -140,7 +144,11 @@ export default function HorizontalMediaScroller({
           className={`${SCROLL_BTN_CLASS} right-0 ${scrollButtonTopClass} ${canScrollRight ? "flex" : "hidden"}`}
         >
           <span
-            className="i-material-symbols-chevron-right-rounded relative z-2 inline-block size-6"
+            className="i-material-symbols-chevron-right-rounded"
+            un-inline-block="~"
+            un-relative="~"
+            un-z="2"
+            un-size="6"
             aria-hidden="true"
           />
         </button>
@@ -153,7 +161,14 @@ export default function HorizontalMediaScroller({
           aria-label={label}
           onKeyDown={onKeyDown}
           style={edgeFadeMask(canScrollLeft, canScrollRight, "3rem")}
-          className="no-scrollbar card-gap flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-px-1 px-1 pb-3 pt-3 motion-safe:scroll-smooth focus-ring"
+          className="no-scrollbar card-gap focus-ring"
+          un-flex="~"
+          un-overflow="x-auto"
+          un-snap="x mandatory"
+          un-scroll="px-1"
+          un-overscroll="x-contain"
+          un-p="x-1 b-3 t-3"
+          un-motion-safe="scroll-smooth"
         >
           {children}
         </div>

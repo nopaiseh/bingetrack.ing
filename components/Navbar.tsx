@@ -84,21 +84,51 @@ export default function Navbar() {
   };
 
   return (
-    <nav aria-label="主要导航" className="fixed top-0 inset-x-0 z-50 pointer-events-none transition-all duration-300">
+    <nav
+      aria-label="主要导航"
+      un-fixed="~"
+      un-inset="x-0"
+      un-top="0"
+      un-z="50"
+      un-transition="all"
+      un-duration="300"
+      un-pointer-events="none"
+    >
       <div aria-hidden="true" className="navbar-scroll-blur-mask" />
-      <div className="container mx-auto max-w-7xl px-4 pt-2.5 sm:px-6 sm:pt-4 lg:px-8">
-        <div className="surface-panel pointer-events-auto flex h-14 w-full items-center justify-between px-4 sm:px-6 rounded-2xl">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="focus-ring flex items-center gap-2.5 group cursor-pointer rounded-lg">
+      <div un-container="~" un-max="w-7xl" un-p="x-4 t-2.5" un-m="x-auto" un-sm="px-6 pt-4" un-lg="px-8">
+        <div
+          className="surface-panel"
+          un-flex="~"
+          un-items="center"
+          un-justify="between"
+          un-w="full"
+          un-h="14"
+          un-p="x-4"
+          un-rounded="2xl"
+          un-pointer-events="auto"
+          un-sm="px-6"
+        >
+          <div un-flex="~" un-items="center" un-gap="6">
+            <Link
+              href="/"
+              className="focus-ring group"
+              un-flex="~"
+              un-items="center"
+              un-gap="2.5"
+              un-rounded="lg"
+              un-cursor="pointer"
+            >
               <BrandMark className="size-6 text-white/90 group-hover:rotate-12 transition-transform duration-300" />
-              <span className="font-mono text-xl font-light tracking-tight text-fg">
+              <span un-text="xl fg" un-font="mono light" un-tracking="tight">
                 bingetrack
-                <span className="text-[var(--accent)] font-black -mx-0.5">.</span>
+                <span un-m="x--0.5" un-text="[var(--accent)]" un-font="black">
+                  .
+                </span>
                 ing
               </span>
             </Link>
 
-            <div className="hidden md:flex items-center gap-1.5 text-sm font-medium">
+            <div un-hidden="~" un-items="center" un-gap="1.5" un-text="sm" un-font="medium" un-md="flex">
               {navItems.map(
                 /* 为桌面导航生成栏目链接并标记当前栏目。 */ (item) => (
                   <Link
@@ -119,16 +149,31 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div un-flex="~" un-items="center" un-gap="3">
             {!onSearchPage && (
-              <form onSubmit={handleSearch} className="relative group hidden md:block">
+              <form onSubmit={handleSearch} className="group" un-hidden="~" un-relative="~" un-md="block">
                 <button
                   type="submit"
                   aria-label="搜索"
-                  className="focus-ring absolute inset-y-0 left-0 z-10 flex cursor-pointer items-center rounded-full pl-3.5"
+                  className="focus-ring"
+                  un-flex="~"
+                  un-absolute="~"
+                  un-inset="y-0"
+                  un-left="0"
+                  un-z="10"
+                  un-items="center"
+                  un-p="l-3.5"
+                  un-rounded="full"
+                  un-cursor="pointer"
                 >
                   <span
-                    className="i-material-symbols-search-rounded inline-block size-4 text-fg-subtle group-focus-within:text-white transition-colors duration-300"
+                    className="i-material-symbols-search-rounded"
+                    un-inline-block="~"
+                    un-size="4"
+                    un-text="fg-subtle"
+                    un-transition="colors"
+                    un-duration="300"
+                    un-group-focus-within="text-white"
                     aria-hidden="true"
                   />
                 </button>
@@ -139,11 +184,37 @@ export default function Navbar() {
                   placeholder="搜索"
                   maxLength={MAX_SEARCH_QUERY_LENGTH}
                   title={`搜索词最多 ${MAX_SEARCH_QUERY_LENGTH} 个字符`}
-                  className="surface-control text-white text-sm rounded-full
-              block w-44 lg:focus:w-56 pl-10 pr-9 py-1.5 transition-all duration-500 ease-out
-              placeholder-white/50 outline-hidden"
+                  className="surface-control"
+                  un-block="~"
+                  un-w="44"
+                  un-p="l-10 r-9 y-1.5"
+                  un-text="white sm"
+                  un-rounded="full"
+                  un-outline="hidden"
+                  un-transition="all"
+                  un-duration="500"
+                  un-ease="out"
+                  un-lg="focus:w-56"
+                  un-placeholder="white/50"
                 />
-                <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-mono text-fg-subtle group-focus-within:opacity-0 transition-opacity">
+                <kbd
+                  className="text-[10px]"
+                  un-inline-flex="~"
+                  un-absolute="~"
+                  un-top="1/2"
+                  un-right="2.5"
+                  un-items="center"
+                  un-p="x-1.5 y-0.5"
+                  un-text="fg-subtle"
+                  un-font="mono"
+                  un-bg="white/5"
+                  un-border="~ white/15"
+                  un-rounded="~"
+                  un-transition="opacity"
+                  un-pointer-events="none"
+                  un-translate-y="-1/2"
+                  un-group-focus-within="opacity-0"
+                >
                   ⌘K
                 </kbd>
               </form>
@@ -156,9 +227,28 @@ export default function Navbar() {
                 prefetch={false}
                 aria-label="管理"
                 aria-current={isActive("/manage") ? "page" : undefined}
-                className="surface-control focus-ring tap-target-expand flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-secondary outline-hidden transition-all duration-200 hover:text-white active:scale-95 md:hidden"
+                className="surface-control focus-ring tap-target-expand"
+                un-flex="~"
+                un-items="center"
+                un-justify="center"
+                un-shrink="0"
+                un-size="9"
+                un-text="fg-secondary"
+                un-rounded="full"
+                un-outline="hidden"
+                un-transition="all"
+                un-duration="200"
+                un-cursor="pointer"
+                un-md="hidden"
+                un-hover="text-white"
+                un-active="scale-95"
               >
-                <span className="i-material-symbols-settings-rounded inline-block size-4.5" aria-hidden="true" />
+                <span
+                  className="i-material-symbols-settings-rounded"
+                  un-inline-block="~"
+                  un-size="4.5"
+                  aria-hidden="true"
+                />
               </Link>
             )}
 
@@ -166,7 +256,20 @@ export default function Navbar() {
               <form action="/auth/logout" method="POST">
                 <button
                   type="submit"
-                  className="surface-control focus-ring tap-target-expand inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-medium text-fg transition-all duration-200 hover:text-white active:scale-95"
+                  className="surface-control focus-ring tap-target-expand"
+                  un-inline-flex="~"
+                  un-items="center"
+                  un-justify="center"
+                  un-shrink="0"
+                  un-p="x-3.5 y-1.5"
+                  un-text="sm fg"
+                  un-font="medium"
+                  un-rounded="full"
+                  un-transition="all"
+                  un-duration="200"
+                  un-cursor="pointer"
+                  un-hover="text-white"
+                  un-active="scale-95"
                 >
                   退出
                 </button>
@@ -176,7 +279,21 @@ export default function Navbar() {
                 type="button"
                 disabled={auth.busy}
                 onClick={() => void auth.signIn()}
-                className="surface-control focus-ring tap-target-expand inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 py-1.5 text-sm font-medium text-fg transition-all duration-200 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
+                className="surface-control focus-ring tap-target-expand disabled:active:scale-100"
+                un-inline-flex="~"
+                un-items="center"
+                un-justify="center"
+                un-shrink="0"
+                un-p="x-3.5 y-1.5"
+                un-text="sm fg"
+                un-font="medium"
+                un-rounded="full"
+                un-transition="all"
+                un-duration="200"
+                un-cursor="pointer"
+                un-hover="text-white"
+                un-active="scale-95"
+                un-disabled="cursor-not-allowed opacity-60"
               >
                 {auth.busy ? "验证中…" : "登录"}
               </button>
@@ -187,7 +304,14 @@ export default function Navbar() {
         {auth.error && (
           <p
             role="alert"
-            className="pointer-events-auto mt-2 w-full rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+            un-w="full"
+            un-p="x-4 y-3"
+            un-m="t-2"
+            un-text="sm red-300"
+            un-bg="red-500/10"
+            un-border="~ red-500/30"
+            un-rounded="xl"
+            un-pointer-events="auto"
           >
             {auth.error}
           </p>

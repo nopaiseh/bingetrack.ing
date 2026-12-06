@@ -37,7 +37,7 @@ export default function MediaCardBody({
   const authorsLine = dbType === "book" ? mediaCardAuthorsLine(item.authors) : null;
 
   return (
-    <div className="flex min-w-0 grow flex-col gap-1.5 px-3 py-2.5">
+    <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-2.5">
       <Title
         className="font-display line-clamp-2 min-h-10 text-sm font-bold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
         title={item.title}
@@ -45,23 +45,39 @@ export default function MediaCardBody({
         {item.title}
       </Title>
       {authorsLine ? (
-        <p className="truncate text-xs text-fg-muted" title={authorsLine}>
+        <p un-text="xs fg-muted" un-truncate="~" title={authorsLine}>
           {authorsLine}
         </p>
       ) : null}
 
-      <div className="flex min-w-0 items-center justify-between gap-1.5 text-xs">
-        <span className="shrink-0 whitespace-nowrap font-medium text-fg-secondary">{mediaCardYear(item, dbType)}</span>
+      <div un-flex="~" un-items="center" un-justify="between" un-gap="1.5" un-min="w-0" un-text="xs">
+        <span un-shrink="0" un-text="fg-secondary" un-font="medium" un-whitespace="nowrap">
+          {mediaCardYear(item, dbType)}
+        </span>
         <MediaRatingBadge rating={item.rating} size="sm" showTier={item.rating != null} />
       </div>
 
-      <div className="flex min-h-6 w-full items-center gap-1.5 overflow-hidden">
+      <div un-flex="~" un-items="center" un-gap="1.5" un-overflow="hidden" un-w="full" un-min="h-6">
         {tags.map(
           /* 类型和语言用同一套 12px 徽标，过长时在卡片内截断。 */ (tag, index) => (
             <span
               key={`${tag}-${index}`}
               title={tag}
-              className="inline-flex min-h-5 shrink items-center truncate rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-xs font-medium tracking-wide text-fg-secondary transition-all duration-300 group-hover:border-[var(--accent-border)] group-hover:bg-[var(--accent-soft)] group-hover:text-fg"
+              un-inline-flex="~"
+              un-items="center"
+              un-shrink="~"
+              un-min="h-5"
+              un-p="x-1.5 y-0.5"
+              un-text="xs fg-secondary"
+              un-font="medium"
+              un-tracking="wide"
+              un-truncate="~"
+              un-bg="[var(--surface-2)]"
+              un-border="~ [var(--border)]"
+              un-rounded="md"
+              un-transition="all"
+              un-duration="300"
+              un-group-hover="border-[var(--accent-border)] bg-[var(--accent-soft)] text-fg"
             >
               {tag}
             </span>

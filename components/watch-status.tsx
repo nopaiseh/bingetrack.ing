@@ -75,8 +75,18 @@ export function resolveWatchStatus(status: string | null | undefined): WatchStat
 function StatusMark({ status }: { status: WatchStatus }): ReactNode {
   if (status.pulse) {
     return (
-      <span className="relative flex size-2" aria-hidden="true">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--warn)] opacity-75 duration-1000" />
+      <span un-flex="~" un-relative="~" un-size="2" aria-hidden="true">
+        <span
+          un-inline-flex="~"
+          un-absolute="~"
+          un-w="full"
+          un-h="full"
+          un-bg="[var(--warn)]"
+          un-rounded="full"
+          un-opacity="75"
+          un-duration="1000"
+          un-animate="ping"
+        />
         <span className={`relative inline-flex size-2 rounded-full ${status.dotClass}`} />
       </span>
     );
