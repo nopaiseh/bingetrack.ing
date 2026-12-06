@@ -7,8 +7,14 @@ const SENSITIVE_QUERY_KEYS = new Set(["token_hash", "token", "code"]);
 /**
  * HIBP range URL 中的 5 位 SHA-1 前缀是密码派生数据，不得进入 Sentry
  * （breadcrumb / span / event）。打码为固定占位，不保留原前缀。
+ *
+ * undici 探测会把 URL 拆成 url.full / url.path / http.target 等；
+ * 主机名与 `/range/{prefix}` 可能不在同一字符串里，故两套正则都要跑。
  */
-const HIBP_RANGE_PREFIX_RE = /((?:https?:\/\/)?(?:www\.)?api\.pwnedpasswords\.com\/range\/)[0-9A-Fa-f]{5}\b/gi;
+const HIBP_RANGE_HOST_PATH_RE = /((?:https?:\/\/)?(?:www\.)?api\.pwnedpasswords\.com\/range\/)[0-9A-Fa-f]{5}\b/gi;
+
+/** 单独出现的路径段（如 url.path=`/range/A93D7`、http.target）。 */
+const HIBP_RANGE_PATH_ONLY_RE = /(\/range\/)[0-9A-Fa-f]{5}\b/gi;
 
 const HIBP_HOST_RE = /api\.pwnedpasswords\.com/i;
 
@@ -46,9 +52,9 @@ function looksLikeBareQuery(value: string): boolean {
   return !value.includes("://") && !value.includes("/") && value.includes("=");
 }
 
-/** 将 HIBP range 路径中的 5 位前缀打码。 */
+/** 将 HIBP range 路径中的 5 位前缀打码（含主机+路径与单独 /range/…）。 */
 export function scrubHibpRangeUrl(value: string): string {
-  return value.replace(HIBP_RANGE_PREFIX_RE, "$1[redacted]");
+  return value.replace(HIBP_RANGE_HOST_PATH_RE, "$1[redacted]").replace(HIBP_RANGE_PATH_ONLY_RE, "$1[redacted]");
 }
 
 export function mentionsHibpHost(value: unknown): boolean {
@@ -91,10 +97,33 @@ function scrubQueryValue(
   return value;
 }
 
-function scrubUnknown(value: unknown): unknown {
+/**
+ * 深度清理字符串里的敏感 URL／HIBP 前缀。
+ * 若容器曾出现 api.pwnedpasswords.com（forceHibp），仍对每个字符串跑 range 打码，
+ * 覆盖同对象内拆开的 url.path／http.target。
+ */
+function scrubDeepValue(value: unknown, forceHibp = false): unknown {
   if (typeof value === "string") return scrubSensitiveUrl(value);
-  if (Array.isArray(value)) return value.map((item) => (typeof item === "string" ? scrubSensitiveUrl(item) : item));
+  if (Array.isArray(value)) {
+    const nestedForce = forceHibp || mentionsHibpHost(value);
+    return value.map((item) => scrubDeepValue(item, nestedForce));
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    const nestedForce = forceHibp || mentionsHibpHost(record);
+    for (const key of Object.keys(record)) {
+      record[key] = scrubDeepValue(record[key], nestedForce);
+    }
+    return record;
+  }
   return value;
+}
+
+function scrubDeepRecord(data: { [key: string]: unknown }): void {
+  const forceHibp = mentionsHibpHost(data);
+  for (const key of Object.keys(data)) {
+    data[key] = scrubDeepValue(data[key], forceHibp);
+  }
 }
 
 /** HTTP／fetch 面包屑若指向 HIBP，整条丢弃（URL 含 5 位前缀）。 */
@@ -108,27 +137,13 @@ export function shouldDropHibpBreadcrumb(breadcrumb: Breadcrumb): boolean {
 export function scrubSentryBreadcrumb<T extends Breadcrumb>(breadcrumb: T): T | null {
   if (shouldDropHibpBreadcrumb(breadcrumb)) return null;
   if (typeof breadcrumb.message === "string") breadcrumb.message = scrubSensitiveUrl(breadcrumb.message);
-  if (breadcrumb.data) {
-    for (const key of Object.keys(breadcrumb.data)) {
-      breadcrumb.data[key] = scrubUnknown(breadcrumb.data[key]);
-    }
-  }
+  if (breadcrumb.data) scrubDeepRecord(breadcrumb.data as { [key: string]: unknown });
   return breadcrumb;
 }
 
 /** span.data、streamed span.attributes 与根 span contexts.trace.data 共用同一套属性清理。 */
 function scrubSpanData(data: { [key: string]: unknown }): void {
-  for (const key of Object.keys(data)) {
-    const value = data[key];
-    if (typeof value === "string") {
-      data[key] = scrubSensitiveUrl(value);
-    } else if (
-      Array.isArray(value) &&
-      value.every((item): item is string | null | undefined => item == null || typeof item === "string")
-    ) {
-      data[key] = value.map((item) => (typeof item === "string" ? scrubSensitiveUrl(item) : item));
-    }
-  }
+  scrubDeepRecord(data);
 }
 
 function scrubStaticSpan(span: NonNullable<Event["spans"]>[number]): void {
@@ -148,7 +163,7 @@ export function scrubSentrySpan<T extends StreamedSpanJSON>(span: T): T {
   return span;
 }
 
-/** 错误事件：请求 URL、事务名、面包屑和嵌套 span 里的凭证／HIBP 前缀都去掉。 */
+/** 错误事件：请求 URL、事务名、面包屑、嵌套 span、extra／contexts 里的凭证／HIBP 前缀都去掉。 */
 export function scrubSentryEvent<T extends Event>(event: T): T {
   if (event.request) {
     if (typeof event.request.url === "string") event.request.url = scrubSensitiveUrl(event.request.url);
@@ -171,7 +186,12 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
   if (event.spans) {
     for (const span of event.spans) scrubStaticSpan(span);
   }
-  if (event.contexts?.trace?.data) scrubSpanData(event.contexts.trace.data);
+  if (event.contexts) {
+    scrubDeepRecord(event.contexts as { [key: string]: unknown });
+  }
+  if (event.extra) {
+    scrubDeepRecord(event.extra as { [key: string]: unknown });
+  }
   return event;
 }
 

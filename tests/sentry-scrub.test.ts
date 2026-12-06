@@ -46,6 +46,9 @@ describe("scrubSensitiveUrl", () => {
     expect(scrubSensitiveUrl(`http://api.pwnedpasswords.com/range/${HIBP_PREFIX.toLowerCase()}`)).toBe(
       "http://api.pwnedpasswords.com/range/[redacted]",
     );
+    // undici 拆出的单独路径段
+    expect(scrubHibpRangeUrl(`/range/${HIBP_PREFIX}`)).toBe("/range/[redacted]");
+    expect(scrubSensitiveUrl(`/range/${HIBP_PREFIX}`)).toBe("/range/[redacted]");
     expect(scrubSensitiveUrl(HIBP_URL)).not.toContain(HIBP_PREFIX);
     expect(scrubSensitiveUrl(HIBP_URL)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
   });
@@ -207,6 +210,45 @@ describe("scrubSentryEvent", () => {
     expect(JSON.stringify(event)).not.toContain(HIBP_PREFIX);
     expect(JSON.stringify(event)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
   });
+
+  it("深度清理 event.extra／contexts 里拆开的 HIBP range 前缀", () => {
+    const event: Event = {
+      extra: {
+        outbound: {
+          "url.domain": "api.pwnedpasswords.com",
+          "url.path": `/range/${HIBP_PREFIX}`,
+          nested: { "http.target": `/range/${HIBP_PREFIX}` },
+        },
+      },
+      contexts: {
+        trace: {
+          span_id: "root",
+          trace_id: "trace",
+          data: {
+            "server.address": "api.pwnedpasswords.com",
+            "url.path": `/range/${HIBP_PREFIX}`,
+          },
+        },
+        response: {
+          url: HIBP_URL,
+          headers: { location: `/range/${HIBP_PREFIX}` },
+        },
+      },
+    };
+
+    scrubSentryEvent(event);
+    expect(event.extra?.outbound).toMatchObject({
+      "url.domain": "api.pwnedpasswords.com",
+      "url.path": "/range/[redacted]",
+      nested: { "http.target": "/range/[redacted]" },
+    });
+    expect(event.contexts?.trace?.data?.["url.path"]).toBe("/range/[redacted]");
+    expect((event.contexts?.response as { headers?: { location?: string } })?.headers?.location).toBe(
+      "/range/[redacted]",
+    );
+    expect(JSON.stringify(event)).not.toContain(HIBP_PREFIX);
+    expect(JSON.stringify(event)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
+  });
 });
 
 describe("scrubSentrySpan", () => {
@@ -260,6 +302,38 @@ describe("scrubSentrySpan", () => {
     expect(span.attributes["url.full"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
     expect(span.attributes["http.url"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
     expect(span.attributes.url).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(JSON.stringify(span)).not.toContain(HIBP_PREFIX);
+    expect(JSON.stringify(span)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
+  });
+
+  it("undici 拆分属性：url.path／http.target 单独含前缀时也打码", () => {
+    // @sentry/nextjs undici 探测常见形态：name 只有主机，前缀在 path／target
+    const span: StreamedSpanJSON = {
+      trace_id: "trace",
+      span_id: "span",
+      name: "GET api.pwnedpasswords.com",
+      start_timestamp: 0,
+      end_timestamp: 1,
+      status: "ok",
+      is_segment: false,
+      attributes: {
+        "sentry.op": "http.client",
+        "url.full": HIBP_URL,
+        "url.path": `/range/${HIBP_PREFIX}`,
+        "http.target": `/range/${HIBP_PREFIX}`,
+        "url.domain": "api.pwnedpasswords.com",
+        "server.address": "api.pwnedpasswords.com",
+        "http.status_code": 200,
+      },
+    };
+
+    scrubSentrySpan(span);
+    expect(span.name).toBe("GET api.pwnedpasswords.com");
+    expect(span.attributes["url.full"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(span.attributes["url.path"]).toBe("/range/[redacted]");
+    expect(span.attributes["http.target"]).toBe("/range/[redacted]");
+    expect(span.attributes["url.domain"]).toBe("api.pwnedpasswords.com");
+    expect(span.attributes["server.address"]).toBe("api.pwnedpasswords.com");
     expect(JSON.stringify(span)).not.toContain(HIBP_PREFIX);
     expect(JSON.stringify(span)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
   });
