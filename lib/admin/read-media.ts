@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ActorCredit, MediaInput, PersonRef } from "./media-form";
+import type { CreditRoleCode } from "@/lib/credits/roles";
 import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
 
 /** 并行读取编辑字段和关系，任何失败都终止，避免用空表单覆盖真实关联。 */
@@ -67,7 +68,10 @@ export async function readEditableMedia(db: SupabaseClient, id: string): Promise
   /** 人物连同 ID 和别名读取，重新保存时仍关联原人物，不会被同名人物替换。 */
   function people(
     data: unknown,
-    role: "actor" | "director" | "artist" | "lyricist" | "composer" | "arranger" | "producer" | "featured" | "author",
+    role: Extract<
+      CreditRoleCode,
+      "actor" | "director" | "artist" | "lyricist" | "composer" | "arranger" | "producer" | "featured" | "author"
+    >,
   ): (PersonRef & { character_name?: unknown })[] {
     if (!Array.isArray(data)) return [];
     return data.flatMap(
@@ -132,8 +136,9 @@ export async function readEditableMedia(db: SupabaseClient, id: string): Promise
     status = (tracking.data?.status as "watched" | "want_to_watch") ?? "want_to_watch";
     rating = tracking.data?.rating ?? null;
   }
-  const personOnly = (role: "artist" | "lyricist" | "composer" | "arranger" | "producer" | "featured" | "author") =>
-    people(credits.data, role).map(({ id, name, alternate_name }) => ({ id, name, alternate_name }));
+  const personOnly = (
+    role: Extract<CreditRoleCode, "artist" | "lyricist" | "composer" | "arranger" | "producer" | "featured" | "author">,
+  ) => people(credits.data, role).map(({ id, name, alternate_name }) => ({ id, name, alternate_name }));
   const parentId = season.data?.series_id ?? episode.data?.season_id ?? track.data?.album_id ?? null;
   return {
     ...media.data,

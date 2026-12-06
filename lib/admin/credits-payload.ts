@@ -1,5 +1,7 @@
 import "server-only";
 import type { ActorCredit, PersonRef } from "@/lib/admin/media-form";
+import { FORM_MANAGED_ROLES, type CreditRoleCode } from "@/lib/credits/roles";
+import type { DbMediaType } from "@/lib/media-types";
 
 /** 通用 credits[] 条目（admin_save_media / manage_save_media）。 */
 export type CreditPayload = {
@@ -9,27 +11,36 @@ export type CreditPayload = {
   order: number;
 };
 
+export type CreditsRpcPayload = {
+  credits: CreditPayload[];
+  /** 本次替换作用域；随 RPC 的 credit_roles 字段发送。 */
+  roles: readonly CreditRoleCode[];
+};
+
 function personObject(person: PersonRef): CreditPayload["person"] {
   if (person.id) return { id: person.id };
   return { name: person.name };
 }
 
-/** 将表单分角色列表折叠为字典驱动的 credits[]。 */
-export function buildCreditsPayload(input: {
-  actors?: ActorCredit[];
-  directors?: PersonRef[];
-  artists?: PersonRef[];
-  lyricists?: PersonRef[];
-  composers?: PersonRef[];
-  authors?: PersonRef[];
-  arrangers?: PersonRef[];
-  producers?: PersonRef[];
-  featured?: PersonRef[];
-  writers?: PersonRef[];
-  voiceActors?: ActorCredit[];
-  hosts?: PersonRef[];
-  guests?: PersonRef[];
-}): CreditPayload[] {
+/** 将表单分角色列表折叠为字典驱动的 credits[]，并带上该媒体类型的表单作用域。 */
+export function buildCreditsPayload(
+  type: DbMediaType,
+  input: {
+    actors?: ActorCredit[];
+    directors?: PersonRef[];
+    artists?: PersonRef[];
+    lyricists?: PersonRef[];
+    composers?: PersonRef[];
+    authors?: PersonRef[];
+    arrangers?: PersonRef[];
+    producers?: PersonRef[];
+    featured?: PersonRef[];
+    writers?: PersonRef[];
+    voiceActors?: ActorCredit[];
+    hosts?: PersonRef[];
+    guests?: PersonRef[];
+  },
+): CreditsRpcPayload {
   const credits: CreditPayload[] = [];
   const pushPeople = (role: string, people: PersonRef[] | undefined) => {
     (people ?? []).forEach((person, order) => {
@@ -56,7 +67,7 @@ export function buildCreditsPayload(input: {
   pushPeople("arranger", input.arrangers);
   pushPeople("producer", input.producers);
   pushPeople("featured", input.featured);
-  return credits;
+  return { credits, roles: FORM_MANAGED_ROLES[type] };
 }
 
 /** RPC 返回 { id, affected_person_ids }。 */

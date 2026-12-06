@@ -44,6 +44,15 @@ function relatedOne<T>(value: T | T[] | null | undefined): T | null {
 function mediaRpcPayload(payload: MediaInput) {
   const isAlbum = payload.type === "album";
   const isMusic = payload.type === "music";
+  if (!isAlbum && !isMusic) throw new SaveMusicMediaError("只支持专辑与曲目。");
+  const { credits, roles } = buildCreditsPayload(payload.type, {
+    artists: payload.artists,
+    lyricists: payload.lyricists,
+    composers: payload.composers,
+    arrangers: payload.arrangers,
+    producers: payload.producers,
+    featured: payload.featured,
+  });
   return {
     id: payload.id,
     type: payload.type,
@@ -64,14 +73,8 @@ function mediaRpcPayload(payload: MediaInput) {
     languages: isAlbum ? [] : payload.languages,
     // 地区仍在专辑；单曲不发 regions。
     regions: isMusic ? [] : payload.regions,
-    credits: buildCreditsPayload({
-      artists: payload.artists,
-      lyricists: payload.lyricists,
-      composers: payload.composers,
-      arrangers: payload.arrangers,
-      producers: payload.producers,
-      featured: payload.featured,
-    }),
+    credits,
+    credit_roles: roles,
     label: payload.label,
     collections: payload.collections ?? [],
   };

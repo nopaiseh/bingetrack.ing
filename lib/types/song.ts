@@ -1,13 +1,18 @@
+import type { CreditRoleCode } from "@/lib/credits/roles";
+
 /**
  * `get_song_detail` 返回形状（PR #296）。
  * 本前端 PR 不依赖未合并的 generated Database 类型；在此手写最小契约。
  */
 
 /** 相关歌曲上的共享角色；后端固定顺序 artist → composer → lyricist。 */
-export type SongRelationRole = "artist" | "composer" | "lyricist";
+export type SongRelationRole = Extract<CreditRoleCode, "artist" | "composer" | "lyricist">;
 
 /** 歌曲演职角色（credits 对象的键）。 */
-export type SongCreditRole = "artist" | "composer" | "lyricist" | "arranger" | "producer" | "featured";
+export type SongCreditRole = Extract<
+  CreditRoleCode,
+  "artist" | "composer" | "lyricist" | "arranger" | "producer" | "featured"
+>;
 
 export type SongCreditPerson = {
   id: string;

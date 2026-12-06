@@ -38,6 +38,7 @@ export class SaveBookMediaError extends Error {
 /** 组装 manage_save_media／admin_save_media 可接受的图书 jsonb 负载。 */
 function bookRpcPayload(payload: MediaInput) {
   const status = isBookTrackingStatus(payload.status) ? payload.status : "want_to_watch";
+  const { credits, roles } = buildCreditsPayload("book", { authors: payload.authors });
   return {
     id: payload.id,
     type: "book",
@@ -53,7 +54,8 @@ function bookRpcPayload(payload: MediaInput) {
     languages: payload.languages,
     // 与 admin_save_media 图书 related_fields 对齐。
     regions: payload.regions,
-    credits: buildCreditsPayload({ authors: payload.authors }),
+    credits,
+    credit_roles: roles,
     page_count: payload.page_count,
     publisher: payload.publisher,
     isbn: payload.isbn,
