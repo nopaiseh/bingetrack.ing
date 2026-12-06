@@ -31,11 +31,15 @@ export default function SeasonTabList({
   if (seasons.length <= 1) return null;
 
   return (
-    <div className="season-tab-scroller relative mt-4 min-w-0">
+    <div className="season-tab-scroller" un-relative="~" un-min="w-0" un-m="t-4">
       <nav
         ref={listRef}
         aria-label="选择季度"
-        className="no-scrollbar flex min-w-0 overflow-x-auto border-b border-white/10"
+        className="no-scrollbar"
+        un-flex="~"
+        un-overflow="x-auto"
+        un-min="w-0"
+        un-border="b white/10"
       >
         {seasons.map((season) => {
           const current = season.id === seasonId;

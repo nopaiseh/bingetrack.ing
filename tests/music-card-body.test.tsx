@@ -52,6 +52,10 @@ describe("MusicCardBody", () => {
     );
     expect(screen.getByText("未评分")).toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
-    expect(container.querySelector(".min-h-6")).toBeTruthy();
+    expect(
+      [...container.querySelectorAll("[un-min]")].some((el) =>
+        (el.getAttribute("un-min") ?? "").split(/\s+/).includes("h-6"),
+      ),
+    ).toBe(true);
   });
 });

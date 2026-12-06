@@ -157,14 +157,18 @@ export default function MediaRatingBadge({
       <div
         className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 transition-all duration-300 ${tier.badgeClass} ${className}`}
       >
-        <div className="flex items-center gap-1">
+        <div un-flex="~" un-items="center" un-gap="1">
           <span className={`${tier.icon} size-4 inline-block ${tier.glowClass}`} aria-hidden="true" />
-          <span className="font-mono text-base font-bold leading-none tracking-tight">{scoreText}</span>
+          <span un-text="base" un-font="mono bold" un-leading="none" un-tracking="tight">
+            {scoreText}
+          </span>
         </div>
         {showTier && (
           <>
-            <span className="h-3 w-px bg-current/25" aria-hidden="true" />
-            <span className="text-xs font-semibold tracking-tight uppercase leading-none">{tier.label}</span>
+            <span un-w="px" un-h="3" un-bg="current/25" aria-hidden="true" />
+            <span un-text="xs" un-font="semibold" un-leading="none" un-tracking="tight" un-uppercase="~">
+              {tier.label}
+            </span>
           </>
         )}
       </div>
@@ -177,11 +181,15 @@ export default function MediaRatingBadge({
         className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs transition-all duration-300 ${tier.badgeClass} ${className}`}
       >
         <span className={`${tier.icon} size-3 inline-block ${tier.glowClass}`} aria-hidden="true" />
-        <span className="font-mono font-bold leading-none tracking-tight">{scoreText}</span>
+        <span un-font="mono bold" un-leading="none" un-tracking="tight">
+          {scoreText}
+        </span>
         {showTier && (
           <>
-            <span className="h-2.5 w-px bg-current/25" aria-hidden="true" />
-            <span className="text-xs font-medium tracking-tight leading-none">{tier.label}</span>
+            <span un-w="px" un-h="2.5" un-bg="current/25" aria-hidden="true" />
+            <span un-text="xs" un-font="medium" un-leading="none" un-tracking="tight">
+              {tier.label}
+            </span>
           </>
         )}
       </div>
@@ -195,9 +203,19 @@ export default function MediaRatingBadge({
       title={`${scoreText} 分 · ${tier.label}`}
     >
       <span className={`${tier.icon} size-2.5 inline-block shrink-0 ${tier.glowClass}`} aria-hidden="true" />
-      <span className="font-mono text-xs font-bold leading-none tracking-tight">{scoreText}</span>
+      <span un-text="xs" un-font="mono bold" un-leading="none" un-tracking="tight">
+        {scoreText}
+      </span>
       {showTier && (
-        <span className="ml-0.5 border-l border-current/25 pl-1 text-xs font-normal leading-none tracking-tight text-fg-muted">
+        <span
+          un-p="l-1"
+          un-m="l-0.5"
+          un-text="xs fg-muted"
+          un-font="normal"
+          un-leading="none"
+          un-tracking="tight"
+          un-border="l current/25"
+        >
           {tier.label}
         </span>
       )}

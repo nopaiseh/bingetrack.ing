@@ -96,7 +96,15 @@ export default function NavigationProgressBar() {
       aria-valuenow={progress}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="fixed left-0 top-0 z-[120] h-[2.5px] w-full pointer-events-none transition-opacity duration-200"
+      un-fixed="~"
+      un-top="0"
+      un-left="0"
+      un-z="[120]"
+      un-w="full"
+      un-h="[2.5px]"
+      un-transition="opacity"
+      un-duration="200"
+      un-pointer-events="none"
       style={{ opacity: visible ? 1 : 0 }}
     >
       <div

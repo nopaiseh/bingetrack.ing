@@ -52,7 +52,19 @@ function SeriesPositionBadge({ position }: { position: number | null | undefined
   return (
     <span
       data-testid="media-card-series-position"
-      className="pointer-events-none absolute top-2 left-2 z-10 inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--canvas)] px-2 py-1 text-xs font-medium text-fg-muted"
+      un-inline-flex="~"
+      un-absolute="~"
+      un-top="2"
+      un-left="2"
+      un-z="10"
+      un-items="center"
+      un-p="x-2 y-1"
+      un-text="xs fg-muted"
+      un-font="medium"
+      un-bg="[var(--canvas)]"
+      un-border="~ [var(--border)]"
+      un-rounded="full"
+      un-pointer-events="none"
       aria-label={`系列${label}`}
     >
       {label}
@@ -78,13 +90,26 @@ function AlbumItemCard({
 
   return (
     <>
-      <div className="image-placeholder relative flex aspect-square w-full items-center justify-center overflow-hidden">
+      <div
+        className="image-placeholder"
+        un-flex="~"
+        un-relative="~"
+        un-items="center"
+        un-justify="center"
+        un-overflow="hidden"
+        un-aspect="square"
+        un-w="full"
+      >
         {item.cover_url ? (
           <Image
             src={item.cover_url}
             alt=""
             fill
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            un-object="cover"
+            un-transition="transform"
+            un-duration="500"
+            un-ease="out"
+            un-group-hover="scale-105"
             sizes={ALBUM_ROW_COVER_SIZES}
             preload={preload}
             fetchPriority={preload ? "high" : undefined}
@@ -120,13 +145,26 @@ function PosterItemCard({
   const bodyDbType = dbType === "tv_show" ? "tv_show" : dbType === "book" ? "book" : "movie";
   return (
     <>
-      <div className="image-placeholder relative flex aspect-2/3 w-full items-center justify-center overflow-hidden">
+      <div
+        className="image-placeholder"
+        un-flex="~"
+        un-relative="~"
+        un-items="center"
+        un-justify="center"
+        un-overflow="hidden"
+        un-aspect="2/3"
+        un-w="full"
+      >
         {item.cover_url ? (
           <Image
             src={item.cover_url}
             alt=""
             fill
-            className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+            un-object="cover"
+            un-transition="transform"
+            un-duration="500"
+            un-ease="out"
+            un-group-hover="scale-105"
             sizes="(max-width: 639px) 160px, 192px"
             preload={preload}
             fetchPriority={preload ? "high" : undefined}

@@ -59,7 +59,12 @@ export default function SeasonFilterBar({ chips, trailing, measureKey }: SeasonF
             if (el) scrollFilterBar(el, "left");
           }}
         >
-          <span className="i-material-symbols-chevron-left-rounded inline-block size-5" aria-hidden="true" />
+          <span
+            className="i-material-symbols-chevron-left-rounded"
+            un-inline-block="~"
+            un-size="5"
+            aria-hidden="true"
+          />
         </button>
       ) : null}
       {canScrollRight ? (
@@ -72,7 +77,12 @@ export default function SeasonFilterBar({ chips, trailing, measureKey }: SeasonF
             if (el) scrollFilterBar(el, "right");
           }}
         >
-          <span className="i-material-symbols-chevron-right-rounded inline-block size-5" aria-hidden="true" />
+          <span
+            className="i-material-symbols-chevron-right-rounded"
+            un-inline-block="~"
+            un-size="5"
+            aria-hidden="true"
+          />
         </button>
       ) : null}
 
@@ -86,11 +96,18 @@ export default function SeasonFilterBar({ chips, trailing, measureKey }: SeasonF
         className={`${BAR_SURFACE} focus-ring ${canScrollLeft ? "pl-12" : ""} ${canScrollRight ? "pr-12" : ""}`}
       >
         <span
-          className="i-material-symbols-filter-list-rounded ml-1 size-4 shrink-0 text-fg-muted inline-block"
+          className="i-material-symbols-filter-list-rounded"
+          un-inline-block="~"
+          un-shrink="0"
+          un-size="4"
+          un-m="l-1"
+          un-text="fg-muted"
           aria-hidden="true"
         />
         {chips}
-        <span className="ml-auto shrink-0 whitespace-nowrap text-[13px] text-fg-muted">{trailing}</span>
+        <span className="text-[13px]" un-shrink="0" un-m="l-auto" un-text="fg-muted" un-whitespace="nowrap">
+          {trailing}
+        </span>
       </div>
     </div>
   );

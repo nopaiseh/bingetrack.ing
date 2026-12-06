@@ -62,8 +62,18 @@ export default function MediaCardStatusBadge({
       title={config.label}
     >
       {config.pulse ? (
-        <span className="relative flex size-1.5">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--warn)] opacity-75 duration-1000" />
+        <span un-flex="~" un-relative="~" un-size="1.5">
+          <span
+            un-inline-flex="~"
+            un-absolute="~"
+            un-w="full"
+            un-h="full"
+            un-bg="[var(--warn)]"
+            un-rounded="full"
+            un-opacity="75"
+            un-duration="1000"
+            un-animate="ping"
+          />
           <span className={`relative inline-flex size-1.5 rounded-full ${config.dotClass}`} />
         </span>
       ) : (

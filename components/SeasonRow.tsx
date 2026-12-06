@@ -34,22 +34,39 @@ function SeasonListItem({ seriesId, season }: { seriesId: string; season: Season
   return (
     <Link
       href={`/shows/${seriesId}/seasons/${season.id}`}
-      className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 px-3.5 py-4 transition-colors hover:bg-white/[0.04] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6 sm:py-5"
+      un-grid="~ cols-[auto_minmax(0,1fr)]"
+      un-items="start"
+      un-gap="x-3 y-2.5"
+      un-p="x-3.5 y-4"
+      un-transition="colors"
+      un-sm="grid-cols-[auto_minmax(0,1fr)_auto] gap-x-5 px-6 py-5"
+      un-hover="bg-white/[0.04]"
     >
       <div
         className={`font-mono text-[30px] font-light leading-none tracking-[-0.04em] sm:min-w-[76px] sm:pt-0.5 sm:text-right sm:text-[44px] ${started ? "text-[var(--accent-hover)]" : "text-fg-subtle"}`}
       >
         {season.seasonNumber}
       </div>
-      <div className="min-w-0">
-        <h3 className="break-words text-base font-bold leading-snug text-fg sm:text-[17px]">{label.title}</h3>
+      <div un-min="w-0">
+        <h3 un-text="base fg" un-font="bold" un-leading="snug" un-break="words" un-sm="text-[17px]">
+          {label.title}
+        </h3>
         {label.subtitle ? (
-          <p className="mt-0.5 break-words text-[12.5px] leading-snug text-fg-subtle">{label.subtitle}</p>
+          <p className="text-[12.5px]" un-m="t-0.5" un-text="fg-subtle" un-leading="snug" un-break="words">
+            {label.subtitle}
+          </p>
         ) : null}
-        <p className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12.5px] text-fg-muted">
+        <p
+          className="text-[12.5px]"
+          un-flex="~ wrap"
+          un-items="center"
+          un-gap="x-3.5 y-1"
+          un-m="t-2"
+          un-text="fg-muted"
+        >
           {year ? <span>{year}</span> : null}
           {year ? (
-            <span aria-hidden="true" className="text-white/25">
+            <span aria-hidden="true" un-text="white/25">
               ·
             </span>
           ) : null}
@@ -57,20 +74,36 @@ function SeasonListItem({ seriesId, season }: { seriesId: string; season: Season
         </p>
         {season.episodeCount > 0 ? (
           <div
-            className="progress-track mt-2.5 h-1 overflow-hidden rounded-full"
+            className="progress-track"
+            un-overflow="hidden"
+            un-h="1"
+            un-m="t-2.5"
+            un-rounded="full"
             role="progressbar"
             aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label={`${label.title}观看进度`}
           >
-            <div className="progress-fill h-full" style={{ width: `${percent}%` }} />
+            <div className="progress-fill" un-h="full" style={{ width: `${percent}%` }} />
           </div>
         ) : null}
       </div>
-      <div className="col-start-2 justify-self-start sm:col-start-3 sm:row-start-1 sm:self-start">
+      <div un-justify="self-start" un-col="start-2" un-sm="col-start-3 row-start-1 self-start">
         {watchStatus === "unwatched" ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-fg-muted">
+          <span
+            un-inline-flex="~"
+            un-items="center"
+            un-gap="1.5"
+            un-shrink="0"
+            un-p="x-2.5 y-1"
+            un-text="xs fg-muted"
+            un-font="medium"
+            un-whitespace="nowrap"
+            un-bg="[var(--surface-2)]"
+            un-border="~ [var(--border)]"
+            un-rounded="full"
+          >
             未看
           </span>
         ) : (
@@ -87,12 +120,21 @@ export default function SeasonRow({ seriesId, seasons }: { seriesId: string; sea
     <div className="section-top">
       <SectionHeader title="季度列表" meta={seasons.length > 0 ? `共 ${seasons.length} 季` : undefined} />
       {seasons.length === 0 ? (
-        <div className="surface-muted rounded-xl border border-white/10 px-6 py-10 text-center text-sm text-fg-muted">
+        <div
+          className="surface-muted"
+          un-p="x-6 y-10"
+          un-text="center sm fg-muted"
+          un-border="~ white/10"
+          un-rounded="xl"
+        >
           暂无季集数据
         </div>
       ) : (
         <section
-          className="surface-card divide-y divide-white/[0.07] overflow-hidden rounded-[20px]"
+          className="surface-card"
+          un-overflow="hidden"
+          un-divide="y white/[0.07]"
+          un-rounded="[20px]"
           aria-label="季度列表"
         >
           {seasons.map((season) => (

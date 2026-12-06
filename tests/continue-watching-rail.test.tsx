@@ -132,8 +132,8 @@ describe("ContinueWatchingRail", () => {
       expect(posters[1]).toHaveAttribute("loading", "lazy");
       const scroller = screen.getByLabelText("在看列表");
       expect(scroller).toHaveAttribute("tabindex", "0");
-      expect(scroller.className).toContain("motion-safe:scroll-smooth");
-      expect(scroller.className).toContain("snap-x");
+      expectUn(scroller, "un-motion-safe", "scroll-smooth");
+      expectUn(scroller, "un-snap", "x", "mandatory");
 
       const next = screen.getByRole("button", { name: "向右滚动 在看" });
       expect(next.className).toContain("flex");

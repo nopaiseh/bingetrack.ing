@@ -82,7 +82,7 @@ export default function ClampedCopy({
   const body = `${fullWidth ? "min-w-0" : "max-w-[70ch]"} whitespace-pre-line text-left text-sm leading-7 tracking-wide text-fg-secondary wrap-break-word md:text-base md:leading-6 ${clampClass} ${className}`;
 
   return (
-    <div className="min-w-0">
+    <div un-min="w-0">
       <p ref={textRef} className={body} style={clampStyle}>
         {text}
       </p>
@@ -90,7 +90,11 @@ export default function ClampedCopy({
         <button
           type="button"
           aria-expanded={expanded}
-          className="mt-1 inline-flex min-h-11 items-center text-sm text-[var(--accent-hover)]"
+          un-inline-flex="~"
+          un-items="center"
+          un-min="h-11"
+          un-m="t-1"
+          un-text="sm [var(--accent-hover)]"
           onClick={() => setExpanded((value) => !value)}
         >
           {expanded ? collapseLabel : expandLabel}
