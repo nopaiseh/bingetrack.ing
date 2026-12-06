@@ -100,22 +100,27 @@
 
 批 0 起使用 `presetWind4` + `presetAttributify`（前缀 `un-`，`prefixedOnly: true`）。属性式与 `className` 可并存；新写法优先属性式。约定摘要：
 
-| #   | 约定                                                                                                                                                                 |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | 属性一律带 `un-`；值写成字符串，无值工具类写 `un-flex="~"` / `un-hidden=""`，禁止无值属性（React 会丢掉）                                                            |
-| R2  | 状态／响应式用变体属性：`un-hover="…"`, `un-sm="p-6"`；叠加变体写进值里                                                                                              |
-| R3  | 不用 `hover:(a b)` 分组——当前 `@unocss/postcss` 管线对 TSX 不跑 transformer                                                                                          |
-| R4  | 渐变停靠点独立属性：`un-bg` / `un-from` / `un-via` / `un-to`，不要塞进同一个 `un-bg`                                                                                 |
-| R5  | 任意值用方括号，空格用 `_`                                                                                                                                           |
-| R6  | 保留在 `className`：`group`／`peer`、仓库组件类（`surface-*`、`focus-ring`…）、`i-*` 图标、`!` 重要标记、任意属性类、透传／拼接的 `className`、`lib` 里的 class 常量 |
-| R7  | 只写在原生 DOM／`next/link`／`next/image`；自定义组件须显式透传 `...rest`                                                                                            |
-| R8  | 同一 CSS 属性不要 class 与属性两边都写                                                                                                                               |
-| R9  | 迁移时同步更新按 class 子串匹配的选择器（如 reduced-motion、`bg-transparent` 输入框规则）；`bg-transparent` 的 input 保留在 class                                    |
-| R10 | 单测 `toHaveClass` 随迁移改为属性断言或行为断言；`focus-ring` 等仍在 class 的断言不变                                                                                |
-| R11 | 书写顺序：布局 → 盒模型 → 排版 → 颜色／背景 → 效果／过渡 → 状态变体；每个前缀只出现一次                                                                              |
-| R12 | 属性值里的 token 可能被再扫出游离类，仅增体积；全站迁移后观察 CSS 体积                                                                                               |
+| #   | 约定                                                                                                                                                                                                                   |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | 属性一律带 `un-`；值写成字符串，无值工具类写 `un-flex="~"` / `un-hidden=""`，禁止无值属性（React 会丢掉）                                                                                                              |
+| R2  | 状态／响应式用变体属性：`un-hover="…"`, `un-sm="p-6"`；叠加变体写进值里                                                                                                                                                |
+| R3  | 不用 `hover:(a b)` 分组——当前 `@unocss/postcss` 管线对 TSX 不跑 transformer                                                                                                                                            |
+| R4  | 渐变停靠点独立属性：`un-bg` / `un-from` / `un-via` / `un-to`，不要塞进同一个 `un-bg`                                                                                                                                   |
+| R5  | 任意值用方括号，空格用 `_`                                                                                                                                                                                             |
+| R6  | 保留在 `className`：`group`／`peer`、仓库组件类（`surface-*`、`focus-ring`…）、`i-*` 图标、`!` 重要标记、任意属性类、透传／拼接的 `className`、`lib` 里的 class 常量                                                   |
+| R7  | 只写在原生 DOM／`next/link`／`next/image`；自定义组件须显式透传 `...rest`                                                                                                                                              |
+| R8  | 同一 CSS 属性不要 class 与属性两边都写                                                                                                                                                                                 |
+| R9  | 迁移时同步更新按 class 子串匹配的选择器（如 reduced-motion、`bg-transparent` 输入框规则）；`bg-transparent` 的 input 保留在 class                                                                                      |
+| R10 | 单测 `toHaveClass` 随迁移改为属性断言或行为断言；`focus-ring` 等仍在 class 的断言不变                                                                                                                                  |
+| R11 | 书写顺序：布局 → 盒模型 → 排版 → 颜色／背景 → 效果／过渡 → 状态变体；每个前缀只出现一次                                                                                                                                |
+| R12 | 属性值里的 token 可能被再扫出游离类，仅增体积；全站迁移后观察 CSS 体积                                                                                                                                                 |
+| R13 | `text-[10px]`/`[11px]`/`[12px]`/`[12.5px]`/`[13px]` 留在 `className`：`globals.css` 的 `:is(.text-xs, .text-\[…px\]) { font-size: var(--type-min) }` 14px 下限只认类选择器，写成 `un-text="[12px]"` 会绕过下限         |
+| R14 | 含动态 className（模板字符串、条件、props 拼接）的元素整体保持 `className`，不拆成「静态属性 + 动态 class」                                                                                                            |
+| R15 | 被测试、e2e 或 `globals.css` 选择器按名字引用的仓库类（`.search-media-card`、`.letter-tile`、`.mobile-tab-scrim`、`.upcoming-hero-poster-col` 等）留 `className`；属性断言用 `tests/helpers/un-attrs.ts` 的 `expectUn` |
+| R16 | 一个迁移 PR 只改本批清单内文件；除 `className`/`un-*` 外源码（逻辑、文案、结构、其他 props）零改动                                                                                                                     |
+| R17 | 写法以 `tools/translate.mjs` 的输出为准（方向合并进 `un-p`/`un-m`、`min`/`max` 合并、`"~"` 与带值写法合并、负值 `t--2`）；工具无法证明等价的 token 保持 class，不得用改值去凑                                          |
 
-批 0 有意接受：`shadow-xs`×2、`wrap-break-word`×1（原 Wind3 静默无效，现生效）；`focus-ring` 用 blocklist 去掉 Uno 自动生成的环，只保留 `globals.css` 设计中的白色 `:focus-visible` 轮廓。详见根 README「样式约定」与批 0 PR 说明。
+批 0 有意接受：`shadow-xs`×2、`wrap-break-word`×1（原 Wind3 静默无效，现生效）；`focus-ring` 用 blocklist 去掉 Uno 自动生成的环，只保留 `globals.css` 设计中的白色 `:focus-visible` 轮廓。详见根 README「样式约定」与批 0 PR 说明。批 1 起每批以 `verify-pr` 等价证明为验收。
 
 ### 数据缓存键
 
