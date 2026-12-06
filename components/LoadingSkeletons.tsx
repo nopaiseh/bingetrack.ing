@@ -124,7 +124,8 @@ export function DetailLoadingSkeleton() {
           </div>
         </div>
       </div>
-      <div className="container mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8 page-bottom">
+      {/* pt-8 保留事实格上方间距；底边只用 page-bottom（勿再叠 py-8，Uno 工具类会盖掉 @layer 的 page-bottom）。 */}
+      <div className="container mx-auto max-w-7xl space-y-6 px-4 pt-8 sm:px-6 lg:px-8 page-bottom">
         <div className="grid grid-cols-2 gap-px sm:grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <SkeletonBlock key={index} className="h-16" />
@@ -136,13 +137,9 @@ export function DetailLoadingSkeleton() {
   );
 }
 
-/** 在相关媒体尚未加载时展示一排海报骨架。 */
+/** 在相关媒体尚未加载时展示一排海报骨架。底边距由外层 page-bottom 承担，这里不再叠 pb。 */
 export function RelatedMediaLoadingSkeleton() {
-  return (
-    <div className="pb-12">
-      <PosterRowSkeleton />
-    </div>
-  );
+  return <PosterRowSkeleton />;
 }
 
 /** 为后台管理页面提供头部、表单与条目列表骨架。 */

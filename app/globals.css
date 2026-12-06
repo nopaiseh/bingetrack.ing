@@ -977,9 +977,9 @@ select:is(.filter-option, .filter-option-active):focus-visible {
 .upcoming-hero {
   isolation: isolate;
   min-height: min(32rem, 78vh);
-  /* 手机海报约 11.5rem 高（宽×3/2）。展台到下方首个区块的距离只由 --section-gap 决定。 */
+  /* 手机海报约 11.5rem 高（宽×3/2）。底边 = 安全区（#326）+ 区块间距（V1）。 */
   --upcoming-poster-width: min(100%, 11.5rem);
-  padding-bottom: var(--section-gap);
+  padding-bottom: calc(env(safe-area-inset-bottom) + var(--section-gap));
 }
 
 .upcoming-hero-poster {
