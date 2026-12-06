@@ -23,7 +23,7 @@ const mockItems: UpcomingRelease[] = [
     kind: "episode",
     groupId: "severance",
     title: "人生切割术",
-    subtitle: "第 3 季 · 第 5 集 · 回声",
+    subtitle: "第 3 季 · 第 5 集",
     releaseDate: "2026-09-28",
     cover_url: "https://example.com/severance.jpg",
     href: "/shows/severance/seasons/s3",
@@ -74,7 +74,7 @@ test("按日期先展示最近的一条，每部剧只保留下一集，并排�
 
   expect(screen.getByRole("region", { name: "即将上映倒计时" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "人生切割术" })).toBeInTheDocument();
-  expect(screen.getByText("第 3 季 · 第 5 集 · 回声")).toBeInTheDocument();
+  expect(screen.getByText("第 3 季 · 第 5 集")).toBeInTheDocument();
   expect(screen.getByText("即将播出")).toBeInTheDocument();
   expect(screen.getByText("明天播出")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: /查看本季/ })).toHaveAttribute("href", "/shows/severance/seasons/s3");

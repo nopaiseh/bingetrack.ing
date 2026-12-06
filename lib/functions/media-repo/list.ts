@@ -223,7 +223,6 @@ const UPCOMING_VIEW_COLUMNS = "id,type,title,sort_date,genres,languages,cover_ur
 
 type UpcomingEpisodeRow = {
   id: string;
-  title: string | null;
   release_date: string;
   tv_episodes:
     | {
@@ -263,9 +262,7 @@ export async function fetchUpcomingReleasesServer(): Promise<UpcomingRelease[]> 
         .limit(UPCOMING_MOVIE_LIMIT),
       db
         .from("media_items")
-        .select(
-          "id,title,release_date,tv_episodes!inner(season_id,episode_number,tv_seasons!inner(season_number,series_id))",
-        )
+        .select("id,release_date,tv_episodes!inner(season_id,episode_number,tv_seasons!inner(season_number,series_id))")
         .eq("type", "tv_episode")
         .gte("release_date", since)
         .order("release_date", { ascending: true })
@@ -346,6 +343,7 @@ export async function fetchUpcomingReleasesServer(): Promise<UpcomingRelease[]> 
         const series = seriesById.get(seriesId);
         if (!series) return [];
         const card = mapViewRowToMediaCard(series);
+        // 未播集名常与集数重复，首页只展示「第 N 季 · 第 M 集」避免剧透/重复。
         const code = `第 ${seasonNumber} 季 · 第 ${episodeNumber} 集`;
         return [
           {
@@ -353,7 +351,7 @@ export async function fetchUpcomingReleasesServer(): Promise<UpcomingRelease[]> 
             kind: "episode",
             groupId: card.id,
             title: card.title,
-            subtitle: row.title ? `${code} · ${row.title}` : code,
+            subtitle: code,
             releaseDate: row.release_date,
             cover_url: card.cover_url,
             href: `/shows/${encodeURIComponent(card.id)}/seasons/${encodeURIComponent(seasonId)}`,
