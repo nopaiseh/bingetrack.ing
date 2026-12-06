@@ -5,6 +5,7 @@ import ActiveFilterBar from "@/components/search/ActiveFilterBar";
 import SearchFilterPanel from "@/components/search/SearchFilterPanel";
 import { EMPTY_FILTERS } from "@/components/search/search-model";
 import type { SearchFilters } from "@/lib/api/search-state";
+import { expectUn } from "./helpers/un-attrs";
 
 function renderPanel(filters: SearchFilters = EMPTY_FILTERS, advancedVisible = false) {
   const setFilters = vi.fn();
@@ -43,9 +44,10 @@ describe("SearchFilterPanel", () => {
     expect(panel).not.toBeNull();
     expect(panel).toHaveAttribute("data-collapsed", "1");
     expect(panel).toHaveClass("search-filter-sheet-collapsed");
-    const personChips = personRow.querySelector("div.flex");
-    expect(personChips).toHaveClass("flex-wrap");
-    expect(personChips).not.toHaveClass("overflow-x-auto");
+    const personChips = personRow.querySelector("div[un-flex]");
+    expectUn(personChips, "un-flex", "wrap");
+    expect(personChips?.className ?? "").not.toContain("overflow-x-auto");
+    expect(personChips?.getAttribute("un-overflow") ?? "").not.toMatch(/(^|\s)x-auto(\s|$)/);
     const collapsed = document.getElementById("search-filters");
     expect(collapsed).not.toBeNull();
     expect(collapsed).toHaveAttribute("hidden");

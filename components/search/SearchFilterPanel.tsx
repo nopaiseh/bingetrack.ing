@@ -47,7 +47,7 @@ export default function SearchFilterPanel({
       data-collapsed={advancedVisible ? "0" : "1"}
       className={`surface-panel mt-4 rounded-2xl p-4 sm:p-5${advancedVisible ? "" : " search-filter-sheet-collapsed"}`}
     >
-      <div className="flex flex-col">
+      <div un-flex="~ col">
         {primaryCategories.map(
           /* 为每个主要分类渲染选项。 */ (category) => (
             <FilterOptionRow
@@ -84,8 +84,10 @@ export default function SearchFilterPanel({
         <div
           className={`flex flex-col items-start gap-3 py-3.5 sm:flex-row sm:gap-0 ${advancedVisible ? "border-b border-white/10" : ""}`}
         >
-          <span className="text-fg-muted text-sm font-medium w-16 shrink-0 mt-1.5 tracking-wider">排序</span>
-          <div className="flex flex-wrap gap-x-3 gap-y-2 flex-1 items-center">
+          <span un-shrink="0" un-w="16" un-m="t-1.5" un-text="fg-muted sm" un-font="medium" un-tracking="wider">
+            排序
+          </span>
+          <div un-flex="~ wrap 1" un-items="center" un-gap="x-3 y-2">
             {SORT_OPTIONS.map(
               /* 渲染排序按钮。 */ (option) => {
                 const currentSort = filters.sort?.[0] || "date_desc";
@@ -108,12 +110,16 @@ export default function SearchFilterPanel({
                     {isSelected &&
                       (currentOrder === "desc" ? (
                         <span
-                          className="i-material-symbols-arrow-downward-rounded inline-block size-3"
+                          className="i-material-symbols-arrow-downward-rounded"
+                          un-inline-block="~"
+                          un-size="3"
                           aria-hidden="true"
                         />
                       ) : (
                         <span
-                          className="i-material-symbols-arrow-upward-rounded inline-block size-3"
+                          className="i-material-symbols-arrow-upward-rounded"
+                          un-inline-block="~"
+                          un-size="3"
                           aria-hidden="true"
                         />
                       ))}

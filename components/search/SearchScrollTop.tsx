@@ -11,7 +11,7 @@ export default function SearchScrollTop({ visible, onClick }: { visible: boolean
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10 pointer-events-none"
       }`}
     >
-      <span className="i-material-symbols-arrow-upward-rounded inline-block size-5" aria-hidden="true" />
+      <span className="i-material-symbols-arrow-upward-rounded" un-inline-block="~" un-size="5" aria-hidden="true" />
     </button>
   );
 }

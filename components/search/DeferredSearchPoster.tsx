@@ -54,13 +54,17 @@ export default function DeferredSearchPoster({
   }, [defer, show]);
 
   return (
-    <div ref={ref} className="absolute inset-0" data-poster-deferred={defer && !show ? "true" : undefined}>
+    <div ref={ref} un-absolute="~" un-inset="0" data-poster-deferred={defer && !show ? "true" : undefined}>
       {show ? (
         <Image
           src={src}
           alt=""
           fill
-          className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+          un-object="cover"
+          un-transition="transform"
+          un-duration="500"
+          un-ease="out"
+          un-group-hover="scale-105"
           sizes={sizes}
           preload={preload}
           fetchPriority={preload ? "high" : undefined}

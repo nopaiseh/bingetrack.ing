@@ -16,9 +16,11 @@ export default function SearchYearFilter({
   const allYears = !year?.length || (year[0] === "" && year[1] === "");
 
   return (
-    <div className="flex flex-col items-start gap-3 py-3.5 sm:flex-row sm:items-center sm:gap-0">
-      <span className="text-fg-muted text-sm font-medium w-16 shrink-0 tracking-wider">年份</span>
-      <div className="flex w-full flex-col items-start gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-4">
+    <div un-flex="~ col" un-items="start" un-gap="3" un-p="y-3.5" un-sm="flex-row items-center gap-0">
+      <span un-shrink="0" un-w="16" un-text="fg-muted sm" un-font="medium" un-tracking="wider">
+        年份
+      </span>
+      <div un-flex="~ col" un-items="start" un-gap="3" un-w="full" un-sm="w-auto flex-row items-center gap-4">
         <button
           aria-pressed={!year?.some(Boolean)}
           onClick={
@@ -33,8 +35,8 @@ export default function SearchYearFilter({
           全部
         </button>
 
-        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 sm:flex sm:w-auto">
-          <div className="relative group">
+        <div un-grid="~ cols-[1fr_auto_1fr]" un-items="center" un-gap="2" un-w="full" un-sm="flex w-auto">
+          <div className="group" un-relative="~">
             <select
               aria-label="开始年份"
               value={year?.[0] || ""}
@@ -43,11 +45,11 @@ export default function SearchYearFilter({
                 year?.[0] ? "filter-option-active font-semibold" : "filter-option"
               }`}
             >
-              <option value="" disabled hidden className="bg-neutral-900 text-neutral-300">
+              <option value="" disabled hidden un-text="neutral-300" un-bg="neutral-900">
                 开始年份
               </option>
               {yearOptions.map((y) => (
-                <option key={y} value={y} className="bg-neutral-900 text-neutral-300">
+                <option key={y} value={y} un-text="neutral-300" un-bg="neutral-900">
                   {y}
                 </option>
               ))}
@@ -60,9 +62,11 @@ export default function SearchYearFilter({
             />
           </div>
 
-          <span className="text-fg-muted text-[13px] font-medium px-1">至</span>
+          <span className="text-[13px]" un-p="x-1" un-text="fg-muted" un-font="medium">
+            至
+          </span>
 
-          <div className="relative group">
+          <div className="group" un-relative="~">
             <select
               aria-label="结束年份"
               value={year?.[1] || ""}
@@ -71,11 +75,11 @@ export default function SearchYearFilter({
                 year?.[1] ? "filter-option-active font-semibold" : "filter-option"
               }`}
             >
-              <option value="" disabled hidden className="bg-neutral-900 text-neutral-300">
+              <option value="" disabled hidden un-text="neutral-300" un-bg="neutral-900">
                 最终年份
               </option>
               {yearOptions.map((y) => (
-                <option key={y} value={y} className="bg-neutral-900 text-neutral-300">
+                <option key={y} value={y} un-text="neutral-300" un-bg="neutral-900">
                   {y}
                 </option>
               ))}

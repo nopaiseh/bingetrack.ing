@@ -18,15 +18,20 @@ export default function FilterChip({
         accent ? "border-[var(--accent-border)] bg-[var(--accent-soft)]" : "border-white/15 bg-white/10"
       }`}
     >
-      <span className="text-fg-muted">{category}:</span>
+      <span un-text="fg-muted">{category}:</span>
       <span>{label}</span>
       <button
         type="button"
         aria-label={`移除${category}筛选：${label}`}
         onClick={onRemove}
-        className="ml-0.5 rounded p-0.5 text-fg-secondary hover:bg-white/15 hover:text-white transition-colors"
+        un-p="0.5"
+        un-m="l-0.5"
+        un-text="fg-secondary"
+        un-rounded="~"
+        un-transition="colors"
+        un-hover="bg-white/15 text-white"
       >
-        <span className="i-material-symbols-close-rounded size-3 inline-block" aria-hidden="true" />
+        <span className="i-material-symbols-close-rounded" un-inline-block="~" un-size="3" aria-hidden="true" />
       </button>
     </span>
   );
