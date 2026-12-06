@@ -6,30 +6,54 @@ export function SkeletonBlock({ className = "" }: { className?: string }) {
 /** 模拟海报卡片的图片、两行标题及辅助信息布局，与真实卡片尺寸完全对齐防抖。 */
 function PosterSkeleton() {
   return (
-    <div className="surface-card flex w-40 flex-none shrink-0 flex-col overflow-hidden rounded-xl sm:w-48">
-      <div className="relative flex aspect-2/3 w-full items-center justify-center overflow-hidden bg-white/4">
+    <div
+      className="surface-card"
+      un-flex="~ none col"
+      un-shrink="0"
+      un-overflow="hidden"
+      un-w="40"
+      un-rounded="xl"
+      un-sm="w-48"
+    >
+      <div
+        un-flex="~"
+        un-relative="~"
+        un-items="center"
+        un-justify="center"
+        un-overflow="hidden"
+        un-aspect="2/3"
+        un-w="full"
+        un-bg="white/4"
+      >
         <SkeletonBlock className="absolute inset-0 rounded-none bg-transparent" />
         <span
-          className="i-material-symbols-image-outline-rounded inline-block size-8 text-white/15 drop-shadow"
+          className="i-material-symbols-image-outline-rounded"
+          un-inline-block="~"
+          un-size="8"
+          un-text="white/15"
+          un-drop="shadow"
           aria-hidden="true"
         />
       </div>
-      <div className="flex flex-col gap-1.5 px-3 py-2.5">
-        <div className="flex min-h-10 flex-col gap-1.5">
+      <div un-flex="~ col" un-gap="1.5" un-p="x-3 y-2.5">
+        <div un-flex="~ col" un-gap="1.5" un-min="h-10">
           <SkeletonBlock className="h-4 w-4/5 rounded-md" />
           <SkeletonBlock className="h-4 w-2/5 rounded-md" />
         </div>
-        <div className="flex items-center justify-between pt-0.5">
+        <div un-flex="~" un-items="center" un-justify="between" un-p="t-0.5">
           <SkeletonBlock className="h-2.5 w-9 rounded-md" />
-          <div className="flex items-center gap-1">
+          <div un-flex="~" un-items="center" un-gap="1">
             <span
-              className="i-material-symbols-star-rounded inline-block size-3 text-amber-400/20"
+              className="i-material-symbols-star-rounded"
+              un-inline-block="~"
+              un-size="3"
+              un-text="amber-400/20"
               aria-hidden="true"
             />
             <SkeletonBlock className="h-2.5 w-6 rounded-md" />
           </div>
         </div>
-        <div className="flex min-h-6 w-full items-center gap-1.5 overflow-hidden">
+        <div un-flex="~" un-items="center" un-gap="1.5" un-overflow="hidden" un-w="full" un-min="h-6">
           <SkeletonBlock className="h-5 w-11 shrink-0 rounded-md" />
           <SkeletonBlock className="h-5 w-11 shrink-0 rounded-md" />
           <SkeletonBlock className="h-5 w-10 shrink-0 rounded-md" />
@@ -42,12 +66,12 @@ function PosterSkeleton() {
 /** 为一个媒体横向列表提供标题栏和六张海报骨架。 */
 export function PosterRowSkeleton() {
   return (
-    <section className="space-y-5 overflow-hidden">
-      <div className="flex items-center justify-between border-b border-white/10 pb-3">
+    <section un-overflow="hidden" un-space="y-5">
+      <div un-flex="~" un-items="center" un-justify="between" un-p="b-3" un-border="b white/10">
         <SkeletonBlock className="h-6 w-28" />
         <SkeletonBlock className="h-4 w-16" />
       </div>
-      <div className="flex gap-4">
+      <div un-flex="~" un-gap="4">
         {Array.from(
           { length: 6 },
           /* 为横向列表生成一张带索引键的海报骨架。 */ (_, index) => (
@@ -63,14 +87,20 @@ export function PosterRowSkeleton() {
 export function CatalogLoadingSkeleton() {
   return (
     <section
-      className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8 page-bottom"
+      className="page-top page-bottom"
+      un-container="~"
+      un-max="w-7xl"
+      un-p="x-4"
+      un-m="x-auto"
+      un-sm="px-6"
+      un-lg="px-8"
       aria-label="正在加载媒体目录"
     >
-      <div className="section-bottom card-gap grid grid-cols-2 lg:grid-cols-4">
+      <div className="section-bottom card-gap" un-grid="~ cols-2" un-lg="grid-cols-4">
         {Array.from(
           { length: 4 },
           /* 为一项目录统计渲染标签和数字占位。 */ (_, index) => (
-            <div key={index} className="surface-card space-y-3 rounded-2xl card-pad">
+            <div key={index} className="surface-card card-pad" un-space="y-3" un-rounded="2xl">
               <SkeletonBlock className="h-3 w-24" />
               <SkeletonBlock className="h-9 w-16" />
             </div>
@@ -89,11 +119,19 @@ export function CatalogLoadingSkeleton() {
 export function HomeLoadingSkeleton() {
   return (
     <section
-      className="container mx-auto flex max-w-7xl flex-col gap-6 page-top px-4 sm:px-6 lg:px-8 page-bottom"
+      className="page-top page-bottom"
+      un-flex="~ col"
+      un-container="~"
+      un-gap="6"
+      un-max="w-7xl"
+      un-p="x-4"
+      un-m="x-auto"
+      un-sm="px-6"
+      un-lg="px-8"
       aria-label="正在加载首页"
     >
       <SkeletonBlock className="h-14 w-72 max-w-full" />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div un-grid="~ cols-1" un-gap="4" un-md="grid-cols-2" un-lg="grid-cols-3">
         {Array.from(
           { length: 3 },
           /* 为首页统计区域生成一个占位块。 */ (_, index) => (
@@ -101,7 +139,7 @@ export function HomeLoadingSkeleton() {
           ),
         )}
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div un-grid="~ cols-1" un-gap="4" un-md="grid-cols-2">
         <SkeletonBlock className="h-72" />
         <SkeletonBlock className="h-72" />
       </div>
@@ -115,18 +153,27 @@ export function DetailLoadingSkeleton() {
   return (
     <section aria-label="正在加载媒体详情">
       {/* 页头 → 首块固定 32px（pb-8）；底边只用 page-bottom（勿叠 py-8，Uno 工具类会盖掉 @layer）。 */}
-      <div className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
+      <div className="page-top" un-container="~" un-max="w-7xl" un-p="x-4 b-8" un-m="x-auto" un-sm="px-6" un-lg="px-8">
         <SkeletonBlock className="mb-6 h-10 w-36 rounded-xl" />
-        <div className="flex items-start gap-4 sm:gap-5">
+        <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
           <SkeletonBlock className="aspect-2/3 w-16 shrink-0 sm:w-24" />
-          <div className="min-w-0 flex-1 space-y-3 pt-1">
+          <div un-flex="1" un-min="w-0" un-p="t-1" un-space="y-3">
             <SkeletonBlock className="h-9 w-3/4 max-w-xl" />
             <SkeletonBlock className="h-4 w-40" />
           </div>
         </div>
       </div>
-      <div className="container mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8 page-bottom">
-        <div className="grid grid-cols-2 gap-px sm:grid-cols-4">
+      <div
+        className="page-bottom"
+        un-container="~"
+        un-max="w-7xl"
+        un-p="x-4"
+        un-m="x-auto"
+        un-space="y-6"
+        un-sm="px-6"
+        un-lg="px-8"
+      >
+        <div un-grid="~ cols-2" un-gap="px" un-sm="grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <SkeletonBlock key={index} className="h-16" />
           ))}
@@ -147,8 +194,8 @@ export function AdminLoadingSkeleton() {
   return (
     // 在管理外框的内容区内渲染，外框已提供边距，这里不再加容器与留白。
     <section aria-label="正在加载管理后台">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-2">
+      <div un-flex="~ wrap" un-items="center" un-justify="between" un-gap="4" un-m="b-6">
+        <div un-space="y-2">
           <SkeletonBlock className="h-4 w-24" />
           <SkeletonBlock className="h-8 w-40" />
           <SkeletonBlock className="h-4 w-64 max-w-full" />
@@ -156,17 +203,26 @@ export function AdminLoadingSkeleton() {
         <SkeletonBlock className="h-10 w-28 rounded-xl" />
       </div>
 
-      <div className="surface-panel mb-6 rounded-2xl p-4 sm:p-6 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+      <div
+        className="surface-panel"
+        un-grid="~ cols-[minmax(0,1fr)_auto]"
+        un-items="end"
+        un-gap="3"
+        un-p="4"
+        un-m="b-6"
+        un-rounded="2xl"
+        un-sm="p-6"
+      >
         <SkeletonBlock className="h-11 w-full rounded-xl" />
         <SkeletonBlock className="h-11 w-20 rounded-xl" />
       </div>
 
-      <div className="surface-panel divide-y divide-white/10 overflow-hidden rounded-2xl">
+      <div className="surface-panel" un-overflow="hidden" un-divide="y white/10" un-rounded="2xl">
         {Array.from({ length: 5 }, (_, index) => (
-          <div key={index} className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div className="flex min-w-0 items-center gap-4">
+          <div key={index} un-flex="~ col" un-gap="3" un-p="5" un-sm="flex-row items-center justify-between px-6">
+            <div un-flex="~" un-items="center" un-gap="4" un-min="w-0">
               <SkeletonBlock className="h-16 w-11 shrink-0 rounded-md" />
-              <div className="space-y-2 min-w-0">
+              <div un-min="w-0" un-space="y-2">
                 <SkeletonBlock className="h-5 w-48 max-w-full" />
                 <SkeletonBlock className="h-3 w-32" />
               </div>
@@ -182,27 +238,51 @@ export function AdminLoadingSkeleton() {
 /** 为电视节目分季详情页面提供无海报头部、统计与分集列表骨架。 */
 export function SeasonDetailLoadingSkeleton() {
   return (
-    <div className="page-top page-bottom min-h-screen">
-      <section className="container mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8" aria-label="正在加载本季单集">
+    <div className="page-top page-bottom" un-min="h-screen">
+      <section
+        un-container="~"
+        un-max="w-7xl"
+        un-p="x-4"
+        un-m="x-auto"
+        un-space="y-6"
+        un-sm="px-6"
+        un-lg="px-8"
+        aria-label="正在加载本季单集"
+      >
         <SkeletonBlock className="h-10 w-44" />
-        <div className="surface-panel min-w-0 space-y-4 rounded-3xl px-5 pt-5 pb-6 sm:p-6 lg:p-8">
+        <div
+          className="surface-panel"
+          un-min="w-0"
+          un-p="x-5 t-5 b-6"
+          un-space="y-4"
+          un-rounded="3xl"
+          un-sm="p-6"
+          un-lg="p-8"
+        >
           <SkeletonBlock className="h-4 w-40" />
           <SkeletonBlock className="h-12 w-64 max-w-full" />
           <SkeletonBlock className="h-4 w-44" />
           <SkeletonBlock className="h-11 w-full" />
           <SkeletonBlock className="mt-2 h-20 w-full" />
         </div>
-        <div className="card-gap grid grid-cols-2 lg:grid-cols-4">
+        <div className="card-gap" un-grid="~ cols-2" un-lg="grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
             <SkeletonBlock key={index} className="h-24" />
           ))}
         </div>
         <SkeletonBlock className="h-16 w-full" />
-        <div className="space-y-3">
+        <div un-space="y-3">
           {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className="surface-card flex flex-col overflow-hidden rounded-2xl sm:h-64 sm:flex-row">
+            <div
+              key={index}
+              className="surface-card"
+              un-flex="~ col"
+              un-overflow="hidden"
+              un-rounded="2xl"
+              un-sm="h-64 flex-row"
+            >
               <SkeletonBlock className="aspect-video w-full shrink-0 rounded-none sm:aspect-auto sm:h-full sm:w-80 md:w-96" />
-              <div className="flex-1 space-y-3 p-5">
+              <div un-flex="1" un-p="5" un-space="y-3">
                 <SkeletonBlock className="h-5 w-2/5" />
                 <SkeletonBlock className="h-3 w-1/3" />
                 <SkeletonBlock className="h-4 w-full" />

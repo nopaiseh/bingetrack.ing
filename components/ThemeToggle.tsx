@@ -42,10 +42,18 @@ export default function ThemeToggle() {
     <div
       role="group"
       aria-label="影院氛围主题"
-      className="surface-control flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs"
+      className="surface-control"
+      un-flex="~"
+      un-items="center"
+      un-gap="1.5"
+      un-p="x-2.5 y-1"
+      un-text="xs"
+      un-rounded="full"
     >
-      <span className="text-xs font-medium text-fg-secondary">氛围</span>
-      <div className="flex items-center gap-1">
+      <span un-text="xs fg-secondary" un-font="medium">
+        氛围
+      </span>
+      <div un-flex="~" un-items="center" un-gap="1">
         {PALETTES.map((palette) => {
           const isActive = currentTheme === palette.id;
           return (
@@ -56,7 +64,17 @@ export default function ThemeToggle() {
               aria-label={`切换为${palette.name}主题`}
               aria-pressed={isActive}
               title={palette.name}
-              className="flex size-6 items-center justify-center rounded-full p-0 transition-transform duration-200 hover:scale-110 active:scale-95 cursor-pointer"
+              un-flex="~"
+              un-items="center"
+              un-justify="center"
+              un-size="6"
+              un-p="0"
+              un-rounded="full"
+              un-transition="transform"
+              un-duration="200"
+              un-cursor="pointer"
+              un-hover="scale-110"
+              un-active="scale-95"
             >
               <span
                 className={`size-3.5 rounded-full ${palette.colorClass} transition-all duration-300 ${

@@ -16,7 +16,9 @@ export function BackLink({ href, label, className = "mb-6" }: { href: string; la
       href={href}
       className={`${className} surface-control interactive-control group inline-flex w-fit items-center rounded-xl px-4 py-2 text-sm font-medium text-fg-secondary`}
     >
-      <span className="mr-2 transition-transform duration-300 group-hover:-translate-x-1">←</span>
+      <span un-m="r-2" un-transition="transform" un-duration="300" un-group-hover="-translate-x-1">
+        ←
+      </span>
       {label}
     </Link>
   );

@@ -23,10 +23,21 @@ export default function MobileTabBar() {
   return (
     <>
       {/* 渐变遮罩盖住标签栏上方一段内容，避免文字直接透出玻璃。 */}
-      <div aria-hidden="true" className="mobile-tab-scrim md:hidden" />
+      <div aria-hidden="true" className="mobile-tab-scrim" un-md="hidden" />
       <nav
         aria-label="底部导航"
-        className="mobile-tab-bar fixed inset-x-2 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-50 grid h-16 grid-cols-6 gap-0.5 rounded-full p-1.5 sm:inset-x-4 sm:gap-1 md:hidden"
+        className="mobile-tab-bar"
+        un-grid="~ cols-6"
+        un-fixed="~"
+        un-inset="x-2"
+        un-bottom="[calc(env(safe-area-inset-bottom)+0.75rem)]"
+        un-z="50"
+        un-gap="0.5"
+        un-h="16"
+        un-p="1.5"
+        un-rounded="full"
+        un-sm="inset-x-4 gap-1"
+        un-md="hidden"
       >
         {TABS.map(
           /* 渲染一个底部栏目入口并标记当前栏目。 */ (tab) => {

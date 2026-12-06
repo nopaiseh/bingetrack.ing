@@ -60,7 +60,7 @@ describe("MediaCardStatusBadge", () => {
     const badge = screen.getByTestId("media-card-status-badge");
     expect(badge).toBeInTheDocument();
     expect(badge).toHaveTextContent("在看");
-    expect(badge.querySelector(".animate-ping")).toBeInTheDocument();
+    expect(badge.querySelector('[un-animate="ping"]')).toBeInTheDocument();
     expect(badge.className).toContain("text-[var(--warn)]");
   });
 

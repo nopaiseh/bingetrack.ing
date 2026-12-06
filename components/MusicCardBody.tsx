@@ -33,7 +33,7 @@ export default function MusicCardBody({
   const tags = musicCardGenreTags(item);
 
   return (
-    <div className="flex min-w-0 grow flex-col gap-1.5 px-3 py-2.5">
+    <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-2.5">
       <Title
         className="font-display line-clamp-2 min-h-10 text-sm font-bold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
         title={title}
@@ -41,18 +41,27 @@ export default function MusicCardBody({
         {title}
       </Title>
       {artist ? (
-        <p className="truncate text-xs text-fg-muted" title={artist}>
+        <p un-text="xs fg-muted" un-truncate="~" title={artist}>
           {artist}
         </p>
       ) : artistFallback === "dash" ? (
-        <p className="truncate text-xs text-fg-subtle">—</p>
+        <p un-text="xs fg-subtle" un-truncate="~">
+          —
+        </p>
       ) : null}
-      <div className="flex min-w-0 items-center justify-between gap-1.5 text-xs">
-        <span className="shrink-0 whitespace-nowrap font-medium text-fg-secondary">{musicCardYear(item)}</span>
+      <div un-flex="~" un-items="center" un-justify="between" un-gap="1.5" un-min="w-0" un-text="xs">
+        <span un-shrink="0" un-text="fg-secondary" un-font="medium" un-whitespace="nowrap">
+          {musicCardYear(item)}
+        </span>
         <MediaRatingBadge rating={item.rating} size="sm" showTier={item.rating != null} />
       </div>
       <div
-        className="flex min-h-6 w-full items-center gap-1.5 overflow-hidden"
+        un-flex="~"
+        un-items="center"
+        un-gap="1.5"
+        un-overflow="hidden"
+        un-w="full"
+        un-min="h-6"
         aria-label={tags.length ? `类型与语言：${tags.join("、")}` : undefined}
       >
         {tags.map((tag, index) => (

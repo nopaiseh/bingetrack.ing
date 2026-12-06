@@ -6,6 +6,7 @@ import MediaRatingBadge from "@/components/MediaRatingBadge";
 import MediaCardStatusBadge from "@/components/MediaCardStatusBadge";
 import SearchTag from "@/components/SearchTag";
 import type { MediaCard } from "@/lib/types";
+import { expectUn } from "./helpers/un-attrs";
 
 const series: MediaCard[] = [
   {
@@ -75,7 +76,7 @@ test("MediaRow 卡片、查看全部与翻页按钮可聚焦且链接正确", ()
 test("MediaRow 横向滚动在 reduced-motion 下不强制 scroll-smooth", () => {
   const { container } = render(<MediaRow title="我已看" items={series} type="tv_show" />);
 
-  const scroller = container.querySelector(".motion-safe\\:scroll-smooth");
+  const scroller = container.querySelector('[un-motion-safe="scroll-smooth"]');
   expect(scroller).not.toBeNull();
   expect(scroller?.className).not.toMatch(/(?:^|\s)scroll-smooth(?:\s|$)/);
 });
@@ -150,7 +151,7 @@ test("shared badges and filter chips expose rating tier, status, and search tag 
   expect(tag).toHaveAttribute("href", "/search?genre=%E7%A7%91%E5%B9%BB");
 
   // 无障碍底线：徽章最小字号 text-xs（禁止缩到 text-[10px]）
-  expect(screen.getByText("佳作").className).toContain("text-xs");
+  expectUn(screen.getByText("佳作"), "un-text", "xs");
   expect(screen.getByText("佳作").className).not.toContain("text-[10px]");
   expect(screen.getByText("未评分").className).toContain("text-xs");
   expect(screen.getByTestId("media-card-status-badge").className).toContain("text-xs");

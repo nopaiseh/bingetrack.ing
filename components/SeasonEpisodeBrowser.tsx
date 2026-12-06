@@ -57,16 +57,19 @@ const LIST_ANCHOR_OFFSET = 80;
 function EpisodeSkeletonList({ count }: { count: number }) {
   return (
     <div
-      className="surface-card divide-y divide-white/[0.07] overflow-hidden rounded-[20px]"
+      className="surface-card"
+      un-overflow="hidden"
+      un-divide="y white/[0.07]"
+      un-rounded="[20px]"
       role="status"
       aria-busy="true"
       aria-label="正在加载单集"
     >
-      <span className="sr-only">正在加载单集…</span>
+      <span un-sr-only="~">正在加载单集…</span>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className={`${ROW_GRID} min-h-28`} data-testid="episode-skeleton" aria-hidden="true">
           <SkeletonBlock className="h-9 w-10 sm:h-11 sm:w-16" />
-          <div className="min-w-0 space-y-2.5 pt-1">
+          <div un-min="w-0" un-p="t-1" un-space="y-2.5">
             <SkeletonBlock className="h-4 w-2/5 max-w-48" />
             <SkeletonBlock className="h-3 w-1/3 max-w-36" />
             <SkeletonBlock className="h-3 w-4/5 max-w-xl" />
@@ -105,7 +108,19 @@ function BrowseLink({
 function StatusPill({ status }: { status: string | null }) {
   if (status === "watched") return <WatchStatusBadge status="watched" className="px-2.5 py-1" />;
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-1 text-xs font-medium text-fg-muted">
+    <span
+      un-inline-flex="~"
+      un-items="center"
+      un-gap="1.5"
+      un-shrink="0"
+      un-p="x-2.5 y-1"
+      un-text="xs fg-muted"
+      un-font="medium"
+      un-whitespace="nowrap"
+      un-bg="[var(--surface-2)]"
+      un-border="~ [var(--border)]"
+      un-rounded="full"
+    >
       未看
     </span>
   );
@@ -125,7 +140,7 @@ function EpisodeRow({ episode, isNext }: { episode: EpisodeInfo; isNext: boolean
     meta.push({
       key: "rating",
       value: (
-        <span className="text-amber-400">
+        <span un-text="amber-400">
           <span aria-hidden="true">★ </span>
           {episode.rating.toFixed(1)}
         </span>
@@ -140,28 +155,48 @@ function EpisodeRow({ episode, isNext }: { episode: EpisodeInfo; isNext: boolean
       >
         {episode.episodeNumber}
       </div>
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div un-min="w-0">
+        <div un-flex="~ wrap" un-items="center" un-gap="x-2 y-1">
           <h2
             className={`break-words text-base font-bold leading-snug sm:text-[17px] ${watched ? "text-fg" : "text-fg-secondary"}`}
           >
             {episode.title}
           </h2>
           {isNext && (
-            <span className="inline-flex items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-medium leading-none text-[var(--accent-hover)]">
+            <span
+              className="text-[11px]"
+              un-inline-flex="~"
+              un-items="center"
+              un-p="x-2 y-0.5"
+              un-text="[var(--accent-hover)]"
+              un-font="medium"
+              un-leading="none"
+              un-bg="[var(--accent-soft)]"
+              un-border="~ [var(--accent-border)]"
+              un-rounded="full"
+            >
               下一集
             </span>
           )}
         </div>
         {showAlternate && (
-          <p className="mt-0.5 break-words text-[12.5px] leading-snug text-fg-subtle">{alternateTitle}</p>
+          <p className="text-[12.5px]" un-m="t-0.5" un-text="fg-subtle" un-leading="snug" un-break="words">
+            {alternateTitle}
+          </p>
         )}
         {meta.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[12.5px] text-fg-muted">
+          <div
+            className="text-[12.5px]"
+            un-flex="~ wrap"
+            un-items="center"
+            un-gap="x-3.5 y-1"
+            un-m="t-2"
+            un-text="fg-muted"
+          >
             {meta.map((item, index) => (
-              <span key={item.key} className="inline-flex items-center gap-3.5">
+              <span key={item.key} un-inline-flex="~" un-items="center" un-gap="3.5">
                 {index > 0 && (
-                  <span aria-hidden="true" className="text-white/25">
+                  <span aria-hidden="true" un-text="white/25">
                     ·
                   </span>
                 )}
@@ -172,15 +207,17 @@ function EpisodeRow({ episode, isNext }: { episode: EpisodeInfo; isNext: boolean
         )}
         {summary && (
           <>
-            <p className="episode-blurb mt-2.5 text-sm leading-[1.7]">{summary}</p>
-            <span className="mt-1.5 inline-block text-[12.5px] text-[var(--accent-hover)]">
+            <p className="episode-blurb" un-m="t-2.5" un-text="sm" un-leading="[1.7]">
+              {summary}
+            </p>
+            <span className="text-[12.5px]" un-inline-block="~" un-m="t-1.5" un-text="[var(--accent-hover)]">
               <span className="episode-expand-closed">展开简介 ▾</span>
               <span className="episode-expand-open">收起 ▴</span>
             </span>
           </>
         )}
       </div>
-      <div className="col-start-2 justify-self-start sm:col-start-3 sm:row-start-1 sm:self-start">
+      <div un-justify="self-start" un-col="start-2" un-sm="col-start-3 row-start-1 self-start">
         <StatusPill status={episode.status} />
       </div>
     </>
@@ -378,7 +415,9 @@ export default function SeasonEpisodeBrowser({
                 </BrowseLink>
               ),
             )}
-            <span className="ml-1 shrink-0 text-[13px] text-fg-muted">集数</span>
+            <span className="text-[13px]" un-shrink="0" un-m="l-1" un-text="fg-muted">
+              集数
+            </span>
             <BrowseLink
               href={hrefFor({ page: 1, order: query.order === "asc" ? "desc" : "asc" })}
               onBrowse={onBrowseClick}
@@ -403,12 +442,22 @@ export default function SeasonEpisodeBrowser({
         {pending ? (
           <EpisodeSkeletonList count={listSnapshot.rows} />
         ) : error ? (
-          <p className="surface-muted rounded-2xl border border-white/10 py-20 text-center text-fg-muted" role="alert">
+          <p
+            className="surface-muted"
+            un-p="y-20"
+            un-text="center fg-muted"
+            un-border="~ white/10"
+            un-rounded="2xl"
+            role="alert"
+          >
             {error}
           </p>
         ) : episodes.length > 0 ? (
           <section
-            className="surface-card divide-y divide-white/[0.07] overflow-hidden rounded-[20px]"
+            className="surface-card"
+            un-overflow="hidden"
+            un-divide="y white/[0.07]"
+            un-rounded="[20px]"
             aria-label="单集列表"
           >
             {episodes.map(
@@ -422,14 +471,14 @@ export default function SeasonEpisodeBrowser({
             )}
           </section>
         ) : (
-          <div className="surface-muted rounded-2xl border border-white/10 py-20 text-center text-fg-muted">
+          <div className="surface-muted" un-p="y-20" un-text="center fg-muted" un-border="~ white/10" un-rounded="2xl">
             当前筛选下暂无单集
           </div>
         )}
       </div>
 
       {!error && totalPages > 1 ? (
-        <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="单集分页">
+        <nav un-flex="~ wrap" un-items="center" un-justify="center" un-gap="2" un-m="t-10" aria-label="单集分页">
           {query.page > 1 ? (
             <BrowseLink
               href={hrefFor({ page: query.page - 1 })}
@@ -437,7 +486,12 @@ export default function SeasonEpisodeBrowser({
               className="surface-control rounded-xl p-2.5 text-fg-secondary transition-all hover:text-white"
               aria-label="上一页"
             >
-              <span className="i-material-symbols-chevron-left-rounded inline-block size-4" aria-hidden="true" />
+              <span
+                className="i-material-symbols-chevron-left-rounded"
+                un-inline-block="~"
+                un-size="4"
+                aria-hidden="true"
+              />
             </BrowseLink>
           ) : null}
           {pageNumbers(query.page, totalPages).map(
@@ -460,7 +514,12 @@ export default function SeasonEpisodeBrowser({
               className="surface-control rounded-xl p-2.5 text-fg-secondary transition-all hover:text-white"
               aria-label="下一页"
             >
-              <span className="i-material-symbols-chevron-right-rounded inline-block size-4" aria-hidden="true" />
+              <span
+                className="i-material-symbols-chevron-right-rounded"
+                un-inline-block="~"
+                un-size="4"
+                aria-hidden="true"
+              />
             </BrowseLink>
           ) : null}
         </nav>
