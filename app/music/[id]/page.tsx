@@ -36,10 +36,10 @@ export default async function SongDetailPage({ params }: { params: Promise<{ id:
   return (
     <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-      <div className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
+      <div className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8 page-bottom">
         {/* 窄屏纵向：页头→事实→演职→专辑→相关；宽屏两列，专辑 sticky 在右。 */}
-        <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10 lg:gap-y-10">
-          <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-start-1">
+        <div className="section-stack lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10">
+          <div className="section-stack min-w-0 lg:col-start-1 lg:row-start-1">
             <SongDetailHeader song={song} />
             <SongFactStrip song={song} />
             <SongCreditsSection credits={song.credits} currentSongId={song.id} />
@@ -47,7 +47,7 @@ export default async function SongDetailPage({ params }: { params: Promise<{ id:
           <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
             <SongAlbumsSection albums={song.albums} song={albumSong} />
           </aside>
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <div className="min-w-0 empty:hidden lg:col-start-1 lg:row-start-2">
             <SongRelatedSection related={song.related} currentSongId={song.id} />
           </div>
         </div>

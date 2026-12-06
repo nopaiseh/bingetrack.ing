@@ -84,7 +84,7 @@ function SeasonListItem({ seriesId, season }: { seriesId: string; season: Season
 /** 电视节目详情里的季列表。用文字行代替同一张海报的季卡片，方便直接比较季名和进度。 */
 export default function SeasonRow({ seriesId, seasons }: { seriesId: string; seasons: SeasonInfo[] }) {
   return (
-    <div className="mt-12 md:mb-12">
+    <div className="section-top">
       <SectionHeader title="季度列表" meta={seasons.length > 0 ? `共 ${seasons.length} 季` : undefined} />
       {seasons.length === 0 ? (
         <div className="surface-muted rounded-xl border border-white/10 px-6 py-10 text-center text-sm text-fg-muted">

@@ -16,17 +16,17 @@ describe("SectionHeader", () => {
 
     const bar = heading.closest("div")!.parentElement!;
     expect(bar).toHaveClass("border-b", "border-white/10", "pb-3", "mb-4");
-    expect(bar).not.toHaveClass("mb-3");
+    expect(bar).not.toHaveClass("mb-1");
 
     rerender(<SectionHeader title="在看" tight />);
     const tightBar = screen.getByRole("heading", { level: 2, name: "在看" }).closest("div")!.parentElement!;
-    expect(tightBar).toHaveClass("mb-3");
+    expect(tightBar).toHaveClass("mb-1");
     expect(tightBar).not.toHaveClass("mb-4");
 
-    rerender(<SectionHeader title="在听" tight className="mb-1" />);
+    rerender(<SectionHeader title="在听" tight className="mb-2" />);
     const railBar = screen.getByRole("heading", { level: 2, name: "在听" }).closest("div")!.parentElement!;
-    expect(railBar).toHaveClass("mb-1");
-    expect(railBar).not.toHaveClass("mb-3");
+    expect(railBar).toHaveClass("mb-2");
+    expect(railBar).not.toHaveClass("mb-1");
     expect(railBar).not.toHaveClass("mb-4");
   });
 });

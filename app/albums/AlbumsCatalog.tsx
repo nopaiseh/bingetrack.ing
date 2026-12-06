@@ -28,15 +28,15 @@ export default function AlbumsCatalog({
   ];
 
   return (
-    <div className="relative min-h-[60vh] page-top text-fg">
-      <div className="container relative z-1 mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
+    <div className="relative min-h-[60vh] text-fg">
+      <div className="container relative z-1 mx-auto w-full max-w-7xl px-4 page-top sm:px-6 lg:px-8 page-bottom">
         <h1 className="sr-only">专辑</h1>
         <CatalogStatGrid items={statItems} />
 
         {isEmpty ? (
           <CatalogEmptyState message="还没有专辑。" />
         ) : (
-          <div className="space-y-12">
+          <div className="section-stack">
             <MediaRow
               title="我已听"
               items={watched}

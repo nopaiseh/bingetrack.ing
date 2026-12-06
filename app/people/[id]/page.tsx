@@ -36,7 +36,7 @@ export default async function PersonDetailPage({ params }: { params: Promise<{ i
     <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <PersonDetailHeader person={person} />
-      <div className="container mx-auto max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
         {!hasAny ? (
           <p className="text-sm text-fg-muted">暂无公开作品。</p>
         ) : (

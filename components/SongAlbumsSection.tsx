@@ -28,7 +28,7 @@ function AlbumPanel({
   });
 
   return (
-    <article className="surface-panel rounded-2xl p-4 sm:p-5">
+    <article className="surface-panel rounded-2xl card-pad">
       <div className="flex items-start gap-3">
         <Link
           href={albumHref}

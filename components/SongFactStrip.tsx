@@ -6,7 +6,7 @@ import type { SongDetail } from "@/lib/types/song";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="bg-[var(--surface-panel)] px-4 py-3.5 sm:px-5 sm:py-4">
+    <div className="bg-[var(--surface-panel)] card-pad">
       <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="mt-1 flex min-h-11 min-w-0 items-center text-sm leading-5 text-fg">{children}</dd>
     </div>

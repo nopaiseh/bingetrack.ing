@@ -66,13 +66,13 @@ export function PersonRoleWorksSection({
   if (visible.length === 0) return null;
 
   return (
-    <section className="mt-12" aria-labelledby={headingId}>
+    <section className="section-top" aria-labelledby={headingId}>
       <SectionHeader id={headingId} title={heading} />
-      <div className="space-y-10">
+      <div className="block-stack">
         {visible.map((group) => (
           <div key={`${heading}-${group.role}`}>
             <h3 className="mb-3 text-sm font-medium text-fg-muted">{group.label}</h3>
-            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 sm:gap-4">
+            <ul className="card-gap grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
               {group.items.map((item) => (
                 <li key={`${group.role}-${item.id}`}>
                   <WorkCard item={item} personId={personId} />

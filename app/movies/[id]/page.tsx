@@ -39,7 +39,7 @@ export async function RelatedMovies({ seriesNames, currentId }: { seriesNames: s
   if (groups.length === 0) return null;
 
   return (
-    <div className="space-y-12">
+    <div className="section-stack">
       {groups.map(
         /* 为一个作品系列渲染相关媒体横向列表；开启系列序号角标（字段缺失时不显示）。 */ ({ seriesName, items }) => (
           <MediaRow key={seriesName} title={`《${seriesName}》系列`} items={items} showSeriesPosition />

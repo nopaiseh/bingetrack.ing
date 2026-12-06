@@ -35,7 +35,7 @@ function BookPoster({ title, coverUrl }: { title: string; coverUrl: string }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="bg-[var(--surface-panel)] px-4 py-3.5 sm:px-5 sm:py-4">
+    <div className="bg-[var(--surface-panel)] card-pad">
       <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="mt-1 text-sm text-fg">{children}</dd>
     </div>
@@ -155,7 +155,7 @@ export default function BookInformation({
 
   return (
     <>
-      <header className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
+      <header className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8">
         <Suspense fallback={<DefaultMediaBackLink type="books" />}>
           <MediaBackLink type="books" />
         </Suspense>
@@ -188,7 +188,7 @@ export default function BookInformation({
         </div>
       </header>
 
-      <div className="container mx-auto max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
         {factItems.length > 0 ? (
           <dl
             className={`grid gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] ${
@@ -203,7 +203,7 @@ export default function BookInformation({
           </dl>
         ) : null}
 
-        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+        <div className="section-top grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
           <section>
             <SectionHeader title="简介" />
             <ClampedCopy
@@ -214,7 +214,7 @@ export default function BookInformation({
             />
           </section>
 
-          <aside className="surface-panel rounded-2xl p-4 sm:p-5">
+          <aside className="surface-panel rounded-2xl card-pad">
             <dl className="space-y-4">
               {media.series && media.series.length > 0 ? (
                 <SideRow label="系列">
@@ -246,7 +246,7 @@ export default function BookInformation({
           </aside>
         </div>
 
-        {relatedContent ? <div className="mt-12 empty:hidden">{relatedContent}</div> : null}
+        {relatedContent ? <div className="section-top empty:hidden">{relatedContent}</div> : null}
       </div>
     </>
   );

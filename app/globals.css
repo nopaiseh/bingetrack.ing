@@ -273,6 +273,13 @@
   --nav-gap: 1rem;
   --nav-offset: calc(var(--nav-top) + var(--nav-bar) + var(--nav-gap));
 
+  /* 间距语义变量（方案 V1：区块手机 40 / ≥640px 48）。页面只引用这些，换整体松紧只改这里。 */
+  --section-gap: 2.5rem; /* 区块与区块之间 */
+  --block-gap: 1.5rem; /* 标题块 → 首个区块、区块内的子组之间 */
+  --card-gap: 0.75rem; /* 卡片 / 列表网格间距 */
+  --card-pad: 1rem; /* 卡片内边距 */
+  --page-bottom: 2rem; /* 页面底部留白 */
+
   /* Direction A · 夜幕：纯色表面用 1px 描边分开。主按钮用 --accent-dark 承载白字。 */
   --canvas: #0e0a12;
   --fg: #f5f2f7;
@@ -337,6 +344,11 @@
   :root {
     --nav-top: 1rem;
     --nav-gap: 1.5rem;
+    --section-gap: 3rem;
+    --block-gap: 2rem;
+    --card-gap: 1rem;
+    --card-pad: 1.25rem;
+    --page-bottom: 3rem;
   }
 }
 
@@ -492,6 +504,31 @@ html {
   /* 固定导航底边到首块内容的统一顶部留白（手机 82px / ≥640px 96px）。 */
   .page-top {
     padding-top: var(--nav-offset);
+  }
+  .page-bottom {
+    padding-bottom: var(--page-bottom);
+  }
+  .section-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--section-gap);
+  }
+  .block-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--block-gap);
+  }
+  .section-top {
+    margin-top: var(--section-gap);
+  }
+  .section-bottom {
+    margin-bottom: var(--section-gap);
+  }
+  .card-gap {
+    gap: var(--card-gap);
+  }
+  .card-pad {
+    padding: var(--card-pad);
   }
 
   /* 导航后方的纯色遮罩，不再模糊底下的内容。 */
@@ -936,9 +973,9 @@ select:is(.filter-option, .filter-option-active):focus-visible {
 .upcoming-hero {
   isolation: isolate;
   min-height: min(32rem, 78vh);
-  /* 手机海报约 11.5rem 高（宽×3/2）；加底边距让 CTA 落在标签栏／遮罩之上。 */
+  /* 手机海报约 11.5rem 高（宽×3/2）。展台到下方首个区块的距离只由 --section-gap 决定。 */
   --upcoming-poster-width: min(100%, 11.5rem);
-  padding-bottom: calc(env(safe-area-inset-bottom) + 1.5rem);
+  padding-bottom: var(--section-gap);
 }
 
 .upcoming-hero-poster {
@@ -979,7 +1016,6 @@ select:is(.filter-option, .filter-option-active):focus-visible {
 @media (min-width: 640px) {
   .upcoming-hero {
     --upcoming-poster-width: 16rem; /* 原 sm:w-64 */
-    padding-bottom: 0;
   }
 }
 
