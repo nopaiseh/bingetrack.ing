@@ -1083,16 +1083,20 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   .interactive-media-card,
   [class*="hover:-translate"],
   [class*="hover:scale"],
-  [class*="active:scale"],
   [un-hover*="scale"],
   [un-hover*="translate"],
   [un-group-hover*="scale"],
-  [un-group-hover*="translate"],
-  [un-active*="scale"] {
+  [un-group-hover*="translate"] {
     transform: unset !important;
     translate: none !important;
     scale: none !important;
     rotate: none !important;
+  }
+
+  /* active:scale 只复位 scale，避免与定位用的 translate（如 -translate-y-1/2）抢同一条 translate: none。 */
+  [class*="active:scale"],
+  [un-active*="scale"] {
+    scale: none !important;
   }
 
   .shimmer-wave::after {
