@@ -4,7 +4,7 @@ import { HomeLoadingSkeleton } from "@/components/LoadingSkeletons";
 export default function Loading() {
   return (
     <>
-      <h1 className="sr-only">媒体全景</h1>
+      <h1 un-sr-only="~">媒体全景</h1>
       <HomeLoadingSkeleton />
     </>
   );

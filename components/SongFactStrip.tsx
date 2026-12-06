@@ -6,9 +6,11 @@ import type { SongDetail } from "@/lib/types/song";
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="bg-[var(--surface-panel)] card-pad">
-      <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="mt-1 flex min-h-11 min-w-0 items-center text-sm leading-5 text-fg">{children}</dd>
+    <div className="card-pad" un-bg="[var(--surface-panel)]">
+      <dt un-text="sm fg-muted">{label}</dt>
+      <dd un-flex="~" un-items="center" un-min="h-11 w-0" un-m="t-1" un-text="sm fg" un-leading="5">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -30,19 +32,29 @@ export default function SongFactStrip({ song }: { song: SongDetail }) {
   const tier = ratingTierLabel(rating);
 
   return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-4">
+    <dl
+      un-grid="~ cols-2"
+      un-gap="px"
+      un-overflow="hidden"
+      un-bg="[var(--border)]"
+      un-border="~ [var(--border)]"
+      un-rounded="2xl"
+      un-sm="grid-cols-4"
+    >
       <Fact label="发行">
-        <span className="font-mono">{releaseFact(song.release_date)}</span>
+        <span un-font="mono">{releaseFact(song.release_date)}</span>
       </Fact>
-      <Fact label="时长">{duration ? <span className="font-mono">{duration}</span> : "—"}</Fact>
+      <Fact label="时长">{duration ? <span un-font="mono">{duration}</span> : "—"}</Fact>
       <Fact label="状态">{status ?? "—"}</Fact>
       <Fact label="我的评分">
         {score == null ? (
-          <span className="text-fg-secondary">未评分</span>
+          <span un-text="fg-secondary">未评分</span>
         ) : (
-          <span className="inline-flex items-baseline gap-2">
-            <span className="font-mono text-sm">{score}</span>
-            {tier ? <span className="text-sm text-fg-muted">{tier}</span> : null}
+          <span un-inline-flex="~" un-items="baseline" un-gap="2">
+            <span un-text="sm" un-font="mono">
+              {score}
+            </span>
+            {tier ? <span un-text="sm fg-muted">{tier}</span> : null}
           </span>
         )}
       </Fact>

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SongDetail } from "@/lib/types/song";
+import { expectUn } from "./helpers/un-attrs";
 
 vi.mock("next/image", () => ({
   default: ({ alt, ...props }: { alt: string }) => (
@@ -98,7 +99,7 @@ describe("歌曲详情页", () => {
     expect(screen.getByText("流行")).toBeInTheDocument();
     expect(screen.getByText("华语")).toBeInTheDocument();
 
-    const facts = container.querySelector("dl.grid");
+    const facts = container.querySelector("dl[un-grid]");
     expect(facts).toBeTruthy();
     expect(within(facts as HTMLElement).getByText("发行")).toBeInTheDocument();
     expect(within(facts as HTMLElement).getByText("时长")).toBeInTheDocument();
@@ -107,13 +108,17 @@ describe("歌曲详情页", () => {
     expect(within(facts as HTMLElement).getByText("听过")).toBeInTheDocument();
     expect(within(facts as HTMLElement).getByText("8.5")).toBeInTheDocument();
     for (const value of facts!.querySelectorAll(":scope > div > dd")) {
-      expect(value).toHaveClass("min-h-11", "min-w-0", "flex", "items-center", "text-sm", "leading-5");
+      expectUn(value, "un-min", "h-11", "w-0");
+      expectUn(value, "un-flex", "~");
+      expectUn(value, "un-items", "center");
+      expectUn(value, "un-text", "sm");
+      expectUn(value, "un-leading", "5");
     }
 
     expect(screen.getByRole("heading", { level: 2, name: "演职" })).toBeInTheDocument();
     const artist = screen.getByRole("link", { name: "测试艺人" });
     expect(artist).toHaveAttribute("href", `/people/${personId}?from=${encodeURIComponent(`/music/${songId}`)}`);
-    expect(artist.className).toContain("min-h-11");
+    expectUn(artist, "un-min", "h-11");
 
     expect(screen.getAllByText("收录于").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /^测试专辑：夜航电台$/ })).toHaveAttribute(

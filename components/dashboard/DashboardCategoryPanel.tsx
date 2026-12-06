@@ -9,15 +9,15 @@ import type { MediaCard } from "@/lib/types";
 import { type CatalogDbMediaType } from "@/lib/media-types";
 
 const CategoryHeaderCards = dynamic(() => import("@/components/dashboard/CategoryHeaderCards"), {
-  loading: () => <div className="min-h-36 rounded-2xl bg-white/5 animate-pulse" />,
+  loading: () => <div un-min="h-36" un-bg="white/5" un-rounded="2xl" un-animate="pulse" />,
 });
 
 const MediaRuntimeCards = dynamic(() => import("@/components/dashboard/MediaRuntimeCards"), {
-  loading: () => <div className="min-h-36 rounded-2xl bg-white/5 animate-pulse" />,
+  loading: () => <div un-min="h-36" un-bg="white/5" un-rounded="2xl" un-animate="pulse" />,
 });
 
 const DistributionTop5Cards = dynamic(() => import("@/components/dashboard/DistributionTop5Cards"), {
-  loading: () => <div className="min-h-60 rounded-2xl bg-white/5 animate-pulse" />,
+  loading: () => <div un-min="h-60" un-bg="white/5" un-rounded="2xl" un-animate="pulse" />,
 });
 
 const MediaRow = dynamic(() => import("@/components/MediaRow"), {
@@ -68,7 +68,10 @@ export default function DashboardCategoryPanel({
       id={`dashboard-panel-${panelKey}`}
       role="tabpanel"
       aria-labelledby={`dashboard-tab-${panelKey}`}
-      className="animate-fade-in flex flex-col gap-4 md:gap-6"
+      un-flex="~ col"
+      un-gap="4"
+      un-animate="fade-in"
+      un-md="gap-6"
     >
       <CategoryHeaderCards
         year={selectedYear === "All Time" ? "全时段" : selectedYear}
@@ -88,7 +91,7 @@ export default function DashboardCategoryPanel({
 
       <DistributionTop5Cards distribution={distribution} />
 
-      <div className="section-stack mt-4">
+      <div className="section-stack" un-m="t-4">
         {isTopMediaLoading ? (
           <PosterRowSkeleton />
         ) : topMediaError && onRetryTopMedia ? (

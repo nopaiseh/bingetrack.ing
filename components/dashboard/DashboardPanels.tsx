@@ -84,9 +84,9 @@ export default function DashboardPanels({
       : [];
 
   return (
-    <div className="w-full">
+    <div un-w="full">
       {overviewErrors.map(([type, message]) => (
-        <div key={type} className="mb-6">
+        <div key={type} un-m="b-6">
           <TopMediaInlineError
             message={`${OVERVIEW_ERROR_LABELS[type]}：${message}`}
             onRetry={() => onRetryTopMedia(type)}
@@ -96,7 +96,12 @@ export default function DashboardPanels({
       {isTopMediaLoading && activeTab === "总览" && (
         <div
           role="status"
-          className="surface-muted mb-6 rounded-xl border border-white/10 px-4 py-3 text-sm text-fg-muted"
+          className="surface-muted"
+          un-p="x-4 y-3"
+          un-m="b-6"
+          un-text="sm fg-muted"
+          un-border="~ white/10"
+          un-rounded="xl"
         >
           正在加载 {selectedYear} 年度精选…
         </div>

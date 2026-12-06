@@ -34,7 +34,7 @@ export default function SongRelatedSection({
   return (
     <section aria-labelledby="song-related-heading">
       <SectionHeader id="song-related-heading" title="相关歌曲" />
-      <ul className="card-gap grid grid-cols-1 lg:grid-cols-2">
+      <ul className="card-gap" un-grid="~ cols-1" un-lg="grid-cols-2">
         {visible.map((song) => {
           const href = `${publicPathForDbType("music", song.id)}?from=${encodeURIComponent(`/music/${currentSongId}`)}`;
           const relation = buildRelatedSongRelationLabel(song.relations);
@@ -43,20 +43,28 @@ export default function SongRelatedSection({
             <li key={song.id}>
               <Link
                 href={href!}
-                className="focus-ring surface-control interactive-control flex min-h-11 items-center gap-3 rounded-xl p-2.5"
+                className="focus-ring surface-control interactive-control"
+                un-flex="~"
+                un-items="center"
+                un-gap="3"
+                un-min="h-11"
+                un-p="2.5"
+                un-rounded="xl"
               >
-                <span className="relative aspect-square w-14 shrink-0 overflow-hidden rounded-lg">
+                <span un-relative="~" un-shrink="0" un-overflow="hidden" un-aspect="square" un-w="14" un-rounded="lg">
                   {song.cover_url ? (
-                    <Image src={song.cover_url} alt="" fill sizes="56px" className="object-cover" />
+                    <Image src={song.cover_url} alt="" fill sizes="56px" un-object="cover" />
                   ) : (
                     <LetterTile title={song.title} decorative />
                   )}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium text-fg">{song.title}</span>
-                  <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-muted">
+                <span un-flex="1" un-min="w-0">
+                  <span un-block="~" un-text="fg" un-font="medium" un-truncate="~">
+                    {song.title}
+                  </span>
+                  <span un-flex="~ wrap" un-items="center" un-gap="x-2 y-0.5" un-m="t-0.5" un-text="xs fg-muted">
                     {relation ? <span>{relation}</span> : null}
-                    {year ? <span className="font-mono">{year}</span> : null}
+                    {year ? <span un-font="mono">{year}</span> : null}
                   </span>
                 </span>
               </Link>
@@ -67,7 +75,12 @@ export default function SongRelatedSection({
       {needsToggle ? (
         <button
           type="button"
-          className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-hover)]"
+          un-inline-flex="~"
+          un-items="center"
+          un-min="h-11"
+          un-m="t-3"
+          un-text="sm [var(--accent-hover)]"
+          un-font="medium"
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >

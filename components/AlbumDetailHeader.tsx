@@ -12,7 +12,12 @@ function SquarePoster({ title, coverUrl }: { title: string; coverUrl: string }) 
   return (
     <div
       data-poster
-      className="relative aspect-square w-full overflow-hidden rounded-xl shadow-[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
+      un-relative="~"
+      un-overflow="hidden"
+      un-aspect="square"
+      un-w="full"
+      un-rounded="xl"
+      un-shadow="[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
     >
       {coverUrl ? (
         <Image
@@ -20,7 +25,7 @@ function SquarePoster({ title, coverUrl }: { title: string; coverUrl: string }) 
           alt=""
           fill
           sizes="(max-width: 639px) 64px, 96px"
-          className="object-cover"
+          un-object="cover"
           preload
           fetchPriority="high"
         />
@@ -61,56 +66,62 @@ export default function AlbumDetailHeader({
   const metaItems = [
     artistLine ? <span key="artist">{artistLine}</span> : null,
     year ? (
-      <span key="year" className="font-mono text-fg-secondary">
+      <span key="year" un-text="fg-secondary" un-font="mono">
         {year}
       </span>
     ) : null,
     label ? <span key="label">{label}</span> : null,
     trackCount != null ? (
-      <span key="tracks" className="font-mono">
+      <span key="tracks" un-font="mono">
         {trackCount} 首
       </span>
     ) : null,
     score != null ? (
-      <span key="score" className="inline-flex items-baseline gap-1.5">
-        <span className="font-mono text-fg">{score}</span>
-        {tier ? <span className="text-fg-muted">{tier}</span> : null}
-        {ratedCount > 0 ? <span className="text-fg-muted">（{ratedCount} 首已评）</span> : null}
+      <span key="score" un-inline-flex="~" un-items="baseline" un-gap="1.5">
+        <span un-text="fg" un-font="mono">
+          {score}
+        </span>
+        {tier ? <span un-text="fg-muted">{tier}</span> : null}
+        {ratedCount > 0 ? <span un-text="fg-muted">（{ratedCount} 首已评）</span> : null}
       </span>
     ) : null,
     ownLabel ? (
-      <span key="own" className="font-medium text-[var(--accent-hover)]">
+      <span key="own" un-text="[var(--accent-hover)]" un-font="medium">
         {ownLabel}
       </span>
     ) : null,
     listenLabel ? (
-      <span key="listen" className="font-medium text-fg-secondary">
+      <span key="listen" un-text="fg-secondary" un-font="medium">
         {listenLabel}
       </span>
     ) : null,
   ].filter((item) => item != null);
 
   return (
-    <header className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
+    <header className="page-top" un-container="~" un-max="w-7xl" un-p="x-4 b-8" un-m="x-auto" un-sm="px-6" un-lg="px-8">
       <Suspense fallback={<DefaultMediaBackLink type="albums" />}>
         <MediaBackLink type="albums" />
       </Suspense>
 
-      <div className="flex items-start gap-4 sm:gap-5">
-        <div className="w-16 shrink-0 sm:w-24">
+      <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
+        <div un-shrink="0" un-w="16" un-sm="w-24">
           <SquarePoster title={media.title} coverUrl={media.cover_url} />
         </div>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-balance break-words text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+        <div un-flex="1" un-min="w-0">
+          <h1 un-text="balance 3xl fg" un-font="semibold" un-tracking="tight" un-break="words" un-sm="text-4xl">
             {media.title}
           </h1>
-          {alternate ? <p className="mt-1 text-sm text-fg-secondary">{alternate}</p> : null}
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+          {alternate ? (
+            <p un-m="t-1" un-text="sm fg-secondary">
+              {alternate}
+            </p>
+          ) : null}
+          <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-2" un-text="sm fg-muted">
             {metaItems.flatMap((item, index) =>
               index === 0
                 ? [item]
                 : [
-                    <span key={`dot-${index}`} aria-hidden="true" className="text-fg-subtle">
+                    <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
                       ·
                     </span>,
                     item,
@@ -118,7 +129,7 @@ export default function AlbumDetailHeader({
             )}
           </p>
           {hasTaxonomyTags ? (
-            <div className="mt-3 flex flex-wrap gap-2" aria-label="地区与语言">
+            <div un-flex="~ wrap" un-gap="2" un-m="t-3" aria-label="地区与语言">
               {regions.map((name) => (
                 <SearchTag key={`region-${name}`} label={name} category="region" />
               ))}
