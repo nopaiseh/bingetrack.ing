@@ -712,21 +712,28 @@ test(
 
     const releases = await fetchUpcomingReleasesServer();
     expect(releases.map((item) => item.id)).toEqual(["e1", "m1"]);
+    // row.title 有值（Echo）时 subtitle 仍只用季集编号，不拼接集名。
     expect(releases[0]).toMatchObject({
       kind: "episode",
       groupId: "s1",
       title: "Severance",
-      subtitle: "第 3 季 · 第 5 集 · Echo",
+      subtitle: "第 3 季 · 第 5 集",
       href: "/shows/s1/seasons/season-3",
       cover_url: "https://example.com/s.jpg",
       summary: "Office.",
     });
+    expect(releases[0].subtitle).not.toContain("Echo");
     expect(releases[1]).toMatchObject({ kind: "movie", href: "/movies/m1", releaseDate: "2026-10-09" });
 
     const movieQuery = state.executed.find((req) => req.table === "v_all_media" && (req.gtes?.length ?? 0) > 0);
     const seriesQuery = state.executed.find((req) => req.table === "v_all_media" && (req.ins?.length ?? 0) > 0);
+    const episodeQuery = state.executed.find((req) => req.table === "media_items");
     expect(movieQuery?.columns).toBe("id,type,title,sort_date,genres,languages,cover_url,summary");
     expect(seriesQuery?.columns).toBe("id,type,title,sort_date,genres,languages,cover_url,summary");
+    expect(episodeQuery?.columns).toBe(
+      "id,release_date,tv_episodes!inner(season_id,episode_number,tv_seasons!inner(season_number,series_id))",
+    );
+    expect(episodeQuery?.columns).not.toMatch(/(^|,)title(,|$)/);
     expect(movieQuery?.columns).not.toMatch(/rating|status|artists|authors|release_year/);
   },
 );

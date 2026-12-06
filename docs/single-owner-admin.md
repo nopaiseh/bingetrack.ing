@@ -25,7 +25,7 @@
 - `proxy.ts` 只为 `/manage`、`/settings`、`/auth` 刷新会话，并给这些响应加 `Cache-Control: private, no-store`。公开页面不读 Cookie，也就不会把会话写进公开缓存，也不会在那些页面上因空闲而清会话。已登录且路径会进入 proxy 时，proxy 只读取活动 Cookie：缺失、签名无效、用户不匹配或超过 30 分钟都会清除 Supabase 会话、把活动 Cookie 设为过期，并重定向到 `/`。`GET /auth/confirm` 不做这次检查，避免过期会话把一次性登录链接的查询串冲掉。`requireOwner()` 在渲染管理页和 Server Action 时再查一次同一枚 Cookie，失败同样登出、清掉活动 Cookie 并回到首页。`POST /auth/logout` 也会清掉它。proxy 不写入新的活动时间，因此令牌刷新、预取和 RSC 请求都不能延长空闲期限。合并后，还没有这枚 Cookie 的已有会话会在第一次访问 `/manage` 或 `/settings` 时被登出一次。
 - `/auth/dev-login` 只在 `next dev` 下可用，生产构建一律返回 404。
 - `/settings` 支持站长一键生成「Agent 临时登录链接」。生成时服务端读取 `SUPABASE_SECRET_KEY`，未设置则使用 `SUPABASE_SERVICE_ROLE_KEY`。链接形如 `/auth/confirm?token_hash=...&type=magiclink&next=/manage`，1 小时内有效，只能验证 1 次。Agent 打开后要点击「Continue / 继续登录」才会登录并进入 `/manage`。
-- `/auth/agent-login` 供远程浏览器 Agent（如 Muse / Grok Bot）在无法调用本地硬件 Passkey 时按固定口令登录。仅当服务端环境变量设置了 `AGENT_LOGIN_TOKEN`（同时配好 `OWNER_EMAIL`，以及 `SUPABASE_SECRET_KEY` 或 `SUPABASE_SERVICE_ROLE_KEY`）时启用；未设置口令时 GET 与 POST 一律返回 404。生产环境不设置 `AGENT_LOGIN_TOKEN`，接口保持关闭。口令只能放在 `POST /auth/agent-login` 的 `Authorization: Bearer <口令>` 里。`?next=/manage` 可以指定站内回跳，但查询串、JSON 和表单中的 `token` 一律返回 401，已启用时的 GET 返回 405。口令用 SHA-256 摘要做常量时间比较。通过后签发站长 Cookie 会话并 303 跳转。不要把口令放进 URL，否则会进入浏览器历史、访问日志和 Referer。
+- `/auth/agent-login` 供远程浏览器 Agent（Grok Bot）在无法调用本地硬件 Passkey 时按固定口令登录。仅当服务端环境变量设置了 `AGENT_LOGIN_TOKEN`（同时配好 `OWNER_EMAIL`，以及 `SUPABASE_SECRET_KEY` 或 `SUPABASE_SERVICE_ROLE_KEY`）时启用；未设置口令时 GET 与 POST 一律返回 404。生产环境不设置 `AGENT_LOGIN_TOKEN`，接口保持关闭。口令只能放在 `POST /auth/agent-login` 的 `Authorization: Bearer <口令>` 里。`?next=/manage` 可以指定站内回跳，但查询串、JSON 和表单中的 `token` 一律返回 401，已启用时的 GET 返回 405。口令用 SHA-256 摘要做常量时间比较。通过后签发站长 Cookie 会话并 303 跳转。不要把口令放进 URL，否则会进入浏览器历史、访问日志和 Referer。
 
 ## 首次上线步骤
 
