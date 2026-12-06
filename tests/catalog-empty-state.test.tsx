@@ -4,6 +4,7 @@ import CatalogEmptyState from "@/components/CatalogEmptyState";
 import MoviesCatalog from "@/app/movies/MoviesCatalog";
 import ShowsCatalog from "@/app/shows/ShowsCatalog";
 import type { MediaCard } from "@/lib/types";
+import { expectUn } from "./helpers/un-attrs";
 
 function movieCard(overrides: Partial<MediaCard> = {}): MediaCard {
   return {
@@ -27,7 +28,7 @@ describe("CatalogEmptyState", () => {
     expect(panel).not.toHaveAttribute("role");
     expect(panel?.className).toContain("border-dashed");
     expect(panel?.className).toContain("rounded-2xl");
-    expect(screen.getByText("还没有专辑。")).toHaveClass("text-sm", "text-fg-muted");
+    expectUn(screen.getByText("还没有专辑。"), "un-text", "sm", "fg-muted");
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
@@ -45,7 +46,8 @@ describe("CatalogEmptyState", () => {
     expect(screen.getByText("录入作品后，已看与想看会显示在这里。")).toBeInTheDocument();
     const link = screen.getByRole("link", { name: "去搜索" });
     expect(link).toHaveAttribute("href", "/search?type=movie");
-    expect(link).toHaveClass("focus-ring", "min-h-10");
+    expect(link).toHaveClass("focus-ring");
+    expectUn(link, "un-min", "h-10");
     expect(link).toHaveTextContent("去搜索 →");
     const arrow = link.querySelector("[aria-hidden='true']");
     expect(arrow).toBeTruthy();

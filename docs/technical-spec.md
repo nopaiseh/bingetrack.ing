@@ -119,8 +119,9 @@
 | R15 | 被测试、e2e 或 `globals.css` 选择器按名字引用的仓库类（`.search-media-card`、`.letter-tile`、`.mobile-tab-scrim`、`.upcoming-hero-poster-col` 等）留 `className`；属性断言用 `tests/helpers/un-attrs.ts` 的 `expectUn` |
 | R16 | 一个迁移 PR 只改本批清单内文件；除 `className`/`un-*` 外源码（逻辑、文案、结构、其他 props）零改动                                                                                                                     |
 | R17 | 写法以 `tools/translate.mjs` 的输出为准（方向合并进 `un-p`/`un-m`、`min`/`max` 合并、`"~"` 与带值写法合并、负值 `t--2`）；工具无法证明等价的 token 保持 class，不得用改值去凑                                          |
+| R18 | 不产出任何 CSS 的「死类」（如季页的 `lg:surface-muted`：仓库类没有响应式变体）原样留在 `className`，迁移 PR 不翻译、不删除；清理须另开 PR                                                                              |
 
-批 0 有意接受：`shadow-xs`×2、`wrap-break-word`×1（原 Wind3 静默无效，现生效）；`focus-ring` 用 blocklist 去掉 Uno 自动生成的环，只保留 `globals.css` 设计中的白色 `:focus-visible` 轮廓。详见根 README「样式约定」与批 0 PR 说明。批 1 起每批以 `verify-pr` 等价证明为验收。
+批 0 有意接受：`shadow-xs`×2、`wrap-break-word`×1（原 Wind3 静默无效，现生效）；`focus-ring` 用 blocklist 去掉 Uno 自动生成的环，只保留 `globals.css` 设计中的白色 `:focus-visible` 轮廓。详见根 README「样式约定」与批 0 PR 说明。批 1 起每批以 `verify-pr` 等价证明为验收；批 2 起另以 `substr` 脚本核对按属性子串匹配的选择器（R9）迁移前后命中一致。
 
 ### 数据缓存键
 

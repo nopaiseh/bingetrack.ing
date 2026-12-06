@@ -28,29 +28,45 @@ function AlbumPanel({
   });
 
   return (
-    <article className="surface-panel rounded-2xl card-pad">
-      <div className="flex items-start gap-3">
+    <article className="surface-panel card-pad" un-rounded="2xl">
+      <div un-flex="~" un-items="start" un-gap="3">
         <Link
           href={albumHref}
-          className="focus-ring relative block aspect-square w-14 shrink-0 overflow-hidden rounded-lg"
+          className="focus-ring"
+          un-block="~"
+          un-relative="~"
+          un-shrink="0"
+          un-overflow="hidden"
+          un-aspect="square"
+          un-w="14"
+          un-rounded="lg"
           aria-label={`专辑《${album.title}》`}
         >
           {album.cover_url ? (
-            <Image src={album.cover_url} alt="" fill sizes="56px" className="object-cover" />
+            <Image src={album.cover_url} alt="" fill sizes="56px" un-object="cover" />
           ) : (
             <LetterTile title={album.title} decorative />
           )}
         </Link>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-wide text-fg-muted">收录于</p>
+        <div un-flex="1" un-min="w-0">
+          <p un-text="xs fg-muted" un-font="medium" un-tracking="wide" un-uppercase="~">
+            收录于
+          </p>
           <Link
             href={albumHref}
-            className="focus-ring mt-0.5 block rounded text-base font-semibold text-fg underline-offset-4 hover:underline"
+            className="focus-ring"
+            un-block="~"
+            un-m="t-0.5"
+            un-text="base fg"
+            un-font="semibold"
+            un-rounded="~"
+            un-underline-offset="4"
+            un-hover="underline"
           >
             {album.title}
           </Link>
           {meta.length > 0 ? (
-            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+            <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-1" un-text="sm fg-muted">
               {meta.flatMap((item, index) => {
                 const node = (
                   <span key={`item-${index}`} className={/^\d{4}$/.test(item) ? "font-mono" : undefined}>
@@ -59,7 +75,7 @@ function AlbumPanel({
                 );
                 if (index === 0) return [node];
                 return [
-                  <span key={`dot-${index}`} aria-hidden="true" className="text-fg-subtle">
+                  <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
                     ·
                   </span>,
                   node,
@@ -71,7 +87,7 @@ function AlbumPanel({
       </div>
 
       {tracks.length > 0 ? (
-        <ol className="mt-4 divide-y divide-[var(--border)] border-t border-[var(--border)]" aria-label="曲目">
+        <ol un-m="t-4" un-divide="y [var(--border)]" un-border="t [var(--border)]" aria-label="曲目">
           {tracks.map((track) => {
             const num = formatAlbumTrackNumber(track);
             const duration = formatTrackDuration(track.duration_seconds);
@@ -82,12 +98,30 @@ function AlbumPanel({
             if (track.isCurrent) {
               return (
                 <li key={track.id} className={rowClass} aria-current="true">
-                  <span className="w-8 shrink-0 font-mono text-fg-muted">{num}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium text-fg">{track.title}</span>
-                  <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--accent-hover)]">
+                  <span un-shrink="0" un-w="8" un-text="fg-muted" un-font="mono">
+                    {num}
+                  </span>
+                  <span un-flex="1" un-min="w-0" un-text="fg" un-font="medium" un-truncate="~">
+                    {track.title}
+                  </span>
+                  <span
+                    un-inline-flex="~"
+                    un-items="center"
+                    un-shrink="0"
+                    un-p="x-2 y-0.5"
+                    un-text="xs [var(--accent-hover)]"
+                    un-font="medium"
+                    un-bg="[var(--accent-soft)]"
+                    un-border="~ [var(--accent-border)]"
+                    un-rounded="full"
+                  >
                     当前
                   </span>
-                  {duration ? <span className="shrink-0 font-mono text-fg-secondary">{duration}</span> : null}
+                  {duration ? (
+                    <span un-shrink="0" un-text="fg-secondary" un-font="mono">
+                      {duration}
+                    </span>
+                  ) : null}
                 </li>
               );
             }
@@ -99,9 +133,17 @@ function AlbumPanel({
                   href={href!}
                   className={`focus-ring ${rowClass} rounded-r transition-colors hover:bg-[var(--surface-3)]`}
                 >
-                  <span className="w-8 shrink-0 font-mono text-fg-muted">{num}</span>
-                  <span className="min-w-0 flex-1 truncate font-medium text-fg">{track.title}</span>
-                  {duration ? <span className="shrink-0 font-mono text-fg-secondary">{duration}</span> : null}
+                  <span un-shrink="0" un-w="8" un-text="fg-muted" un-font="mono">
+                    {num}
+                  </span>
+                  <span un-flex="1" un-min="w-0" un-text="fg" un-font="medium" un-truncate="~">
+                    {track.title}
+                  </span>
+                  {duration ? (
+                    <span un-shrink="0" un-text="fg-secondary" un-font="mono">
+                      {duration}
+                    </span>
+                  ) : null}
                 </Link>
               </li>
             );
@@ -111,7 +153,15 @@ function AlbumPanel({
 
       <Link
         href={albumHref}
-        className="focus-ring mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[var(--accent-hover)] underline-offset-4 hover:underline"
+        className="focus-ring"
+        un-inline-flex="~"
+        un-items="center"
+        un-min="h-11"
+        un-m="t-4"
+        un-text="sm [var(--accent-hover)]"
+        un-font="medium"
+        un-underline-offset="4"
+        un-hover="underline"
       >
         查看整张专辑 ›
       </Link>
@@ -130,7 +180,7 @@ export default function SongAlbumsSection({
   if (albums.length === 0) return null;
 
   return (
-    <section className="space-y-4" aria-label="收录于">
+    <section un-space="y-4" aria-label="收录于">
       {albums.map((album) => (
         <AlbumPanel key={album.id} album={album} song={song} />
       ))}

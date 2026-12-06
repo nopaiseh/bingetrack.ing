@@ -36,6 +36,7 @@ import {
   getCachedSeasonsBySeriesId,
 } from "@/lib/functions/cached-media";
 import { SITE_URL } from "@/lib/site";
+import { expectUn } from "./helpers/un-attrs";
 
 const seriesId = "50000000-0000-4000-8000-000000000002";
 const seasonId = "50000000-0000-4000-8000-000000000003";
@@ -206,14 +207,18 @@ describe("SeasonPage", () => {
   it("无海报头部占满宽度，统计收成一行，长简介可展开", async () => {
     season.summary = "本季从摸索走到定型。".repeat(10);
     const { container } = render(await SeasonPage({ params: Promise.resolve({ id: seriesId, seasonId }) }));
-    expect(container.querySelector("header")).toHaveClass("rounded-3xl", "min-w-0", "px-5");
+    const header = container.querySelector("header");
+    expectUn(header, "un-rounded", "3xl");
+    expectUn(header, "un-min", "w-0");
+    expectUn(header, "un-p", "x-5");
     expect(container.querySelector("[data-poster]")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1, name: "城市信号 第一季" })).toHaveClass(
-      "text-2xl",
-      "sm:text-4xl",
-      "lg:text-5xl",
-    );
-    expect(screen.getByRole("region", { name: "本季统计" })).toHaveClass("whitespace-nowrap", "lg:grid");
+    const title = screen.getByRole("heading", { level: 1, name: "城市信号 第一季" });
+    expectUn(title, "un-text", "2xl");
+    expectUn(title, "un-sm", "text-4xl");
+    expectUn(title, "un-lg", "text-5xl");
+    const stats = screen.getByRole("region", { name: "本季统计" });
+    expectUn(stats, "un-whitespace", "nowrap");
+    expectUn(stats, "un-lg", "grid");
     expect(screen.getByText(/本季从摸索走到定型/)).toHaveClass("min-w-0", "line-clamp-4");
     expect(screen.getByText(/本季从摸索走到定型/)).not.toHaveClass("max-w-[70ch]");
     expect(screen.getByRole("heading", { level: 2, name: "本季简介" })).toBeInTheDocument();
