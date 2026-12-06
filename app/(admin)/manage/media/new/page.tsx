@@ -39,9 +39,9 @@ export default async function NewMediaPage({
     nextNumber = Math.min(100000, ((data as unknown as { track_number: number }[])?.[0]?.track_number ?? 0) + 1);
   }
   return (
-    <section className="admin-edit-page space-y-6">
+    <section className="admin-edit-page" un-space="y-6">
       <nav aria-label="面包屑">
-        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-fg-secondary">
+        <ol un-flex="~ wrap" un-items="center" un-gap="1.5" un-text="sm fg-secondary">
           <li>内容</li>
           <li aria-hidden="true">/</li>
           <li>

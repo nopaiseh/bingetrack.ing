@@ -72,7 +72,12 @@ function FloatingResults({
           event.preventDefault();
         }}
         style={position}
-        className="surface-overlay custom-scrollbar fixed z-50 overflow-y-auto rounded-xl p-2"
+        className="surface-overlay custom-scrollbar"
+        un-fixed="~"
+        un-z="50"
+        un-overflow="y-auto"
+        un-p="2"
+        un-rounded="xl"
       >
         {children}
       </div>
@@ -257,16 +262,20 @@ export default function ChoicePicker({
   const results = (
     <>
       {loading && (
-        <p role="status" className="p-2 text-sm text-fg-muted">
+        <p role="status" un-p="2" un-text="sm fg-muted">
           正在搜索…
         </p>
       )}
       {error && (
-        <p role="alert" className="p-2 text-sm text-red-300">
+        <p role="alert" un-p="2" un-text="sm red-300">
           {error}
         </p>
       )}
-      {!loading && !error && choices.length === 0 && <p className="p-2 text-sm text-fg-muted">没有匹配资料</p>}
+      {!loading && !error && choices.length === 0 && (
+        <p un-p="2" un-text="sm fg-muted">
+          没有匹配资料
+        </p>
+      )}
       {options.length > 0 && (
         <div id={resultsId} role="listbox" aria-label={`${label}搜索结果`}>
           {options.map(({ choice, create }, index) => (
@@ -285,10 +294,15 @@ export default function ChoicePicker({
               {create ? (
                 <>
                   <span
-                    className="i-material-symbols-add-rounded size-4 shrink-0 text-[var(--accent)]"
+                    className="i-material-symbols-add-rounded"
+                    un-shrink="0"
+                    un-size="4"
+                    un-text="[var(--accent)]"
                     aria-hidden="true"
                   />
-                  <span className="min-w-0 break-words">新增并关联「{newName}」</span>
+                  <span un-min="w-0" un-break="words">
+                    新增并关联「{newName}」
+                  </span>
                 </>
               ) : (
                 <>
@@ -298,12 +312,21 @@ export default function ChoicePicker({
                       width={28}
                       height={42}
                       alt=""
-                      className="h-10 w-7 shrink-0 rounded object-cover shadow-xs"
+                      un-shrink="0"
+                      un-object="cover"
+                      un-w="7"
+                      un-h="10"
+                      un-rounded="~"
+                      un-shadow="xs"
                     />
                   )}
-                  <span className="min-w-0 break-words font-medium">
+                  <span un-min="w-0" un-font="medium" un-break="words">
                     {choice.name}
-                    {choice.detail && <span className="block text-xs font-normal text-fg-muted">{choice.detail}</span>}
+                    {choice.detail && (
+                      <span un-block="~" un-text="xs fg-muted" un-font="normal">
+                        {choice.detail}
+                      </span>
+                    )}
                   </span>
                 </>
               )}
@@ -311,7 +334,7 @@ export default function ChoicePicker({
           ))}
         </div>
       )}
-      <p className="mt-1 border-t border-white/5 p-2 text-sm text-fg-muted">
+      <p un-p="2" un-m="t-1" un-text="sm fg-muted" un-border="t white/5">
         {allowCreate ? "新名称将在保存资料时创建。" : "最多显示 20 项，可输入完整标题缩小范围。"}
       </p>
     </>
@@ -321,31 +344,56 @@ export default function ChoicePicker({
     return (
       <div
         ref={root}
-        className="relative min-w-0"
+        un-relative="~"
+        un-min="w-0"
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget) && !list.current?.contains(event.relatedTarget))
             setOpen(false);
         }}
       >
         <input type="hidden" name={name} value={selected[0]?.id ?? ""} />
-        <div className="mb-1.5 flex items-center justify-between">
+        <div un-flex="~" un-items="center" un-justify="between" un-m="b-1.5">
           <label htmlFor={selected.length > 0 ? undefined : listId}>{label}</label>
           {required && <span className="edit-required">必填</span>}
         </div>
         {selected.length > 0 ? (
-          <div className="flex h-[42px] items-center justify-between gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm">
-            <div className="flex min-w-0 items-center gap-2">
+          <div
+            un-flex="~"
+            un-items="center"
+            un-justify="between"
+            un-gap="2"
+            un-h="[42px]"
+            un-p="x-3 y-2"
+            un-text="sm"
+            un-bg="white/5"
+            un-border="~ white/15"
+            un-rounded="xl"
+          >
+            <div un-flex="~" un-items="center" un-gap="2" un-min="w-0">
               <span
-                className="i-material-symbols-folder-rounded size-4 shrink-0 text-[var(--accent)]"
+                className="i-material-symbols-folder-rounded"
+                un-shrink="0"
+                un-size="4"
+                un-text="[var(--accent)]"
                 aria-hidden="true"
               />
-              <span className="truncate font-medium text-white">{selected[0].name}</span>
-              {selected[0].detail && <span className="truncate text-xs text-fg-muted">({selected[0].detail})</span>}
+              <span un-text="white" un-font="medium" un-truncate="~">
+                {selected[0].name}
+              </span>
+              {selected[0].detail && (
+                <span un-text="xs fg-muted" un-truncate="~">
+                  ({selected[0].detail})
+                </span>
+              )}
             </div>
             <button
               type="button"
               aria-label={`更换${label}：当前为${selected[0].name}`}
-              className="!min-h-0 !border-0 !bg-transparent !p-1 text-xs text-fg-muted transition-colors hover:text-white shrink-0"
+              className="!min-h-0 !border-0 !bg-transparent !p-1"
+              un-shrink="0"
+              un-text="xs fg-muted"
+              un-transition="colors"
+              un-hover="text-white"
               onClick={() => {
                 change([]);
                 setTerm("");
@@ -377,12 +425,25 @@ export default function ChoicePicker({
   const chipItems = selected.map((item, index) => (
     <li key={item.id} className={`admin-tag-chip group/chip max-w-full ${compact ? "!py-0.5" : ""}`}>
       {sortable && (
-        <span className="rounded bg-white/10 px-1 py-0.5 font-mono text-sm font-medium leading-none text-fg-secondary">
+        <span
+          un-p="x-1 y-0.5"
+          un-text="sm fg-secondary"
+          un-font="mono medium"
+          un-leading="none"
+          un-bg="white/10"
+          un-rounded="~"
+        >
           #{index + 1}
         </span>
       )}
-      <span className="break-words font-medium">{item.name}</span>
-      {byId && item.detail && <span className="break-words text-sm text-fg-muted">({item.detail})</span>}
+      <span un-font="medium" un-break="words">
+        {item.name}
+      </span>
+      {byId && item.detail && (
+        <span un-text="sm fg-muted" un-break="words">
+          ({item.detail})
+        </span>
+      )}
       {withCharacter && (
         <input
           className="admin-chip-character"
@@ -395,16 +456,23 @@ export default function ChoicePicker({
         />
       )}
       {sortable ? (
-        <div className="ml-1 flex items-center gap-0.5 border-l border-white/15 pl-1">
+        <div un-flex="~" un-items="center" un-gap="0.5" un-p="l-1" un-m="l-1" un-border="l white/15">
           {index > 0 && (
             <button
               type="button"
               title={`前移${item.name}`}
               aria-label={`上移${item.name}`}
-              className="inline-flex size-4.5 items-center justify-center rounded text-fg-muted hover:bg-white/15 hover:text-white transition-colors"
+              un-inline-flex="~"
+              un-items="center"
+              un-justify="center"
+              un-size="4.5"
+              un-text="fg-muted"
+              un-rounded="~"
+              un-transition="colors"
+              un-hover="bg-white/15 text-white"
               onClick={() => move(index, index - 1)}
             >
-              <span className="i-material-symbols-chevron-left-rounded size-3.5" aria-hidden="true" />
+              <span className="i-material-symbols-chevron-left-rounded" un-size="3.5" aria-hidden="true" />
             </button>
           )}
           {index < selected.length - 1 && (
@@ -412,20 +480,34 @@ export default function ChoicePicker({
               type="button"
               title={`后移${item.name}`}
               aria-label={`下移${item.name}`}
-              className="inline-flex size-4.5 items-center justify-center rounded text-fg-muted hover:bg-white/15 hover:text-white transition-colors"
+              un-inline-flex="~"
+              un-items="center"
+              un-justify="center"
+              un-size="4.5"
+              un-text="fg-muted"
+              un-rounded="~"
+              un-transition="colors"
+              un-hover="bg-white/15 text-white"
               onClick={() => move(index, index + 1)}
             >
-              <span className="i-material-symbols-chevron-right-rounded size-3.5" aria-hidden="true" />
+              <span className="i-material-symbols-chevron-right-rounded" un-size="3.5" aria-hidden="true" />
             </button>
           )}
           <button
             type="button"
             title={`移除关联：${item.name}`}
             aria-label={`移除关联：${item.name}`}
-            className="inline-flex size-4.5 items-center justify-center rounded text-fg-muted hover:bg-rose-500/20 hover:text-rose-300 transition-colors"
+            un-inline-flex="~"
+            un-items="center"
+            un-justify="center"
+            un-size="4.5"
+            un-text="fg-muted"
+            un-rounded="~"
+            un-transition="colors"
+            un-hover="bg-rose-500/20 text-rose-300"
             onClick={() => change(selected.filter((value) => value.id !== item.id))}
           >
-            <span className="i-material-symbols-close-rounded size-3.5" aria-hidden="true" />
+            <span className="i-material-symbols-close-rounded" un-size="3.5" aria-hidden="true" />
           </button>
         </div>
       ) : (
@@ -433,10 +515,18 @@ export default function ChoicePicker({
           type="button"
           title={`移除关联：${item.name}`}
           aria-label={`移除关联：${item.name}`}
-          className="ml-0.5 inline-flex size-4 items-center justify-center rounded-full text-fg-muted hover:bg-rose-500/20 hover:text-rose-300 transition-colors"
+          un-inline-flex="~"
+          un-items="center"
+          un-justify="center"
+          un-size="4"
+          un-m="l-0.5"
+          un-text="fg-muted"
+          un-rounded="full"
+          un-transition="colors"
+          un-hover="bg-rose-500/20 text-rose-300"
           onClick={() => change(selected.filter((value) => value.id !== item.id))}
         >
-          <span className="i-material-symbols-close-rounded size-3" aria-hidden="true" />
+          <span className="i-material-symbols-close-rounded" un-size="3" aria-hidden="true" />
         </button>
       )}
     </li>
@@ -448,7 +538,7 @@ export default function ChoicePicker({
 
   const limitHint =
     maxSelections != null ? (
-      <span className="edit-hint font-mono">
+      <span className="edit-hint" un-font="mono">
         {selected.length}/{maxSelections}
       </span>
     ) : null;
@@ -503,18 +593,24 @@ export default function ChoicePicker({
                 }
               }}
             >
-              <span className="i-material-symbols-drag-indicator size-5" aria-hidden="true" />
+              <span className="i-material-symbols-drag-indicator" un-size="5" aria-hidden="true" />
             </button>
-            <span className="edit-cast-index font-mono" aria-hidden="true">
+            <span className="edit-cast-index" un-font="mono" aria-hidden="true">
               {index + 1}
             </span>
             <span className="edit-cast-person">
               <span className="edit-cast-mark" style={{ backgroundColor: listTint(item.name) }} aria-hidden="true">
                 {listInitial(item.name)}
               </span>
-              <span className="min-w-0">
-                <span className="block break-words font-medium">{item.name}</span>
-                {item.detail && <span className="block break-words text-sm text-fg-secondary">{item.detail}</span>}
+              <span un-min="w-0">
+                <span un-block="~" un-font="medium" un-break="words">
+                  {item.name}
+                </span>
+                {item.detail && (
+                  <span un-block="~" un-text="sm fg-secondary" un-break="words">
+                    {item.detail}
+                  </span>
+                )}
               </span>
             </span>
             {withCharacter && (
@@ -536,7 +632,7 @@ export default function ChoicePicker({
                 disabled={index === 0}
                 onClick={() => move(index, index - 1)}
               >
-                <span className="i-material-symbols-keyboard-arrow-up-rounded size-5" aria-hidden="true" />
+                <span className="i-material-symbols-keyboard-arrow-up-rounded" un-size="5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -545,7 +641,7 @@ export default function ChoicePicker({
                 disabled={index === selected.length - 1}
                 onClick={() => move(index, index + 1)}
               >
-                <span className="i-material-symbols-keyboard-arrow-down-rounded size-5" aria-hidden="true" />
+                <span className="i-material-symbols-keyboard-arrow-down-rounded" un-size="5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -553,7 +649,7 @@ export default function ChoicePicker({
                 aria-label={`移除关联：${item.name}`}
                 onClick={() => change(selected.filter((value) => value.id !== item.id))}
               >
-                <span className="i-material-symbols-close-rounded size-5" aria-hidden="true" />
+                <span className="i-material-symbols-close-rounded" un-size="5" aria-hidden="true" />
               </button>
             </span>
           </li>
@@ -610,16 +706,16 @@ export default function ChoicePicker({
       ) : compact || inline ? (
         <div className="edit-inline-label">
           <label htmlFor={listId}>{label}</label>
-          <span className="flex items-center gap-2">
+          <span un-flex="~" un-items="center" un-gap="2">
             {limitHint}
             {required ? <span className="edit-required">必填</span> : null}
           </span>
         </div>
       ) : (
-        <div className="mb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+        <div un-flex="~" un-items="center" un-justify="between" un-m="b-3">
+          <div un-flex="~" un-items="center" un-gap="2">
             {icon && <span className={`${icon} size-4 text-[var(--accent)] shrink-0`} aria-hidden="true" />}
-            <label htmlFor={listId} className="cursor-pointer font-medium text-sm text-fg">
+            <label htmlFor={listId} un-text="sm fg" un-font="medium" un-cursor="pointer">
               {label}
             </label>
             <span
@@ -648,8 +744,16 @@ export default function ChoicePicker({
             if (!atMax) input.current?.focus();
           }}
         >
-          {selected.length > 0 ? <ul className="flex flex-wrap gap-1.5">{chipItems}</ul> : null}
-          {atMax ? <span className="px-1 text-xs text-fg-muted">已满</span> : null}
+          {selected.length > 0 ? (
+            <ul un-flex="~ wrap" un-gap="1.5">
+              {chipItems}
+            </ul>
+          ) : null}
+          {atMax ? (
+            <span un-p="x-1" un-text="xs fg-muted">
+              已满
+            </span>
+          ) : null}
           <input
             {...comboboxProps}
             placeholder={searchPlaceholder}
@@ -670,7 +774,15 @@ export default function ChoicePicker({
           ) : null}
           {!inline && (
             <span
-              className="i-material-symbols-search-rounded pointer-events-none absolute left-3 top-1/2 z-10 size-4 -translate-y-1/2 text-fg-subtle"
+              className="i-material-symbols-search-rounded"
+              un-absolute="~"
+              un-top="1/2"
+              un-left="3"
+              un-z="10"
+              un-size="4"
+              un-text="fg-subtle"
+              un-pointer-events="none"
+              un-translate-y="-1/2"
               aria-hidden="true"
             />
           )}

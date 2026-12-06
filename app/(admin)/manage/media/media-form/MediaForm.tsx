@@ -176,7 +176,7 @@ export default function MediaForm({
           {locked ? <input type="hidden" name="type" value={type} /> : null}
 
           <div className="edit-toolbar">
-            <div className="min-w-0">
+            <div un-min="w-0">
               <div className="edit-back">
                 {parent ? (
                   <Link href={`/manage/media/${parent.id}?type=${parent.type}`}>← {parent.name}</Link>
@@ -185,12 +185,18 @@ export default function MediaForm({
                 )}
               </div>
               <div className="edit-title-row">
-                <h1 className="admin-heading break-words">{heading}</h1>
+                <h1 className="admin-heading" un-break="words">
+                  {heading}
+                </h1>
                 <span className="edit-type-badge">{mediaTypes[type]}</span>
                 {locked ? <span className="sr-only">媒体类型</span> : null}
                 {dirty ? <span className="edit-dirty">有未保存的更改</span> : null}
               </div>
-              {meta ? <p className="edit-hint mt-1">{meta}</p> : null}
+              {meta ? (
+                <p className="edit-hint" un-m="t-1">
+                  {meta}
+                </p>
+              ) : null}
             </div>
             <div className="edit-toolbar-actions">
               {publicHref ? (
@@ -291,7 +297,7 @@ export default function MediaForm({
                   <dl className="edit-record-list">
                     <div>
                       <dt>ID</dt>
-                      <dd className="font-mono">{item.id}</dd>
+                      <dd un-font="mono">{item.id}</dd>
                     </div>
                   </dl>
                 </section>

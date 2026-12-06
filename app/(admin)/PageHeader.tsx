@@ -16,15 +16,25 @@ export default function PageHeader({
   descriptionClassName?: string;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <div className="min-w-0">
-        {eyebrow ? <div className="mb-1 text-sm text-fg-secondary">{eyebrow}</div> : null}
-        <h1 className="admin-heading break-words">{title}</h1>
+    <header un-flex="~ wrap" un-items="center" un-justify="between" un-gap="x-4 y-3" un-m="b-6">
+      <div un-min="w-0">
+        {eyebrow ? (
+          <div un-m="b-1" un-text="sm fg-secondary">
+            {eyebrow}
+          </div>
+        ) : null}
+        <h1 className="admin-heading" un-break="words">
+          {title}
+        </h1>
         {description ? (
           <p className={`mt-1 max-w-3xl text-sm leading-6 text-fg-secondary ${descriptionClassName}`}>{description}</p>
         ) : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div un-flex="~ wrap" un-items="center" un-gap="2" un-shrink="0">
+          {actions}
+        </div>
+      ) : null}
     </header>
   );
 }
@@ -33,7 +43,7 @@ export default function PageHeader({
 export function AdminCrumb({ current }: { current: string }) {
   return (
     <nav aria-label="面包屑">
-      <ol className="flex items-center gap-1.5">
+      <ol un-flex="~" un-items="center" un-gap="1.5">
         <li>内容</li>
         <li aria-hidden="true">/</li>
         <li>{current}</li>

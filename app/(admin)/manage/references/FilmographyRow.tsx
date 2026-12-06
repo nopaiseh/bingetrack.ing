@@ -25,48 +25,80 @@ export default function FilmographyRow({
       : null;
   const character =
     characters.length > 0 ? (
-      <span className="text-fg-secondary">饰 {characters.join("、")}</span>
+      <span un-text="fg-secondary">饰 {characters.join("、")}</span>
     ) : roles.includes("actor") ? (
-      <span className="surface-muted rounded-full border border-white/10 px-2.5 py-0.5 text-xs text-fg-muted">
+      <span className="surface-muted" un-p="x-2.5 y-0.5" un-text="xs fg-muted" un-border="~ white/10" un-rounded="full">
         未填角色
       </span>
     ) : null;
   const roleText =
-    showRoles && roles.length > 0 ? (
-      <span className="text-xs text-fg-muted">{roles.map(roleLabel).join("、")}</span>
-    ) : null;
+    showRoles && roles.length > 0 ? <span un-text="xs fg-muted">{roles.map(roleLabel).join("、")}</span> : null;
   return (
-    <li className="group relative grid grid-cols-[3rem_2rem_minmax(0,1fr)] items-center gap-x-4 px-4 py-3 transition-colors hover:bg-white/5 sm:grid-cols-[3.5rem_2rem_minmax(0,1fr)_minmax(0,14rem)] sm:px-5">
-      <span className="font-mono text-base text-white" title={media.release_date ?? undefined}>
+    <li
+      className="group"
+      un-grid="~ cols-[3rem_2rem_minmax(0,1fr)]"
+      un-relative="~"
+      un-items="center"
+      un-gap="x-4"
+      un-p="x-4 y-3"
+      un-transition="colors"
+      un-sm="grid-cols-[3.5rem_2rem_minmax(0,1fr)_minmax(0,14rem)] px-5"
+      un-hover="bg-white/5"
+    >
+      <span un-text="base white" un-font="mono" title={media.release_date ?? undefined}>
         {showYear ? (media.release_date?.slice(0, 4) ?? "—") : ""}
       </span>
       {media.cover_url ? (
-        <Image src={media.cover_url} alt="" width={32} height={48} className="h-12 w-8 rounded object-cover" />
+        <Image
+          src={media.cover_url}
+          alt=""
+          width={32}
+          height={48}
+          un-object="cover"
+          un-w="8"
+          un-h="12"
+          un-rounded="~"
+        />
       ) : (
-        <span className="relative h-12 w-8 overflow-hidden rounded">
+        <span un-relative="~" un-overflow="hidden" un-w="8" un-h="12" un-rounded="~">
           <LetterTile title={media.title} decorative />
         </span>
       )}
-      <div className="min-w-0">
+      <div un-min="w-0">
         <Link
           href={`/manage/media/${media.id}`}
-          className="block break-words font-medium text-white transition-colors after:absolute after:inset-0 group-hover:text-[var(--accent-hover)]"
+          un-block="~"
+          un-text="white"
+          un-font="medium"
+          un-break="words"
+          un-transition="colors"
+          un-after="absolute inset-0"
+          un-group-hover="text-[var(--accent-hover)]"
         >
           {media.title}
         </Link>
         {(media.alternate_title || context) && (
-          <p className="break-words text-xs text-fg-muted">
+          <p un-text="xs fg-muted" un-break="words">
             {[media.alternate_title, context].filter(Boolean).join(" · ")}
           </p>
         )}
         {(character || roleText) && (
-          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm sm:hidden">
+          <p un-flex="~ wrap" un-items="center" un-gap="2" un-m="t-1" un-text="sm" un-sm="hidden">
             {roleText}
             {character}
           </p>
         )}
       </div>
-      <p className="hidden min-w-0 flex-col items-end gap-1 break-words text-right text-sm sm:flex">
+      <p
+        un-hidden="~"
+        un-flex="col"
+        un-items="end"
+        un-gap="1"
+        un-min="w-0"
+        un-text="right sm"
+        un-break="words"
+        un-sm="flex"
+      >
         {roleText}
         {character}
       </p>

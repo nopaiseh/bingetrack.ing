@@ -81,10 +81,17 @@ export function JumpNumberField({
     );
   }
   return (
-    <label className="relative">
+    <label un-relative="~">
       <span className="sr-only">{label}</span>
       <span
-        className="i-material-symbols-search-rounded pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-subtle"
+        className="i-material-symbols-search-rounded"
+        un-absolute="~"
+        un-top="1/2"
+        un-left="3"
+        un-size="4"
+        un-text="fg-subtle"
+        un-pointer-events="none"
+        un-translate-y="-1/2"
         aria-hidden="true"
       />
       {input}
@@ -116,8 +123,8 @@ export function StructureWorkspaceShell({
   }, [clearAddParam]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-      <div className="min-w-0 space-y-6">
+    <div un-grid="~" un-gap="8" un-lg="grid-cols-[minmax(0,1fr)_20rem] items-start">
+      <div un-min="w-0" un-space="y-6">
         {header}
         {strip}
         {children}

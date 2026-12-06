@@ -8,7 +8,7 @@ import { ActionNotice } from "../StatusModal";
 export default function ConfirmSuspiciousName({ itemId, confirmedName }: { itemId: string; confirmedName: string }) {
   const [state, action, pending] = useActionState(confirmSuspiciousName, {});
   return (
-    <form action={action} className="shrink-0">
+    <form action={action} un-shrink="0">
       <input type="hidden" name="item_id" value={itemId} />
       <input type="hidden" name="confirmed_name" value={confirmedName} />
       <ActionNotice state={state} />

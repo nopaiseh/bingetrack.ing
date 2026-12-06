@@ -95,7 +95,7 @@ function ListThumb({ src, title }: { src?: string | null; title: string }) {
   const cover = src ? allowedCover(src) : null;
   if (!cover || failed) {
     return (
-      <span className="admin-list-mark overflow-hidden p-0">
+      <span className="admin-list-mark" un-overflow="hidden" un-p="0">
         <LetterTile title={title} decorative />
       </span>
     );
@@ -276,7 +276,7 @@ export default function AdminList({
             />
           </div>
           {chips ? (
-            <div role="group" aria-label={chips.label} className="flex flex-wrap gap-2">
+            <div role="group" aria-label={chips.label} un-flex="~ wrap" un-gap="2">
               {chips.options.map((option) => {
                 const pressed = (filters[chips.name] ?? "") === option.value;
                 return (
@@ -310,7 +310,7 @@ export default function AdminList({
             </div>
           ))}
         </div>
-        <p className="text-sm text-fg-secondary">输入即筛选，无需点「应用」</p>
+        <p un-text="sm fg-secondary">输入即筛选，无需点「应用」</p>
       </div>
 
       {notice ? (
@@ -324,10 +324,10 @@ export default function AdminList({
 
       {selected.size > 0 ? (
         <div className="admin-bulk-bar" role="region" aria-label="批量操作">
-          <p className="text-sm font-medium text-fg" aria-live="polite">
-            已选 <span className="font-mono">{selected.size}</span> {noun}
+          <p un-text="sm fg" un-font="medium" aria-live="polite">
+            已选 <span un-font="mono">{selected.size}</span> {noun}
           </p>
-          <div className="flex flex-wrap items-center gap-2">
+          <div un-flex="~ wrap" un-items="center" un-gap="2">
             {(wired ? liveActions(wired) : actions).map((action) =>
               wired ? (
                 <button
@@ -346,21 +346,16 @@ export default function AdminList({
               ),
             )}
           </div>
-          <button
-            type="button"
-            className="ml-auto"
-            onClick={() => setSelected(new Set())}
-            disabled={pendingAction !== null}
-          >
+          <button type="button" un-m="l-auto" onClick={() => setSelected(new Set())} disabled={pendingAction !== null}>
             取消选择
           </button>
         </div>
       ) : null}
 
-      <div className="surface-panel overflow-hidden rounded-2xl">
+      <div className="surface-panel" un-overflow="hidden" un-rounded="2xl">
         {rows.length > 0 ? (
           <>
-            <div className="flex items-center gap-3 border-b border-[var(--border)] px-1 sm:px-2">
+            <div un-flex="~" un-items="center" un-gap="3" un-p="x-1" un-border="b [var(--border)]" un-sm="px-2">
               <label className="admin-check" htmlFor={selectAllId}>
                 <input
                   ref={selectAllRef}
@@ -373,7 +368,9 @@ export default function AdminList({
               </label>
               <div className="admin-list-head" aria-hidden="true">
                 <span className="admin-list-thumb-spacer" />
-                <span className="min-w-0 flex-1">标题</span>
+                <span un-flex="1" un-min="w-0">
+                  标题
+                </span>
                 {columns.map((column) => (
                   <span key={column.key} className={column.className}>
                     {column.label}
@@ -381,7 +378,7 @@ export default function AdminList({
                 ))}
                 {showStatus ? <span className="admin-list-status-col">状态</span> : null}
               </div>
-              {hasTrailing ? <span className="hidden w-10 shrink-0 sm:block" aria-hidden="true" /> : null}
+              {hasTrailing ? <span un-hidden="~" un-shrink="0" un-w="10" un-sm="block" aria-hidden="true" /> : null}
             </div>
             <ul aria-label={listLabel}>
               {rows.map((row) => {
@@ -398,18 +395,24 @@ export default function AdminList({
                     </label>
                     <Link href={row.href} className="admin-list-main">
                       <ListThumb src={row.imageUrl} title={row.title} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block break-words font-medium text-fg">{row.title}</span>
+                      <span un-flex="1" un-min="w-0">
+                        <span un-block="~" un-text="fg" un-font="medium" un-break="words">
+                          {row.title}
+                        </span>
                         {row.subtitle ? (
-                          <span className="mt-0.5 block break-words text-sm text-fg-secondary">{row.subtitle}</span>
+                          <span un-block="~" un-m="t-0.5" un-text="sm fg-secondary" un-break="words">
+                            {row.subtitle}
+                          </span>
                         ) : null}
                         {row.detail ? (
-                          <span className="mt-0.5 block break-words text-sm text-fg-secondary sm:hidden">
+                          <span un-block="~" un-m="t-0.5" un-text="sm fg-secondary" un-break="words" un-sm="hidden">
                             {row.detail}
                           </span>
                         ) : null}
                         {row.meta ? (
-                          <span className="mt-0.5 block break-words text-sm text-fg-secondary">{row.meta}</span>
+                          <span un-block="~" un-m="t-0.5" un-text="sm fg-secondary" un-break="words">
+                            {row.meta}
+                          </span>
                         ) : null}
                       </span>
                       {row.cells.length > 0 ? (
@@ -431,7 +434,11 @@ export default function AdminList({
                         </span>
                       ) : null}
                     </Link>
-                    {row.action ? <span className="admin-list-row-action shrink-0">{row.action}</span> : null}
+                    {row.action ? (
+                      <span className="admin-list-row-action" un-shrink="0">
+                        {row.action}
+                      </span>
+                    ) : null}
                     {row.trailing ? (
                       <Link
                         href={row.trailing.href}
@@ -447,7 +454,9 @@ export default function AdminList({
             </ul>
           </>
         ) : (
-          <p className="px-6 py-16 text-center text-sm text-fg-secondary">{empty}</p>
+          <p un-p="x-6 y-16" un-text="center sm fg-secondary">
+            {empty}
+          </p>
         )}
         {total > 0 ? (
           <ManagePagination

@@ -72,11 +72,17 @@ export default async function EditMediaPage({
           className={`${icon} size-5 shrink-0 text-fg-muted group-hover:text-[var(--accent-hover)]`}
           aria-hidden="true"
         />
-        <span className="min-w-0">
-          <span className="block text-xs text-fg-muted">
+        <span un-min="w-0">
+          <span un-block="~" un-text="xs fg-muted">
             {label} · {sibling.season != null && `第 ${sibling.season} 季 `}第 {sibling.number} {unit}
           </span>
-          <span className="block truncate text-sm font-medium text-white group-hover:text-[var(--accent-hover)]">
+          <span
+            un-block="~"
+            un-text="sm white"
+            un-font="medium"
+            un-truncate="~"
+            un-group-hover="text-[var(--accent-hover)]"
+          >
             {sibling.title}
           </span>
         </span>
@@ -115,7 +121,7 @@ export default async function EditMediaPage({
                   : null;
   const header = (
     <nav aria-label="面包屑">
-      <ol className="flex flex-wrap items-center gap-1.5 text-sm text-fg-secondary">
+      <ol un-flex="~ wrap" un-items="center" un-gap="1.5" un-text="sm fg-secondary">
         <li>内容</li>
         <li aria-hidden="true">/</li>
         <li>
@@ -125,7 +131,7 @@ export default async function EditMediaPage({
           <>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href={`/manage/media/${ancestor.id}?type=tv_show`} className="break-words hover:text-fg">
+              <Link href={`/manage/media/${ancestor.id}?type=tv_show`} un-break="words" un-hover="text-fg">
                 {ancestor.name}
               </Link>
             </li>
@@ -135,7 +141,7 @@ export default async function EditMediaPage({
           <>
             <li aria-hidden="true">/</li>
             <li>
-              <Link href={`/manage/media/${parent.id}?type=${parent.type}`} className="break-words hover:text-fg">
+              <Link href={`/manage/media/${parent.id}?type=${parent.type}`} un-break="words" un-hover="text-fg">
                 {parent.name}
               </Link>
             </li>
@@ -149,7 +155,7 @@ export default async function EditMediaPage({
   const body = (
     <>
       {(siblings.previous || siblings.next) && (
-        <nav aria-label={`相邻${mediaTypes[item.type as keyof typeof mediaTypes]}`} className="grid grid-cols-2 gap-3">
+        <nav aria-label={`相邻${mediaTypes[item.type as keyof typeof mediaTypes]}`} un-grid="~ cols-2" un-gap="3">
           {siblingLink(siblings.previous, "previous")}
           {siblingLink(siblings.next, "next")}
         </nav>
@@ -185,7 +191,7 @@ export default async function EditMediaPage({
 
   if (!structure || item.type === "movie")
     return (
-      <section className="admin-edit-page space-y-6">
+      <section className="admin-edit-page" un-space="y-6">
         {header}
         {body}
       </section>

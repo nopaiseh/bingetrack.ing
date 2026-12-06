@@ -37,8 +37,8 @@ export default function ReferenceQuickEdit({
           if (!mayLeaveEditor()) event.preventDefault();
         }}
       >
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <h2 id={heading} className="text-xl font-semibold text-white">
+        <div un-flex="~" un-items="center" un-justify="between" un-gap="4" un-m="b-5">
+          <h2 id={heading} un-text="xl white" un-font="semibold">
             {item ? "编辑" : "新增"}
             {referenceTypes[kind].label}
           </h2>
@@ -63,7 +63,7 @@ export default function ReferenceQuickEdit({
           />
         )}
         {item && (
-          <Link href={`/manage/references/${kind}/${item.id}`} className="mt-5 inline-block text-sm text-fg-secondary">
+          <Link href={`/manage/references/${kind}/${item.id}`} un-inline-block="~" un-m="t-5" un-text="sm fg-secondary">
             查看关联作品 →
           </Link>
         )}

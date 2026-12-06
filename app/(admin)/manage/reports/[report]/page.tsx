@@ -91,7 +91,7 @@ export default async function ReportPage({
     <section>
       <PageHeader
         eyebrow={
-          <Link href="/manage/reports" className="hover:text-fg">
+          <Link href="/manage/reports" un-hover="text-fg">
             ← 全部报告
           </Link>
         }

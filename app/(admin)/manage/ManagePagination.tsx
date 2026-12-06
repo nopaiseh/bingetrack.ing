@@ -32,21 +32,26 @@ export default function ManagePagination({
   return (
     <nav aria-label={label} className={total == null ? "mt-6 flex flex-col items-center gap-3" : "admin-pager"}>
       {total == null ? null : (
-        <p className="text-sm text-fg-secondary">
+        <p un-text="sm fg-secondary">
           {total === 0
             ? "共 0 条"
             : `第 ${from.toLocaleString("en-US")}–${to.toLocaleString("en-US")} 条，共 ${total.toLocaleString("en-US")} 条`}
-          {pageSize ? <span className="ml-3">每页 {pageSize}</span> : null}
+          {pageSize ? <span un-m="l-3">每页 {pageSize}</span> : null}
         </p>
       )}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div un-flex="~ wrap" un-items="center" un-justify="center" un-gap="2">
         {page > 1 ? (
           <Link href={pageUrl(page - 1)} className={arrowClass} aria-label="上一页">
-            <span className="i-material-symbols-chevron-left-rounded inline-block size-4" aria-hidden="true" />
+            <span
+              className="i-material-symbols-chevron-left-rounded"
+              un-inline-block="~"
+              un-size="4"
+              aria-hidden="true"
+            />
           </Link>
         ) : (
           <span className={`${arrowClass} pointer-events-none opacity-30`} aria-hidden="true">
-            <span className="i-material-symbols-chevron-left-rounded inline-block size-4" />
+            <span className="i-material-symbols-chevron-left-rounded" un-inline-block="~" un-size="4" />
           </span>
         )}
         {paginationItems(page, totalPages).map(
@@ -66,18 +71,23 @@ export default function ManagePagination({
                 {item}
               </Link>
             ) : (
-              <span key={item} className="px-1 text-sm text-fg-subtle" aria-hidden="true">
+              <span key={item} un-p="x-1" un-text="sm fg-subtle" aria-hidden="true">
                 …
               </span>
             ),
         )}
         {page < totalPages ? (
           <Link href={pageUrl(page + 1)} className={arrowClass} aria-label="下一页">
-            <span className="i-material-symbols-chevron-right-rounded inline-block size-4" aria-hidden="true" />
+            <span
+              className="i-material-symbols-chevron-right-rounded"
+              un-inline-block="~"
+              un-size="4"
+              aria-hidden="true"
+            />
           </Link>
         ) : (
           <span className={`${arrowClass} pointer-events-none opacity-30`} aria-hidden="true">
-            <span className="i-material-symbols-chevron-right-rounded inline-block size-4" />
+            <span className="i-material-symbols-chevron-right-rounded" un-inline-block="~" un-size="4" />
           </span>
         )}
       </div>

@@ -26,7 +26,7 @@ export function DateField({
         maxLength={10}
         pattern="\d{4}-\d{2}-\d{2}"
         spellCheck={false}
-        className="font-mono"
+        un-font="mono"
         value={value}
         onChange={onChange}
         aria-describedby={`${id}-format`}
@@ -37,7 +37,7 @@ export function DateField({
         aria-label={`选择${label}`}
         onClick={() => picker.current?.showPicker?.()}
       >
-        <span className="i-material-symbols-calendar-today-rounded size-5" aria-hidden="true" />
+        <span className="i-material-symbols-calendar-today-rounded" un-size="5" aria-hidden="true" />
       </button>
       <input
         ref={picker}

@@ -29,45 +29,67 @@ export default function RelatedWork({
   const meta = [(mediaTypes as Record<string, string>)[media.type] ?? media.type, context].filter(Boolean);
   const runtime = formatRuntime(media.runtime == null ? null : Number(media.runtime));
   return (
-    <article className="surface-panel space-y-3 rounded-2xl p-4">
-      <div className="flex min-w-0 items-start gap-4">
+    <article className="surface-panel" un-p="4" un-space="y-3" un-rounded="2xl">
+      <div un-flex="~" un-items="start" un-gap="4" un-min="w-0">
         {media.cover_url ? (
           <Image
             src={media.cover_url}
             alt=""
             width={44}
             height={66}
-            className="h-16 w-11 shrink-0 rounded-md object-cover"
+            un-shrink="0"
+            un-object="cover"
+            un-w="11"
+            un-h="16"
+            un-rounded="md"
           />
         ) : (
-          <span className="relative h-16 w-11 shrink-0 overflow-hidden rounded-md">
+          <span un-relative="~" un-shrink="0" un-overflow="hidden" un-w="11" un-h="16" un-rounded="md">
             <LetterTile title={media.title} decorative />
           </span>
         )}
-        <div className="min-w-0 flex-1">
+        <div un-flex="1" un-min="w-0">
           <Link
             href={`/manage/media/${media.id}`}
-            className="block break-words font-medium text-white hover:text-[var(--accent-hover)]"
+            un-block="~"
+            un-text="white"
+            un-font="medium"
+            un-break="words"
+            un-hover="text-[var(--accent-hover)]"
           >
             {media.title} →
           </Link>
-          {media.alternate_title && <p className="break-words text-xs text-fg-muted">{media.alternate_title}</p>}
-          {meta.length > 0 && <p className="mt-1 text-sm text-fg-muted">{meta.join(" · ")}</p>}
+          {media.alternate_title && (
+            <p un-text="xs fg-muted" un-break="words">
+              {media.alternate_title}
+            </p>
+          )}
+          {meta.length > 0 && (
+            <p un-m="t-1" un-text="sm fg-muted">
+              {meta.join(" · ")}
+            </p>
+          )}
           {roles && roles.length > 0 && (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-fg-secondary">
-              <span className="rounded-full border border-white/10 px-2.5 py-0.5 text-xs">
+            <p un-flex="~ wrap" un-items="center" un-gap="2" un-m="t-2" un-text="sm fg-secondary">
+              <span un-p="x-2.5 y-0.5" un-text="xs" un-border="~ white/10" un-rounded="full">
                 {roles.map(roleLabel).join("、")}
               </span>
-              {characters && characters.length > 0 && <span className="text-fg-muted">饰 {characters.join("、")}</span>}
+              {characters && characters.length > 0 && <span un-text="fg-muted">饰 {characters.join("、")}</span>}
             </p>
           )}
         </div>
-        <dl className="shrink-0 text-right">
-          <dt className="text-xs text-neutral-500">{dateLabels[media.type] ?? "日期"}</dt>
+        <dl un-shrink="0" un-text="right">
+          <dt className="text-neutral-500" un-text="xs">
+            {dateLabels[media.type] ?? "日期"}
+          </dt>
           <dd className={`font-mono text-sm ${media.release_date ? "text-neutral-200" : "text-neutral-500"}`}>
             {media.release_date ?? "待定"}
           </dd>
-          {runtime && <dd className="mt-1 font-mono text-xs text-fg-muted">{runtime}</dd>}
+          {runtime && (
+            <dd un-m="t-1" un-text="xs fg-muted" un-font="mono">
+              {runtime}
+            </dd>
+          )}
         </dl>
       </div>
       {children}

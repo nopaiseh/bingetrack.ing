@@ -47,11 +47,22 @@ export default function AlbumRail({
   return (
     <aside
       aria-label="曲目结构"
-      className="admin-rail-panel surface-panel hidden min-w-0 flex-col gap-3 rounded-2xl p-4 lg:sticky lg:top-4 lg:flex"
+      className="admin-rail-panel surface-panel"
+      un-hidden="~"
+      un-flex="col"
+      un-gap="3"
+      un-min="w-0"
+      un-p="4"
+      un-rounded="2xl"
+      un-lg="sticky top-4 flex"
     >
-      <div className="flex items-center justify-between px-1">
-        <p className="text-xs tracking-wider text-fg-subtle">曲目结构</p>
-        <p className="font-mono text-[11px] text-fg-subtle">{formatCount(trackCount ?? 0)} 首</p>
+      <div un-flex="~" un-items="center" un-justify="between" un-p="x-1">
+        <p un-text="xs fg-subtle" un-tracking="wider">
+          曲目结构
+        </p>
+        <p className="text-[11px]" un-text="fg-subtle" un-font="mono">
+          {formatCount(trackCount ?? 0)} 首
+        </p>
       </div>
       <Link
         href={albumMediaHref("album", album.id)}
@@ -60,19 +71,38 @@ export default function AlbumRail({
       >
         {album.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={album.coverUrl} alt="" width={36} height={36} className="size-9 shrink-0 rounded-md object-cover" />
+          <img
+            src={album.coverUrl}
+            alt=""
+            width={36}
+            height={36}
+            un-shrink="0"
+            un-object="cover"
+            un-size="9"
+            un-rounded="md"
+          />
         ) : (
-          <span className="relative size-9 shrink-0 overflow-hidden rounded-md">
+          <span un-relative="~" un-shrink="0" un-overflow="hidden" un-size="9" un-rounded="md">
             <LetterTile title={album.title} decorative />
           </span>
         )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold text-white">{album.title}</span>
-          <span className="mt-1 flex items-center gap-1.5">
-            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-px text-[11px] font-semibold text-emerald-300">
+        <span un-flex="1" un-min="w-0">
+          <span un-block="~" un-text="white" un-font="semibold" un-truncate="~">
+            {album.title}
+          </span>
+          <span un-flex="~" un-items="center" un-gap="1.5" un-m="t-1">
+            <span
+              className="text-[11px]"
+              un-p="x-2 y-px"
+              un-text="emerald-300"
+              un-font="semibold"
+              un-bg="emerald-500/10"
+              un-border="~ emerald-500/25"
+              un-rounded="full"
+            >
               专辑
             </span>
-            <span className="font-mono text-xs text-fg-muted">
+            <span un-text="xs fg-muted" un-font="mono">
               {listenStatusLabels[album.status]}
               {album.rating != null ? ` · ${album.rating.toFixed(1)}` : ""}
             </span>
@@ -90,9 +120,13 @@ export default function AlbumRail({
         />
       )}
 
-      <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto">
-        {!tracks.length && <p className="px-2.5 py-2 text-sm text-fg-muted">还没有曲目，先新增第 1 首。</p>}
-        <ul className="space-y-0.5">
+      <div ref={scroller} un-flex="1" un-relative="~" un-overflow="y-auto" un-min="h-0">
+        {!tracks.length && (
+          <p un-p="x-2.5 y-2" un-text="sm fg-muted">
+            还没有曲目，先新增第 1 首。
+          </p>
+        )}
+        <ul un-space="y-0.5">
           {tracks.map((track) => {
             const selected = current.type === "music" && current.id === track.id;
             return (
@@ -108,11 +142,18 @@ export default function AlbumRail({
                   >
                     {trackLabel(track.number)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate">{track.title}</span>
-                  <span className="font-mono text-[11px] text-fg-muted">{formatSeconds(track.durationSeconds)}</span>
+                  <span un-flex="1" un-min="w-0" un-truncate="~">
+                    {track.title}
+                  </span>
+                  <span className="text-[11px]" un-text="fg-muted" un-font="mono">
+                    {formatSeconds(track.durationSeconds)}
+                  </span>
                   {!track.hasLanguages ? (
                     <span
-                      className="size-1.5 shrink-0 rounded-full bg-[var(--warn)]"
+                      un-shrink="0"
+                      un-size="1.5"
+                      un-bg="[var(--warn)]"
+                      un-rounded="full"
                       title="未设语言"
                       role="img"
                       aria-label="未设语言"
@@ -127,20 +168,20 @@ export default function AlbumRail({
       </div>
 
       <button type="button" onClick={onAdd} className="admin-add !justify-start">
-        <span className="i-material-symbols-add-rounded size-4.5" aria-hidden="true" />
+        <span className="i-material-symbols-add-rounded" un-size="4.5" aria-hidden="true" />
         新增第 {formatCount(nextTrackNumber)} 首
       </button>
-      <p className="flex flex-wrap gap-x-3.5 gap-y-1.5 px-1 text-[11px] text-fg-muted" aria-hidden="true">
-        <span className="inline-flex items-center gap-1.5">
+      <p className="text-[11px]" un-flex="~ wrap" un-gap="x-3.5 y-1.5" un-p="x-1" un-text="fg-muted" aria-hidden="true">
+        <span un-inline-flex="~" un-items="center" un-gap="1.5">
           <StatusDot status="watched" />
           听过
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span un-inline-flex="~" un-items="center" un-gap="1.5">
           <StatusDot status="want_to_watch" />
           没听过
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="size-1.5 shrink-0 rounded-full bg-[var(--warn)]" />
+        <span un-inline-flex="~" un-items="center" un-gap="1.5">
+          <span un-shrink="0" un-size="1.5" un-bg="[var(--warn)]" un-rounded="full" />
           未设语言
         </span>
       </p>

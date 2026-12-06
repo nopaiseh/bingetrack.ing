@@ -63,7 +63,7 @@ export default async function SimilarPeopleReport({
     <section>
       <PageHeader
         eyebrow={
-          <Link href="/manage/reports" className="hover:text-fg">
+          <Link href="/manage/reports" un-hover="text-fg">
             ← 全部报告
           </Link>
         }
@@ -73,22 +73,28 @@ export default async function SimilarPeopleReport({
       {merged && <StatusModal key={nonce} message={`已合并并删除 ${Number(merged) || 0} 位人物。`} />}
       {dismissed && <StatusModal key={nonce} message="已标记为不是同一人，这组不会再出现。" />}
       {groups.size > 0 ? (
-        <div className="space-y-5">
+        <div un-space="y-5">
           {[...groups].map(([key, people]) => (
             <SimilarPeopleGroup key={key} people={people} />
           ))}
         </div>
       ) : (
-        <div className="surface-panel rounded-2xl px-6 py-16 text-center">
+        <div className="surface-panel" un-p="x-6 y-16" un-text="center" un-rounded="2xl">
           <span
-            className="i-material-symbols-check-circle-outline-rounded mx-auto mb-3 block size-8 text-[var(--accent)]"
+            className="i-material-symbols-check-circle-outline-rounded"
+            un-block="~"
+            un-size="8"
+            un-m="x-auto b-3"
+            un-text="[var(--accent)]"
             aria-hidden="true"
           />
-          <p className="text-fg-muted">没有疑似重复的人物。</p>
+          <p un-text="fg-muted">没有疑似重复的人物。</p>
         </div>
       )}
       {(count ?? 0) > LIMIT && (
-        <p className="mt-6 text-sm text-fg-muted">只显示前 {LIMIT} 位人物，处理后刷新即可看到其余的。</p>
+        <p un-m="t-6" un-text="sm fg-muted">
+          只显示前 {LIMIT} 位人物，处理后刷新即可看到其余的。
+        </p>
       )}
     </section>
   );
