@@ -59,3 +59,20 @@ test("底部导航链接统一使用 focus-ring", () => {
     expect(link).toHaveClass("focus-ring");
   }
 });
+
+test("预渲染把根路径写成 /index 时仍标记首页为当前页", () => {
+  pathname.value = "/index";
+  render(<MobileTabBar />);
+
+  expect(screen.getByRole("link", { name: "首页" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "电影" })).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("link", { name: "搜索" })).not.toHaveAttribute("aria-current");
+});
+
+test("预渲染把根路径写成空串时仍标记首页为当前页", () => {
+  pathname.value = "";
+  render(<MobileTabBar />);
+
+  expect(screen.getByRole("link", { name: "首页" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "电影" })).not.toHaveAttribute("aria-current");
+});

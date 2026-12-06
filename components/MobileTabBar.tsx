@@ -16,8 +16,9 @@ const TABS = [
 export default function MobileTabBar() {
   const pathname = usePathname();
 
-  /** 首页要求路径完全匹配，其他栏目按路径前缀判断当前状态。 */
-  const isActive = (href: string) => (href === "/" ? pathname === href : pathname.startsWith(href));
+  /** 首页要求路径完全匹配，其他栏目按路径前缀判断。预渲染有时把根路径写成内部名 "/index" 或空串，先归一成 "/"。 */
+  const path = pathname === "/index" || pathname === "" ? "/" : pathname;
+  const isActive = (href: string) => (href === "/" ? path === href : path.startsWith(href));
 
   return (
     <>

@@ -191,3 +191,19 @@ test("桌面栏目和手机图标两处管理链接都关闭预取", () => {
     expect(screen.getByRole("link", { name })).not.toHaveAttribute("data-prefetch");
   }
 });
+
+test("预渲染把根路径写成 /index 时仍标记首页为当前页", () => {
+  navigation.pathname = "/index";
+  render(<Navbar />);
+
+  expect(screen.getByRole("link", { name: "首页" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "电影" })).not.toHaveAttribute("aria-current");
+});
+
+test("预渲染把根路径写成空串时仍标记首页为当前页", () => {
+  navigation.pathname = "";
+  render(<Navbar />);
+
+  expect(screen.getByRole("link", { name: "首页" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByRole("link", { name: "电影" })).not.toHaveAttribute("aria-current");
+});

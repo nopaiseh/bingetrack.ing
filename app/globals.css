@@ -1093,6 +1093,12 @@ select:is(.filter-option, .filter-option-active):focus-visible {
     rotate: none !important;
   }
 
+  /* active:scale 只复位 scale，避免与定位用的 translate（如 -translate-y-1/2）抢同一条 translate: none。 */
+  [class*="active:scale"],
+  [un-active*="scale"] {
+    scale: none !important;
+  }
+
   .shimmer-wave::after {
     animation: none !important;
     display: none !important;
