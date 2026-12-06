@@ -3,6 +3,7 @@ import type { StreamedSpanJSON } from "@sentry/core";
 import type { Event } from "@sentry/nextjs";
 import {
   getSentryPrivacyHooks,
+  scrubHibpRangeUrl,
   scrubSentryBreadcrumb,
   scrubSentryEvent,
   scrubSentrySpan,
@@ -10,6 +11,8 @@ import {
 } from "@/lib/sentry-scrub";
 
 const SECRET = "one-time-secret";
+const HIBP_PREFIX = "A93D7";
+const HIBP_URL = `https://api.pwnedpasswords.com/range/${HIBP_PREFIX}`;
 
 describe("scrubSensitiveUrl", () => {
   it("去掉 URL 里的 token_hash、token 和 code，保留其他参数和 hash", () => {
@@ -35,6 +38,19 @@ describe("scrubSensitiveUrl", () => {
 
   it("参数名大小写不敏感，且不误伤带前缀的键", () => {
     expect(scrubSensitiveUrl("?Token_Hash=abc&mytoken=keep&code=drop")).toBe("?mytoken=keep");
+  });
+
+  it("打码 HIBP range 的 5 位 SHA-1 前缀，不保留原前缀", () => {
+    expect(scrubHibpRangeUrl(HIBP_URL)).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(scrubSensitiveUrl(`GET ${HIBP_URL}`)).toBe("GET https://api.pwnedpasswords.com/range/[redacted]");
+    expect(scrubSensitiveUrl(`http://api.pwnedpasswords.com/range/${HIBP_PREFIX.toLowerCase()}`)).toBe(
+      "http://api.pwnedpasswords.com/range/[redacted]",
+    );
+    // undici 拆出的单独路径段
+    expect(scrubHibpRangeUrl(`/range/${HIBP_PREFIX}`)).toBe("/range/[redacted]");
+    expect(scrubSensitiveUrl(`/range/${HIBP_PREFIX}`)).toBe("/range/[redacted]");
+    expect(scrubSensitiveUrl(HIBP_URL)).not.toContain(HIBP_PREFIX);
+    expect(scrubSensitiveUrl(HIBP_URL)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
   });
 });
 
@@ -137,9 +153,101 @@ describe("scrubSentryEvent", () => {
       message: `https://www.bingetrack.ing/auth/confirm?token_hash=${SECRET}`,
       data: { from: `/auth/confirm?code=${SECRET}`, to: "/settings" },
     });
-    expect(breadcrumb.message).toBe("https://www.bingetrack.ing/auth/confirm");
-    expect(breadcrumb.data?.from).toBe("/auth/confirm");
-    expect(breadcrumb.data?.to).toBe("/settings");
+    expect(breadcrumb).not.toBeNull();
+    expect(breadcrumb!.message).toBe("https://www.bingetrack.ing/auth/confirm");
+    expect(breadcrumb!.data?.from).toBe("/auth/confirm");
+    expect(breadcrumb!.data?.to).toBe("/settings");
+  });
+
+  it("HIBP fetch 面包屑直接丢弃；事件／span 中的 range 前缀被打码且不再出现", () => {
+    expect(
+      scrubSentryBreadcrumb({
+        category: "fetch",
+        data: { url: HIBP_URL, method: "GET", status_code: 200 },
+      }),
+    ).toBeNull();
+    expect(
+      scrubSentryBreadcrumb({
+        category: "http",
+        message: HIBP_URL,
+      }),
+    ).toBeNull();
+
+    const event: Event = {
+      breadcrumbs: [
+        { category: "fetch", data: { url: HIBP_URL } },
+        { category: "navigation", data: { to: "/settings" } },
+      ],
+      spans: [
+        {
+          span_id: "span",
+          trace_id: "trace",
+          start_timestamp: 0,
+          status: "ok",
+          description: `GET ${HIBP_URL}`,
+          data: {
+            url: HIBP_URL,
+            "url.full": HIBP_URL,
+            "http.url": HIBP_URL,
+          },
+        },
+      ],
+      contexts: {
+        trace: {
+          span_id: "root",
+          trace_id: "trace",
+          data: { "url.full": HIBP_URL, "http.url": HIBP_URL },
+        },
+      },
+    };
+
+    scrubSentryEvent(event);
+    expect(event.breadcrumbs).toEqual([{ category: "navigation", data: { to: "/settings" } }]);
+    expect(event.spans?.[0]?.description).toBe("GET https://api.pwnedpasswords.com/range/[redacted]");
+    expect(event.spans?.[0]?.data?.url).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(event.spans?.[0]?.data?.["url.full"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(event.contexts?.trace?.data?.["url.full"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(JSON.stringify(event)).not.toContain(HIBP_PREFIX);
+    expect(JSON.stringify(event)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
+  });
+
+  it("深度清理 event.extra／contexts 里拆开的 HIBP range 前缀", () => {
+    const event: Event = {
+      extra: {
+        outbound: {
+          "url.domain": "api.pwnedpasswords.com",
+          "url.path": `/range/${HIBP_PREFIX}`,
+          nested: { "http.target": `/range/${HIBP_PREFIX}` },
+        },
+      },
+      contexts: {
+        trace: {
+          span_id: "root",
+          trace_id: "trace",
+          data: {
+            "server.address": "api.pwnedpasswords.com",
+            "url.path": `/range/${HIBP_PREFIX}`,
+          },
+        },
+        response: {
+          url: HIBP_URL,
+          headers: { location: `/range/${HIBP_PREFIX}` },
+        },
+      },
+    };
+
+    scrubSentryEvent(event);
+    expect(event.extra?.outbound).toMatchObject({
+      "url.domain": "api.pwnedpasswords.com",
+      "url.path": "/range/[redacted]",
+      nested: { "http.target": "/range/[redacted]" },
+    });
+    expect(event.contexts?.trace?.data?.["url.path"]).toBe("/range/[redacted]");
+    expect((event.contexts?.response as { headers?: { location?: string } })?.headers?.location).toBe(
+      "/range/[redacted]",
+    );
+    expect(JSON.stringify(event)).not.toContain(HIBP_PREFIX);
+    expect(JSON.stringify(event)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
   });
 });
 
@@ -170,6 +278,64 @@ describe("scrubSentrySpan", () => {
     expect(span.attributes["http.status_code"]).toBe(200);
     expect(span.attributes["sentry.op"]).toBe("http.server");
     expect(JSON.stringify(span)).not.toContain(SECRET);
+  });
+
+  it("streamed span 中的 HIBP range 前缀被打码", () => {
+    const span: StreamedSpanJSON = {
+      trace_id: "trace",
+      span_id: "span",
+      name: `GET ${HIBP_URL}`,
+      start_timestamp: 0,
+      end_timestamp: 1,
+      status: "ok",
+      is_segment: false,
+      attributes: {
+        "sentry.op": "http.client",
+        "url.full": HIBP_URL,
+        "http.url": HIBP_URL,
+        url: HIBP_URL,
+      },
+    };
+
+    scrubSentrySpan(span);
+    expect(span.name).toBe("GET https://api.pwnedpasswords.com/range/[redacted]");
+    expect(span.attributes["url.full"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(span.attributes["http.url"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(span.attributes.url).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(JSON.stringify(span)).not.toContain(HIBP_PREFIX);
+    expect(JSON.stringify(span)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
+  });
+
+  it("undici 拆分属性：url.path／http.target 单独含前缀时也打码", () => {
+    // @sentry/nextjs undici 探测常见形态：name 只有主机，前缀在 path／target
+    const span: StreamedSpanJSON = {
+      trace_id: "trace",
+      span_id: "span",
+      name: "GET api.pwnedpasswords.com",
+      start_timestamp: 0,
+      end_timestamp: 1,
+      status: "ok",
+      is_segment: false,
+      attributes: {
+        "sentry.op": "http.client",
+        "url.full": HIBP_URL,
+        "url.path": `/range/${HIBP_PREFIX}`,
+        "http.target": `/range/${HIBP_PREFIX}`,
+        "url.domain": "api.pwnedpasswords.com",
+        "server.address": "api.pwnedpasswords.com",
+        "http.status_code": 200,
+      },
+    };
+
+    scrubSentrySpan(span);
+    expect(span.name).toBe("GET api.pwnedpasswords.com");
+    expect(span.attributes["url.full"]).toBe("https://api.pwnedpasswords.com/range/[redacted]");
+    expect(span.attributes["url.path"]).toBe("/range/[redacted]");
+    expect(span.attributes["http.target"]).toBe("/range/[redacted]");
+    expect(span.attributes["url.domain"]).toBe("api.pwnedpasswords.com");
+    expect(span.attributes["server.address"]).toBe("api.pwnedpasswords.com");
+    expect(JSON.stringify(span)).not.toContain(HIBP_PREFIX);
+    expect(JSON.stringify(span)).not.toMatch(/\/range\/[0-9A-Fa-f]{5}\b/);
   });
 
   it("子 span（非 segment）同样清理 name 与 attributes", () => {
@@ -210,5 +376,13 @@ describe("getSentryPrivacyHooks", () => {
     };
     hooks.beforeSendSpan(span);
     expect(span.name).toBe("/auth/confirm");
+
+    expect(hooks.beforeBreadcrumb({ category: "fetch", data: { url: HIBP_URL } })).toBeNull();
+    const event = {
+      type: undefined,
+      breadcrumbs: [{ category: "http", data: { url: HIBP_URL } }],
+    } as Parameters<typeof hooks.beforeSend>[0];
+    hooks.beforeSend(event);
+    expect(JSON.stringify(event)).not.toContain(HIBP_PREFIX);
   });
 });
