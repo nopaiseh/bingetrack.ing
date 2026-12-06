@@ -161,12 +161,21 @@ export function checkPasswordLocal(password: string, ctx: PasswordContext = {}):
 export type BreachCheckResult = "breached" | "ok" | "unavailable";
 
 /**
+ * HIBP range API 强制使用 SHA-1（与存储口令无关）：只取前 5 位 hex 做 k-匿名查询。
+ * CodeQL `js/insufficient-password-hash` 会误报；此处不是认证／落库哈希。
+ */
+function sha1HexForHibpRange(plaintext: string): string {
+  // codeql[js/insufficient-password-hash] HIBP Pwned Passwords range API mandates SHA-1 for k-anonymity; never used to store or verify credentials.
+  return createHash("sha1").update(plaintext, "utf8").digest("hex").toUpperCase();
+}
+
+/**
  * HIBP Pwned Passwords range API（k-匿名）：只发送 SHA-1 前 5 位 hex，带 Add-Padding。
  * 超时／网络错误 fail-open（`unavailable`），并打 Sentry warning `password_hibp_unavailable`
  * （不含密码、完整哈希或前缀）。
  */
 export async function checkPasswordBreached(password: string): Promise<BreachCheckResult> {
-  const sha1 = createHash("sha1").update(password.normalize("NFKC"), "utf8").digest("hex").toUpperCase();
+  const sha1 = sha1HexForHibpRange(password.normalize("NFKC"));
   const prefix = sha1.slice(0, 5);
   const suffix = sha1.slice(5);
 
