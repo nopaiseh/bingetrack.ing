@@ -87,14 +87,38 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className="bg-[var(--canvas)] text-fg font-sans leading-normal tracking-normal selection:bg-[var(--accent-soft)] selection:text-white flex flex-col min-h-screen relative transition-colors duration-500">
+      <body
+        un-flex="~ col"
+        un-relative="~"
+        un-min="h-screen"
+        un-text="fg"
+        un-font="sans"
+        un-leading="normal"
+        un-tracking="normal"
+        un-bg="[var(--canvas)]"
+        un-transition="colors"
+        un-duration="500"
+        un-selection="bg-[var(--accent-soft)] text-white"
+      >
         <Suspense fallback={null}>
           <NavigationProgressBar />
         </Suspense>
 
         <a
           href="#main-content"
-          className="surface-raised fixed left-4 top-4 z-100 -translate-y-24 rounded-lg border border-[var(--accent-border)] focus:border-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition-transform focus:translate-y-0"
+          className="surface-raised"
+          un-fixed="~"
+          un-top="4"
+          un-left="4"
+          un-z="100"
+          un-p="x-4 y-2"
+          un-text="sm white"
+          un-font="semibold"
+          un-border="~ [var(--accent-border)]"
+          un-rounded="lg"
+          un-transition="transform"
+          un-translate-y="-24"
+          un-focus="border-[var(--accent)] translate-y-0"
         >
           跳到主要内容
         </a>
@@ -104,7 +128,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Navbar />
         </HideOnAdmin>
 
-        <main id="main-content" tabIndex={-1} className="flex-1 flex flex-col relative z-1">
+        <main id="main-content" tabIndex={-1} un-flex="~ 1 col" un-relative="~" un-z="1">
           {children}
         </main>
 

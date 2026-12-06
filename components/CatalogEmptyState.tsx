@@ -27,14 +27,27 @@ export default function CatalogEmptyState({ message, title, description, ctaHref
   if (title) {
     return (
       <div className={`${panelClass} py-14 sm:py-16`}>
-        <h2 className="text-base font-semibold text-fg">{title}</h2>
+        <h2 un-text="base fg" un-font="semibold">
+          {title}
+        </h2>
         {description ? (
-          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-secondary">{description}</p>
+          <p un-max="w-md" un-m="x-auto t-2" un-text="sm fg-secondary" un-leading="relaxed">
+            {description}
+          </p>
         ) : null}
         {ctaHref && ctaLabel ? (
           <Link
             href={ctaHref}
-            className="focus-ring mt-5 inline-flex min-h-10 items-center rounded-xs text-sm font-medium text-[var(--accent-hover)] underline-offset-4 hover:underline"
+            className="focus-ring"
+            un-inline-flex="~"
+            un-items="center"
+            un-min="h-10"
+            un-m="t-5"
+            un-text="sm [var(--accent-hover)]"
+            un-font="medium"
+            un-rounded="xs"
+            un-underline-offset="4"
+            un-hover="underline"
           >
             {ctaLabel} <span aria-hidden="true">→</span>
           </Link>
@@ -45,7 +58,7 @@ export default function CatalogEmptyState({ message, title, description, ctaHref
 
   return (
     <div className={`${panelClass} py-16`}>
-      <p className="text-sm text-fg-muted">{message}</p>
+      <p un-text="sm fg-muted">{message}</p>
     </div>
   );
 }

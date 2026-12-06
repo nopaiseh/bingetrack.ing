@@ -34,20 +34,28 @@ export default async function SongDetailPage({ params }: { params: Promise<{ id:
   const jsonLd = buildSongJsonLd(song);
 
   return (
-    <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
+    <div un-relative="~" un-text="fg" un-font="sans" un-selection="bg-[var(--accent-soft)] text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-      <div className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8 page-bottom">
+      <div
+        className="page-top page-bottom"
+        un-container="~"
+        un-max="w-7xl"
+        un-p="x-4"
+        un-m="x-auto"
+        un-sm="px-6"
+        un-lg="px-8"
+      >
         {/* 窄屏纵向：页头→事实→演职→专辑→相关；宽屏两列，专辑 sticky 在右。 */}
-        <div className="section-stack lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-x-10">
-          <div className="section-stack min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="section-stack" un-lg="grid grid-cols-[minmax(0,1fr)_20rem] items-start gap-x-10">
+          <div className="section-stack" un-min="w-0" un-lg="col-start-1 row-start-1">
             <SongDetailHeader song={song} />
             <SongFactStrip song={song} />
             <SongCreditsSection credits={song.credits} currentSongId={song.id} />
           </div>
-          <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
+          <aside un-lg="col-start-2 row-span-2 row-start-1 sticky top-24 self-start">
             <SongAlbumsSection albums={song.albums} song={albumSong} />
           </aside>
-          <div className="min-w-0 empty:hidden lg:col-start-1 lg:row-start-2">
+          <div un-min="w-0" un-lg="col-start-1 row-start-2" un-empty="hidden">
             <SongRelatedSection related={song.related} currentSongId={song.id} />
           </div>
         </div>
