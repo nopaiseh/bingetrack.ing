@@ -6,6 +6,7 @@ import MusicBookCategoryPanel from "@/components/dashboard/MusicBookCategoryPane
 import DashboardIntro from "@/components/dashboard/DashboardIntro";
 import { TABS, TAB_IDS } from "@/components/dashboard/dashboard-url";
 import type { MediaCard, MediaDistributions, Summary } from "@/lib/types";
+import { expectUn } from "./helpers/un-attrs";
 
 vi.mock("@/components/AnimatedNumber", () => ({
   default: ({ value }: { value: number }) => <>{value}</>,
@@ -391,8 +392,8 @@ describe("DashboardIntro tabs", () => {
       expect(tab.className).not.toMatch(/(?:^|\s)min-h-10(?:\s|$)/);
       expect(tab.className).toMatch(/\bpx-3\b/);
     }
-    const tabTrack = screen.getByRole("tablist", { name: "仪表板视图" }).querySelector(".flex");
-    expect(tabTrack).toHaveClass("flex-wrap");
+    const tabTrack = screen.getByRole("tablist", { name: "仪表板视图" }).querySelector("[un-flex]");
+    expectUn(tabTrack, "un-flex", "wrap");
     // 页头「音乐」与音乐标签抬头均按曲目数；精确值在 aria-label。
     const musicStat = Array.from(document.querySelectorAll("dt")).find((dt) => dt.textContent === "音乐");
     expect(musicStat?.parentElement).toHaveTextContent("12");
