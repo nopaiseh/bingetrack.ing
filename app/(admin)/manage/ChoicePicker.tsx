@@ -298,7 +298,7 @@ export default function ChoicePicker({
                       width={28}
                       height={42}
                       alt=""
-                      className="h-10 w-7 shrink-0 rounded object-cover shadow-sm"
+                      className="h-10 w-7 shrink-0 rounded object-cover shadow-xs"
                     />
                   )}
                   <span className="min-w-0 break-words font-medium">

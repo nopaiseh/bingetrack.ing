@@ -102,7 +102,7 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
           <p className="mb-1.5 text-sm font-medium tracking-widest text-[var(--accent-hover)]">
             {series.title} · 第 {seasonData.season.seasonNumber} 季
           </p>
-          <h1 className="font-display min-w-0 break-words bg-linear-to-b from-white via-white/95 to-white/75 bg-clip-text text-2xl font-bold tracking-tight text-balance text-transparent sm:text-4xl lg:text-5xl">
+          <h1 className="font-display min-w-0 break-words bg-linear-to-b/srgb from-white via-white/95 to-white/75 bg-clip-text text-2xl font-bold tracking-tight text-balance text-transparent sm:text-4xl lg:text-5xl">
             {seasonData.season.title}
           </h1>
           <p className="mt-1.5 text-sm text-fg-subtle">

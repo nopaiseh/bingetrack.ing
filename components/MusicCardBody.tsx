@@ -33,7 +33,7 @@ export default function MusicCardBody({
   const tags = musicCardGenreTags(item);
 
   return (
-    <div className="flex min-w-0 grow flex-col space-y-1.5 px-3 py-2.5">
+    <div className="flex min-w-0 grow flex-col gap-1.5 px-3 py-2.5">
       <Title
         className="font-display line-clamp-2 min-h-10 text-sm font-bold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
         title={title}
@@ -52,7 +52,7 @@ export default function MusicCardBody({
         <MediaRatingBadge rating={item.rating} size="sm" showTier={item.rating != null} />
       </div>
       <div
-        className="mt-1.5 flex min-h-6 w-full items-center gap-1.5 overflow-hidden"
+        className="flex min-h-6 w-full items-center gap-1.5 overflow-hidden"
         aria-label={tags.length ? `类型与语言：${tags.join("、")}` : undefined}
       >
         {tags.map((tag, index) => (

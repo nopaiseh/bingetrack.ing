@@ -1017,7 +1017,8 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   box-shadow: var(--shadow-1);
   transition:
     box-shadow 200ms,
-    transform 200ms;
+    transform 200ms,
+    scale 200ms;
 }
 
 :root:not([data-theme]) .button-accent {
@@ -1052,8 +1053,14 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   .interactive-card,
   .interactive-media-card,
   [class*="hover:-translate"],
-  [class*="hover:scale"] {
+  [class*="hover:scale"],
+  [un-hover*="scale"],
+  [un-hover*="translate"],
+  [un-group-hover*="translate"] {
     transform: none !important;
+    translate: none !important;
+    scale: none !important;
+    rotate: none !important;
   }
 
   .shimmer-wave::after {

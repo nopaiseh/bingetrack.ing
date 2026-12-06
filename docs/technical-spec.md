@@ -96,6 +96,27 @@
 
 页面 Server Component 同样只通过 `lib/functions/`（或管理侧 `lib/admin/`）取数，不在页面文件里散落 Supabase 查询。
 
+### 样式约定（UnoCSS）
+
+批 0 起使用 `presetWind4` + `presetAttributify`（前缀 `un-`，`prefixedOnly: true`）。属性式与 `className` 可并存；新写法优先属性式。约定摘要：
+
+| #   | 约定                                                                                                                                                                 |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | 属性一律带 `un-`；值写成字符串，无值工具类写 `un-flex="~"` / `un-hidden=""`，禁止无值属性（React 会丢掉）                                                            |
+| R2  | 状态／响应式用变体属性：`un-hover="…"`, `un-sm="p-6"`；叠加变体写进值里                                                                                              |
+| R3  | 不用 `hover:(a b)` 分组——当前 `@unocss/postcss` 管线对 TSX 不跑 transformer                                                                                          |
+| R4  | 渐变停靠点独立属性：`un-bg` / `un-from` / `un-via` / `un-to`，不要塞进同一个 `un-bg`                                                                                 |
+| R5  | 任意值用方括号，空格用 `_`                                                                                                                                           |
+| R6  | 保留在 `className`：`group`／`peer`、仓库组件类（`surface-*`、`focus-ring`…）、`i-*` 图标、`!` 重要标记、任意属性类、透传／拼接的 `className`、`lib` 里的 class 常量 |
+| R7  | 只写在原生 DOM／`next/link`／`next/image`；自定义组件须显式透传 `...rest`                                                                                            |
+| R8  | 同一 CSS 属性不要 class 与属性两边都写                                                                                                                               |
+| R9  | 迁移时同步更新按 class 子串匹配的选择器（如 reduced-motion、`bg-transparent` 输入框规则）；`bg-transparent` 的 input 保留在 class                                    |
+| R10 | 单测 `toHaveClass` 随迁移改为属性断言或行为断言；`focus-ring` 等仍在 class 的断言不变                                                                                |
+| R11 | 书写顺序：布局 → 盒模型 → 排版 → 颜色／背景 → 效果／过渡 → 状态变体；每个前缀只出现一次                                                                              |
+| R12 | 属性值里的 token 可能被再扫出游离类，仅增体积；全站迁移后观察 CSS 体积                                                                                               |
+
+批 0 有意接受：`shadow-xs`×2、`wrap-break-word`×1（原 Wind3 静默无效，现生效）；`focus-ring` 用 blocklist 去掉 Uno 自动生成的环，只保留 `globals.css` 设计中的白色 `:focus-visible` 轮廓。详见根 README「样式约定」与批 0 PR 说明。
+
 ### 数据缓存键
 
 改缓存结构（`unstable_cache` 包装函数的返回字段或形状）时，须同步升级缓存键版本后缀（如 `-v3` → `-v4`），并同步更新 [caching.md](caching.md) 中的键表。键表、时效、标签与系列降级不写缓存的机制见该文档。

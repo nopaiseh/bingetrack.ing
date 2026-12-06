@@ -109,7 +109,7 @@ export default function Navbar() {
                     aria-current={isActive(item.href) ? "page" : undefined}
                     className={`focus-ring rounded-lg px-3 py-1.5 transition-all duration-200 ${
                       isActive(item.href)
-                        ? "surface-active text-[var(--accent)] font-semibold shadow-xs"
+                        ? "surface-active text-[var(--accent)] font-semibold"
                         : "text-fg-muted hover:text-white hover:bg-white/5"
                     }`}
                   >
@@ -142,7 +142,7 @@ export default function Navbar() {
                   title={`搜索词最多 ${MAX_SEARCH_QUERY_LENGTH} 个字符`}
                   className="surface-control text-white text-sm rounded-full
               block w-44 lg:focus:w-56 pl-10 pr-9 py-1.5 transition-all duration-500 ease-out
-              placeholder-white/50 outline-none"
+              placeholder-white/50 outline-hidden"
                 />
                 <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 inline-flex items-center rounded border border-white/15 bg-white/5 px-1.5 py-0.5 text-[10px] font-mono text-fg-subtle group-focus-within:opacity-0 transition-opacity">
                   ⌘K
@@ -157,7 +157,7 @@ export default function Navbar() {
                 prefetch={false}
                 aria-label="管理"
                 aria-current={isActive("/manage") ? "page" : undefined}
-                className="surface-control focus-ring tap-target-expand flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-secondary outline-none transition-all duration-200 hover:text-white active:scale-95 md:hidden"
+                className="surface-control focus-ring tap-target-expand flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-secondary outline-hidden transition-all duration-200 hover:text-white active:scale-95 md:hidden"
               >
                 <span className="i-material-symbols-settings-rounded inline-block size-4.5" aria-hidden="true" />
               </Link>
