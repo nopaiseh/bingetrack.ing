@@ -114,7 +114,7 @@ export function HomeLoadingSkeleton() {
 export function DetailLoadingSkeleton() {
   return (
     <section aria-label="正在加载媒体详情">
-      <div className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8">
+      <div className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8 block-bottom">
         <SkeletonBlock className="mb-6 h-10 w-36 rounded-xl" />
         <div className="flex items-start gap-4 sm:gap-5">
           <SkeletonBlock className="aspect-2/3 w-16 shrink-0 sm:w-24" />

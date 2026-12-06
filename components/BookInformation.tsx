@@ -155,7 +155,7 @@ export default function BookInformation({
 
   return (
     <>
-      <header className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8">
+      <header className="container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8 block-bottom">
         <Suspense fallback={<DefaultMediaBackLink type="books" />}>
           <MediaBackLink type="books" />
         </Suspense>

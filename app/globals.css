@@ -518,6 +518,10 @@ html {
     flex-direction: column;
     gap: var(--block-gap);
   }
+  /* 页头标题块到下方首个内容块（原 pb-8）。 */
+  .block-bottom {
+    padding-bottom: var(--block-gap);
+  }
   .section-top {
     margin-top: var(--section-gap);
   }
