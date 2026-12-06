@@ -50,7 +50,7 @@ export default async function AlbumDetailPage({ params }: { params: Promise<{ id
   const jsonLd = buildMediaJsonLd(album.media);
 
   return (
-    <div className="relative text-fg selection:bg-[var(--accent-soft)] selection:text-white font-sans">
+    <div un-relative="~" un-text="fg" un-font="sans" un-selection="bg-[var(--accent-soft)] text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
       <AlbumDetailHeader
         media={album.media}
@@ -60,7 +60,7 @@ export default async function AlbumDetailPage({ params }: { params: Promise<{ id
         ratedCount={album.ratedCount}
         ownership={album.ownership}
       />
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
+      <div className="page-bottom" un-container="~" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
         <SectionHeader title="曲目" />
         <AlbumTracklist tracks={album.tracks} albumId={album.media.id} />
         <AlbumSeriesRows series={album.series} />

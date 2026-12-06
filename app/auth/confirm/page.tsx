@@ -25,18 +25,49 @@ export default async function ConfirmPage({
   if (!parsed.ok) redirect("/?authError=link");
 
   return (
-    <div className="container mx-auto flex min-h-[70vh] max-w-3xl items-center justify-center px-6 py-24">
-      <section className="surface-panel w-full max-w-lg rounded-2xl p-8 text-center sm:p-12">
-        <h1 className="text-2xl font-bold text-white sm:text-3xl">确认登录</h1>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-fg-muted">继续后才会验证这封一次性登录链接。</p>
+    <div
+      un-flex="~"
+      un-container="~"
+      un-items="center"
+      un-justify="center"
+      un-min="h-[70vh]"
+      un-max="w-3xl"
+      un-p="x-6 y-24"
+      un-m="x-auto"
+    >
+      <section
+        className="surface-panel"
+        un-w="full"
+        un-max="w-lg"
+        un-p="8"
+        un-text="center"
+        un-rounded="2xl"
+        un-sm="p-12"
+      >
+        <h1 un-text="2xl white" un-font="bold" un-sm="text-3xl">
+          确认登录
+        </h1>
+        <p un-max="w-md" un-m="x-auto t-3" un-text="sm fg-muted" un-leading="6">
+          继续后才会验证这封一次性登录链接。
+        </p>
         <ClearConfirmParams />
-        <form method="post" action="/auth/confirm" autoComplete="off" className="mt-8">
+        <form method="post" action="/auth/confirm" autoComplete="off" un-m="t-8">
           <input type="hidden" name="token_hash" value={parsed.tokenHash} />
           <input type="hidden" name="type" value={parsed.type} />
           <input type="hidden" name="next" value={parsed.next} />
           <button
             type="submit"
-            className="button-accent inline-flex h-12 w-full items-center justify-center rounded-full px-7 text-sm font-bold active:scale-[0.98]"
+            className="button-accent"
+            un-inline-flex="~"
+            un-items="center"
+            un-justify="center"
+            un-w="full"
+            un-h="12"
+            un-p="x-7"
+            un-text="sm"
+            un-font="bold"
+            un-rounded="full"
+            un-active="scale-[0.98]"
           >
             Continue / 继续登录
           </button>

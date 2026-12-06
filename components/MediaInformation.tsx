@@ -41,7 +41,12 @@ function MediaPoster({ media }: { media: Media }) {
   return (
     <div
       data-poster
-      className="relative aspect-2/3 w-full overflow-hidden rounded-xl shadow-[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
+      un-relative="~"
+      un-overflow="hidden"
+      un-aspect="2/3"
+      un-w="full"
+      un-rounded="xl"
+      un-shadow="[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
     >
       {media.cover_url ? (
         <Image
@@ -49,7 +54,7 @@ function MediaPoster({ media }: { media: Media }) {
           alt=""
           fill
           sizes="(max-width: 639px) 64px, 96px"
-          className="object-cover"
+          un-object="cover"
           preload
           fetchPriority="high"
         />
@@ -62,18 +67,24 @@ function MediaPoster({ media }: { media: Media }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="bg-[var(--surface-panel)] card-pad">
-      <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="mt-1 flex min-h-11 items-center text-sm leading-5 text-fg">{children}</dd>
+    <div className="card-pad" un-bg="[var(--surface-panel)]">
+      <dt un-text="sm fg-muted">{label}</dt>
+      <dd un-flex="~" un-items="center" un-min="h-11" un-m="t-1" un-text="sm fg" un-leading="5">
+        {children}
+      </dd>
     </div>
   );
 }
 
 function SideRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3">
-      <dt className="pt-2 text-sm text-fg-muted">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap gap-2">{children}</dd>
+    <div un-grid="~ cols-[3.5rem_minmax(0,1fr)]" un-items="start" un-gap="3">
+      <dt un-p="t-2" un-text="sm fg-muted">
+        {label}
+      </dt>
+      <dd un-flex="~ wrap" un-gap="2" un-min="w-0">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -90,26 +101,38 @@ function directorHref(name: string) {
 /** 窄屏先露四位，其余用复选框展开，不用脚本；宽屏全部展示。 */
 function CastRoster({ media }: { media: Media }) {
   const casts = media.casts ?? [];
-  if (casts.length === 0) return <p className="text-sm text-fg-muted">-</p>;
+  if (casts.length === 0) return <p un-text="sm fg-muted">-</p>;
 
   return (
     <div className="cast-roster">
-      <ul className="card-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+      <ul className="card-gap" un-grid="~ cols-1" un-sm="grid-cols-2" un-lg="grid-cols-4">
         {casts.map(
           /* 一张演员卡片：首字头像、姓名，有角色时附注饰演。 */ (name, index) => {
             const character = media.characters?.[index];
             return (
-              <li key={`${name}-${index}`} className="cast-card min-w-0">
+              <li key={`${name}-${index}`} className="cast-card" un-min="w-0">
                 <Link
                   href={castHref(name)}
-                  className="surface-panel flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-[var(--surface-3)]"
+                  className="surface-panel"
+                  un-flex="~"
+                  un-items="center"
+                  un-gap="3"
+                  un-min="h-11"
+                  un-p="x-3 y-2.5"
+                  un-rounded="2xl"
+                  un-transition="colors"
+                  un-hover="bg-[var(--surface-3)]"
                 >
                   <LetterTile title={name} avatar />
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-fg">
+                  <span un-min="w-0">
+                    <span un-block="~" un-text="sm fg" un-font="semibold" un-truncate="~">
                       {character ? `${name} ` : name}
                     </span>
-                    {character ? <span className="block truncate text-sm text-fg-muted">饰 {character}</span> : null}
+                    {character ? (
+                      <span un-block="~" un-text="sm fg-muted" un-truncate="~">
+                        饰 {character}
+                      </span>
+                    ) : null}
                   </span>
                 </Link>
               </li>
@@ -118,11 +141,16 @@ function CastRoster({ media }: { media: Media }) {
         )}
       </ul>
       {casts.length > 4 ? (
-        <div className="cast-more-toggle mt-3 sm:mt-0">
-          <input id="cast-more" type="checkbox" className="cast-more sr-only" />
+        <div className="cast-more-toggle" un-m="t-3" un-sm="mt-0">
+          <input id="cast-more" type="checkbox" className="cast-more" un-sr-only="~" />
           <label
             htmlFor="cast-more"
-            className="inline-flex min-h-10 cursor-pointer items-center text-sm font-medium text-[var(--accent-hover)]"
+            un-inline-flex="~"
+            un-items="center"
+            un-min="h-10"
+            un-text="sm [var(--accent-hover)]"
+            un-font="medium"
+            un-cursor="pointer"
           >
             <span className="cast-more-closed">查看全部 {casts.length} 位</span>
             <span className="cast-more-open">收起</span>
@@ -162,7 +190,7 @@ export default function MediaInformation({
   const altLabel = alternateTitleLabel({ languages: media.languages, regions: media.regions });
   const metaItems = [
     yearLabel ? (
-      <span key="year" className="font-mono text-fg-secondary">
+      <span key="year" un-text="fg-secondary" un-font="mono">
         {yearLabel}
       </span>
     ) : null,
@@ -171,7 +199,14 @@ export default function MediaInformation({
     upcoming ? (
       <span
         key="upcoming"
-        className="inline-flex items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-2.5 py-0.5 font-medium text-[var(--accent-hover)]"
+        un-inline-flex="~"
+        un-items="center"
+        un-p="x-2.5 y-0.5"
+        un-text="[var(--accent-hover)]"
+        un-font="medium"
+        un-bg="[var(--accent-soft)]"
+        un-border="~ [var(--accent-border)]"
+        un-rounded="full"
         aria-label="即将上映"
       >
         即将上映
@@ -185,30 +220,38 @@ export default function MediaInformation({
 
   return (
     <>
-      <header className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
+      <header
+        className="page-top"
+        un-container="~"
+        un-max="w-7xl"
+        un-p="x-4 b-8"
+        un-m="x-auto"
+        un-sm="px-6"
+        un-lg="px-8"
+      >
         <Suspense fallback={<DefaultMediaBackLink type={publicType} />}>
           <MediaBackLink type={publicType} />
         </Suspense>
 
-        <div className="flex items-start gap-4 sm:gap-5">
-          <div className="w-16 shrink-0 sm:w-24">
+        <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
+          <div un-shrink="0" un-w="16" un-sm="w-24">
             <MediaPoster media={media} />
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-balance break-words text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+          <div un-flex="1" un-min="w-0">
+            <h1 un-text="balance 3xl fg" un-font="semibold" un-tracking="tight" un-break="words" un-sm="text-4xl">
               {media.title}
             </h1>
             {alternate ? (
-              <p className="mt-1 text-sm text-fg-secondary">
-                <span className="text-fg-muted">{altLabel}</span> {alternate}
+              <p un-m="t-1" un-text="sm fg-secondary">
+                <span un-text="fg-muted">{altLabel}</span> {alternate}
               </p>
             ) : null}
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+            <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-2" un-text="sm fg-muted">
               {metaItems.flatMap((item, index) =>
                 index === 0
                   ? [item]
                   : [
-                      <span key={`dot-${index}`} aria-hidden="true" className="text-fg-subtle">
+                      <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
                         ·
                       </span>,
                       item,
@@ -219,21 +262,33 @@ export default function MediaInformation({
         </div>
       </header>
 
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-4">
+      <div className="page-bottom" un-container="~" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
+        <dl
+          un-grid="~ cols-2"
+          un-gap="px"
+          un-overflow="hidden"
+          un-bg="[var(--border)]"
+          un-border="~ [var(--border)]"
+          un-rounded="2xl"
+          un-sm="grid-cols-4"
+        >
           <Fact label="上映">
-            <span className="font-mono">{releaseFact(media, releaseDateLabel)}</span>
+            <span un-font="mono">{releaseFact(media, releaseDateLabel)}</span>
           </Fact>
           <Fact label="导演">
             {media.directors && media.directors.length > 0 ? (
-              <span className="inline-flex flex-wrap items-center gap-x-1">
+              <span un-flex="wrap" un-inline-flex="~" un-items="center" un-gap="x-1">
                 {media.directors.map(
                   /* 导演名可以搜到此人的作品；扩大点击区域，字重与颜色不变。 */ (name, index) => (
-                    <span key={name} className="inline-flex items-center">
+                    <span key={name} un-inline-flex="~" un-items="center">
                       {index > 0 ? "、" : ""}
                       <Link
                         href={directorHref(name)}
-                        className="inline-flex min-h-11 min-w-6 items-center underline-offset-4 hover:text-[var(--accent-hover)] hover:underline"
+                        un-inline-flex="~"
+                        un-items="center"
+                        un-min="h-11 w-6"
+                        un-underline-offset="4"
+                        un-hover="text-[var(--accent-hover)] underline"
                       >
                         {name}
                       </Link>
@@ -248,17 +303,25 @@ export default function MediaInformation({
           <Fact label="地区 / 语言">{[...(media.regions ?? []), ...(media.languages ?? [])].join(" · ") || "—"}</Fact>
           <Fact label="我的评分">
             {score == null ? (
-              <span className="text-fg-secondary">未评分</span>
+              <span un-text="fg-secondary">未评分</span>
             ) : (
-              <span className="inline-flex items-baseline gap-2">
-                <span className="font-mono text-sm">{score}</span>
-                {tier ? <span className="text-sm text-fg-muted">{tier}</span> : null}
+              <span un-inline-flex="~" un-items="baseline" un-gap="2">
+                <span un-text="sm" un-font="mono">
+                  {score}
+                </span>
+                {tier ? <span un-text="sm fg-muted">{tier}</span> : null}
               </span>
             )}
           </Fact>
         </dl>
 
-        <div className="section-top grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+        <div
+          className="section-top"
+          un-grid="~"
+          un-items="start"
+          un-gap="8"
+          un-lg="grid-cols-[minmax(0,1fr)_18rem] gap-10"
+        >
           <section>
             <SectionHeader title="剧情简介" />
             <ClampedCopy
@@ -269,8 +332,8 @@ export default function MediaInformation({
             />
           </section>
 
-          <aside className="surface-panel rounded-2xl card-pad">
-            <dl className="space-y-4">
+          <aside className="surface-panel card-pad" un-rounded="2xl">
+            <dl un-space="y-4">
               {media.series && media.series.length > 0 ? (
                 <SideRow label="系列">
                   {media.series.map((name) => (
@@ -282,25 +345,33 @@ export default function MediaInformation({
                 {media.genres?.length ? (
                   media.genres.map((name) => <SearchTag key={name} label={name} category="genre" />)
                 ) : (
-                  <span className="pt-2 text-sm text-fg-muted">—</span>
+                  <span un-p="t-2" un-text="sm fg-muted">
+                    —
+                  </span>
                 )}
               </SideRow>
               <SideRow label="地区">
                 {media.regions?.length ? (
                   media.regions.map((name) => <SearchTag key={name} label={name} category="region" />)
                 ) : (
-                  <span className="pt-2 text-sm text-fg-muted">—</span>
+                  <span un-p="t-2" un-text="sm fg-muted">
+                    —
+                  </span>
                 )}
               </SideRow>
               <SideRow label="语言">
                 {media.languages?.length ? (
                   media.languages.map((name) => <SearchTag key={name} label={name} category="language" />)
                 ) : (
-                  <span className="pt-2 text-sm text-fg-muted">—</span>
+                  <span un-p="t-2" un-text="sm fg-muted">
+                    —
+                  </span>
                 )}
               </SideRow>
               <SideRow label={altLabel}>
-                <span className="pt-2 text-sm text-fg">{media.alternate_title?.trim() || media.title}</span>
+                <span un-p="t-2" un-text="sm fg">
+                  {media.alternate_title?.trim() || media.title}
+                </span>
               </SideRow>
             </dl>
           </aside>
@@ -312,7 +383,11 @@ export default function MediaInformation({
         </section>
 
         {seasons ? <SeasonRow seriesId={media.id} seasons={seasons} /> : null}
-        {relatedContent ? <div className="section-top empty:hidden">{relatedContent}</div> : null}
+        {relatedContent ? (
+          <div className="section-top" un-empty="hidden">
+            {relatedContent}
+          </div>
+        ) : null}
       </div>
     </>
   );

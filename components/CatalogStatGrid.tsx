@@ -41,13 +41,25 @@ export default function CatalogStatGrid({ items }: { items: CatalogStat[] }) {
           const muted = mutedTotal || unavailable;
           const body = (
             <>
-              <div className="mb-1.5 flex items-center justify-between">
-                <h2 className="text-xs font-medium uppercase tracking-widest text-fg-secondary transition-colors group-hover:text-fg">
+              <div un-flex="~" un-items="center" un-justify="between" un-m="b-1.5">
+                <h2
+                  un-text="xs fg-secondary"
+                  un-font="medium"
+                  un-tracking="widest"
+                  un-uppercase="~"
+                  un-transition="colors"
+                  un-group-hover="text-fg"
+                >
                   {stat.label}
                 </h2>
                 {!muted && (
                   <span
-                    className="i-material-symbols-arrow-outward-rounded size-3.5 text-fg-subtle transition-all duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--accent)]"
+                    className="i-material-symbols-arrow-outward-rounded"
+                    un-size="3.5"
+                    un-text="fg-subtle"
+                    un-transition="all"
+                    un-duration="200"
+                    un-group-hover="-translate-y-0.5 translate-x-0.5 text-[var(--accent)]"
                     aria-hidden="true"
                   />
                 )}

@@ -93,19 +93,41 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
   const jsonLd = buildSeasonJsonLd(series, seasonData.season, episodesForJsonLd);
 
   return (
-    <div className="page-top text-fg page-bottom">
+    <div className="page-top page-bottom" un-text="fg">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }} />
-      <div className="container mx-auto w-full min-w-0 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div un-container="~" un-w="full" un-min="w-0" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
         <BackLink href={`/shows/${id}`} label={`返回《${series.title}》`} />
 
-        <header className="surface-panel relative mb-6 min-w-0 overflow-hidden rounded-3xl px-5 pt-5 pb-6 sm:p-6 lg:p-8">
-          <p className="mb-1.5 text-sm font-medium tracking-widest text-[var(--accent-hover)]">
+        <header
+          className="surface-panel"
+          un-relative="~"
+          un-overflow="hidden"
+          un-min="w-0"
+          un-p="x-5 t-5 b-6"
+          un-m="b-6"
+          un-rounded="3xl"
+          un-sm="p-6"
+          un-lg="p-8"
+        >
+          <p un-m="b-1.5" un-text="sm [var(--accent-hover)]" un-font="medium" un-tracking="widest">
             {series.title} · 第 {seasonData.season.seasonNumber} 季
           </p>
-          <h1 className="font-display min-w-0 break-words bg-linear-to-b/srgb from-white via-white/95 to-white/75 bg-clip-text text-2xl font-bold tracking-tight text-balance text-transparent sm:text-4xl lg:text-5xl">
+          <h1
+            un-min="w-0"
+            un-text="2xl balance transparent"
+            un-font="display bold"
+            un-tracking="tight"
+            un-break="words"
+            un-bg="linear-to-b/srgb clip-text"
+            un-from="white"
+            un-via="white/95"
+            un-to="white/75"
+            un-sm="text-4xl"
+            un-lg="text-5xl"
+          >
             {seasonData.season.title}
           </h1>
-          <p className="mt-1.5 text-sm text-fg-subtle">
+          <p un-m="t-1.5" un-text="sm fg-subtle">
             {seasonData.season.releaseYearRange ? `${seasonData.season.releaseYearRange} · ` : ""}
             {seasonData.season.episodeCount} 集
           </p>
@@ -114,8 +136,10 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
 
           {seasonData.season.summary ? (
             <div className={seasons.length > 1 ? "mt-5 min-w-0" : "mt-5 min-w-0 border-t border-white/10 pt-4"}>
-              <h2 className="text-sm font-semibold tracking-widest text-fg-muted">本季简介</h2>
-              <div className="mt-2">
+              <h2 un-text="sm fg-muted" un-font="semibold" un-tracking="widest">
+                本季简介
+              </h2>
+              <div un-m="t-2">
                 <ClampedCopy
                   text={seasonData.season.summary}
                   persistClamp
@@ -130,7 +154,15 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
         </header>
 
         <section
-          className="mb-6 flex min-w-0 items-baseline gap-x-3 overflow-x-auto text-sm whitespace-nowrap lg:grid lg:grid-cols-4 lg:gap-3 lg:overflow-visible lg:whitespace-normal"
+          un-flex="~"
+          un-items="baseline"
+          un-gap="x-3"
+          un-overflow="x-auto"
+          un-min="w-0"
+          un-m="b-6"
+          un-text="sm"
+          un-whitespace="nowrap"
+          un-lg="grid grid-cols-4 gap-3 overflow-visible whitespace-normal"
           aria-label="本季统计"
         >
           {(
@@ -159,15 +191,24 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
             /* 窄屏用短标签排成一行，宽屏保持四张统计卡片。 */ ([label, shortLabel, value, compactValue]) => (
               <div
                 key={label}
-                className="inline-flex shrink-0 items-baseline gap-1.5 lg:surface-muted lg:block lg:rounded-2xl lg:border lg:border-white/10 lg:p-4"
+                className="lg:surface-muted"
+                un-inline-flex="~"
+                un-items="baseline"
+                un-gap="1.5"
+                un-shrink="0"
+                un-lg="block rounded-2xl border border-white/10 p-4"
               >
-                <p className="text-xs text-fg-muted">
-                  <span className="lg:hidden">{shortLabel}</span>
-                  <span className="hidden lg:inline">{label}</span>
+                <p un-text="xs fg-muted">
+                  <span un-lg="hidden">{shortLabel}</span>
+                  <span un-hidden="~" un-lg="inline">
+                    {label}
+                  </span>
                 </p>
-                <p className="font-mono text-sm text-white lg:mt-2 lg:text-xl">
-                  <span className="lg:hidden">{compactValue}</span>
-                  <span className="hidden lg:inline">{value}</span>
+                <p un-text="sm white" un-font="mono" un-lg="mt-2 text-xl">
+                  <span un-lg="hidden">{compactValue}</span>
+                  <span un-hidden="~" un-lg="inline">
+                    {value}
+                  </span>
                 </p>
               </div>
             ),

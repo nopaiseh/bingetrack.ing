@@ -14,7 +14,12 @@ function BookPoster({ title, coverUrl }: { title: string; coverUrl: string }) {
   return (
     <div
       data-poster
-      className="relative aspect-2/3 w-full overflow-hidden rounded-xl shadow-[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
+      un-relative="~"
+      un-overflow="hidden"
+      un-aspect="2/3"
+      un-w="full"
+      un-rounded="xl"
+      un-shadow="[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
     >
       {coverUrl ? (
         <Image
@@ -22,7 +27,7 @@ function BookPoster({ title, coverUrl }: { title: string; coverUrl: string }) {
           alt=""
           fill
           sizes="(max-width: 639px) 64px, 96px"
-          className="object-cover"
+          un-object="cover"
           preload
           fetchPriority="high"
         />
@@ -35,18 +40,24 @@ function BookPoster({ title, coverUrl }: { title: string; coverUrl: string }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="bg-[var(--surface-panel)] card-pad">
-      <dt className="text-sm text-fg-muted">{label}</dt>
-      <dd className="mt-1 text-sm text-fg">{children}</dd>
+    <div className="card-pad" un-bg="[var(--surface-panel)]">
+      <dt un-text="sm fg-muted">{label}</dt>
+      <dd un-m="t-1" un-text="sm fg">
+        {children}
+      </dd>
     </div>
   );
 }
 
 function SideRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-3">
-      <dt className="pt-2 text-sm text-fg-muted">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap gap-2">{children}</dd>
+    <div un-grid="~ cols-[3.5rem_minmax(0,1fr)]" un-items="start" un-gap="3">
+      <dt un-p="t-2" un-text="sm fg-muted">
+        {label}
+      </dt>
+      <dd un-flex="~ wrap" un-gap="2" un-min="w-0">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -78,14 +89,11 @@ export default function BookInformation({
 
   const metaItems = [
     authors.length > 0 ? (
-      <span key="authors" className="inline-flex flex-wrap gap-x-1">
+      <span key="authors" un-flex="wrap" un-inline-flex="~" un-gap="x-1">
         {authors.map((name, index) => (
           <span key={`${name}-${index}`}>
             {index > 0 ? "、" : ""}
-            <Link
-              href={authorHref(name)}
-              className="underline-offset-4 hover:text-[var(--accent-hover)] hover:underline"
-            >
+            <Link href={authorHref(name)} un-underline-offset="4" un-hover="text-[var(--accent-hover)] underline">
               {name}
             </Link>
           </span>
@@ -93,13 +101,13 @@ export default function BookInformation({
       </span>
     ) : null,
     year ? (
-      <span key="year" className="font-mono text-fg-secondary">
+      <span key="year" un-text="fg-secondary" un-font="mono">
         {year}
       </span>
     ) : null,
     publisherLabel ? <span key="publisher">{publisherLabel}</span> : null,
     pages != null ? (
-      <span key="pages" className="font-mono">
+      <span key="pages" un-font="mono">
         {pages} 页
       </span>
     ) : null,
@@ -109,21 +117,16 @@ export default function BookInformation({
   const factItems = [
     year || media.date ? (
       <Fact key="date" label="出版">
-        <span className="font-mono">
-          {/^\d{4}-\d{2}-\d{2}/.test(media.date) ? media.date.slice(0, 10) : year || "—"}
-        </span>
+        <span un-font="mono">{/^\d{4}-\d{2}-\d{2}/.test(media.date) ? media.date.slice(0, 10) : year || "—"}</span>
       </Fact>
     ) : null,
     authors.length > 0 ? (
       <Fact key="authors" label="作者">
-        <span className="inline-flex flex-wrap gap-x-1">
+        <span un-flex="wrap" un-inline-flex="~" un-gap="x-1">
           {authors.map((name, index) => (
             <span key={`${name}-${index}`}>
               {index > 0 ? "、" : ""}
-              <Link
-                href={authorHref(name)}
-                className="underline-offset-4 hover:text-[var(--accent-hover)] hover:underline"
-              >
+              <Link href={authorHref(name)} un-underline-offset="4" un-hover="text-[var(--accent-hover)] underline">
                 {name}
               </Link>
             </span>
@@ -138,16 +141,18 @@ export default function BookInformation({
     ) : null,
     pages != null ? (
       <Fact key="pages" label="页数">
-        <span className="font-mono">{pages}</span>
+        <span un-font="mono">{pages}</span>
       </Fact>
     ) : null,
     <Fact key="rating" label="我的评分">
       {score == null ? (
-        <span className="text-fg-secondary">未评分</span>
+        <span un-text="fg-secondary">未评分</span>
       ) : (
-        <span className="inline-flex items-baseline gap-2">
-          <span className="font-mono text-base">{score}</span>
-          {tier ? <span className="text-sm text-fg-muted">{tier}</span> : null}
+        <span un-inline-flex="~" un-items="baseline" un-gap="2">
+          <span un-text="base" un-font="mono">
+            {score}
+          </span>
+          {tier ? <span un-text="sm fg-muted">{tier}</span> : null}
         </span>
       )}
     </Fact>,
@@ -155,40 +160,52 @@ export default function BookInformation({
 
   return (
     <>
-      <header className="container mx-auto max-w-7xl page-top px-4 pb-8 sm:px-6 lg:px-8">
+      <header
+        className="page-top"
+        un-container="~"
+        un-max="w-7xl"
+        un-p="x-4 b-8"
+        un-m="x-auto"
+        un-sm="px-6"
+        un-lg="px-8"
+      >
         <Suspense fallback={<DefaultMediaBackLink type="books" />}>
           <MediaBackLink type="books" />
         </Suspense>
 
-        <div className="flex items-start gap-4 sm:gap-5">
-          <div className="w-16 shrink-0 sm:w-24">
+        <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
+          <div un-shrink="0" un-w="16" un-sm="w-24">
             <BookPoster title={media.title} coverUrl={media.cover_url} />
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-balance break-words text-3xl font-semibold tracking-tight text-fg sm:text-4xl">
+          <div un-flex="1" un-min="w-0">
+            <h1 un-text="balance 3xl fg" un-font="semibold" un-tracking="tight" un-break="words" un-sm="text-4xl">
               {media.title}
             </h1>
-            {alternate ? <p className="mt-1 text-sm text-fg-secondary">{alternate}</p> : null}
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-fg-muted">
+            {alternate ? (
+              <p un-m="t-1" un-text="sm fg-secondary">
+                {alternate}
+              </p>
+            ) : null}
+            <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-2" un-text="sm fg-muted">
               {metaItems.flatMap((item, index) =>
                 index === 0
                   ? [item]
                   : [
-                      <span key={`dot-${index}`} aria-hidden="true" className="text-fg-subtle">
+                      <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
                         ·
                       </span>,
                       item,
                     ],
               )}
             </p>
-            <div className="mt-4">
+            <div un-m="t-4">
               <ReadStatusSegment status={media.status} />
             </div>
           </div>
         </div>
       </header>
 
-      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
+      <div className="page-bottom" un-container="~" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
         {factItems.length > 0 ? (
           <dl
             className={`grid gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] ${
@@ -203,7 +220,13 @@ export default function BookInformation({
           </dl>
         ) : null}
 
-        <div className="section-top grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+        <div
+          className="section-top"
+          un-grid="~"
+          un-items="start"
+          un-gap="8"
+          un-lg="grid-cols-[minmax(0,1fr)_18rem] gap-10"
+        >
           <section>
             <SectionHeader title="简介" />
             <ClampedCopy
@@ -214,8 +237,8 @@ export default function BookInformation({
             />
           </section>
 
-          <aside className="surface-panel rounded-2xl card-pad">
-            <dl className="space-y-4">
+          <aside className="surface-panel card-pad" un-rounded="2xl">
+            <dl un-space="y-4">
               {media.series && media.series.length > 0 ? (
                 <SideRow label="系列">
                   {media.series.map((name) => (
@@ -239,14 +262,20 @@ export default function BookInformation({
               ) : null}
               {(alternate || media.title) && (
                 <SideRow label="原名">
-                  <span className="pt-2 text-sm text-fg">{alternate || media.title}</span>
+                  <span un-p="t-2" un-text="sm fg">
+                    {alternate || media.title}
+                  </span>
                 </SideRow>
               )}
             </dl>
           </aside>
         </div>
 
-        {relatedContent ? <div className="section-top empty:hidden">{relatedContent}</div> : null}
+        {relatedContent ? (
+          <div className="section-top" un-empty="hidden">
+            {relatedContent}
+          </div>
+        ) : null}
       </div>
     </>
   );
