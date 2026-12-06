@@ -59,6 +59,10 @@ jobs:
       - name: Check code quality (ESLint)
         run: npm run lint
 
+      # A8：源码每个 un-* 取值都必须在真实 @unocss/postcss 管线 CSS 里有规则（防 attributify 提取器漏扫）。
+      - name: Check un-* attribute coverage (postcss pipeline)
+        run: npm run check:un-coverage
+
       - name: Check TypeScript types
         run: npx tsc --noEmit
 
@@ -97,6 +101,10 @@ jobs:
 
       - name: Verify production build (Next.js)
         run: npm run build
+
+      # A8 再对 next build 产物核对一次（含 lightningcss 压缩后的选择器写法）。
+      - name: Check un-* attribute coverage (build CSS)
+        run: npm run check:un-coverage -- --css .next/static/chunks
 
       # 专辑夹具在构建后载入，让 /albums 目录 ISR 保留「还没有专辑。」空状态，详情页按需读取曲目。
       - name: Load album fixtures after production build
