@@ -203,7 +203,7 @@ export default function MusicBookCategoryPanel({
 
           <DistributionTop5Cards distribution={distribution} regionTitle="产地分布 Top 5" />
 
-          <div className="mt-4 space-y-12">
+          <div className="mt-4 section-stack">
             {isTopMediaLoading ? (
               <PosterRowSkeleton />
             ) : topMediaError && onRetryTopMedia ? (

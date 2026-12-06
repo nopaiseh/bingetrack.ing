@@ -49,7 +49,8 @@ type HorizontalMediaScrollerProps = {
  * 站内横向媒体行共用外壳：统一标题栏、边缘渐隐、翻页按钮与方向键。
  * 桌面与手机均在可滚动方向显示翻页钮；焦点落在列表上时左右方向键翻页。
  * 标题 tight + mb-1，滚动区 pt-3：标题到海报 16px，并为卡片 hover 上移／聚焦环留空；
- * 底侧用 pb-3（不再负边距），避免伸出 gap-4／gap-5 盖住下一区块标题与聚焦环。
+ * 底侧用 pb-3（不再负边距），避免伸出 section-stack 间隙盖住下一区块标题与聚焦环。
+ * 卡片间距用 card-gap（V1：手机 12 / ≥640px 16）。
  */
 export default function HorizontalMediaScroller({
   title,
@@ -152,7 +153,7 @@ export default function HorizontalMediaScroller({
           aria-label={label}
           onKeyDown={onKeyDown}
           style={edgeFadeMask(canScrollLeft, canScrollRight, "3rem")}
-          className="no-scrollbar flex snap-x snap-mandatory space-x-4 overflow-x-auto overscroll-x-contain scroll-px-1 px-1 pb-3 pt-3 motion-safe:scroll-smooth focus-ring"
+          className="no-scrollbar card-gap flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-px-1 px-1 pb-3 pt-3 motion-safe:scroll-smooth focus-ring"
         >
           {children}
         </div>

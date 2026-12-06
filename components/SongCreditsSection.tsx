@@ -49,9 +49,9 @@ export default function SongCreditsSection({
   return (
     <section aria-labelledby="song-credits-heading">
       <SectionHeader id="song-credits-heading" title="演职" />
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <ul className="card-gap grid grid-cols-1 sm:grid-cols-3">
         {groups.map(({ role, label, people }) => (
-          <li key={role} className="surface-panel min-w-0 rounded-2xl p-4">
+          <li key={role} className="surface-panel min-w-0 rounded-2xl card-pad">
             <h3 className="text-sm font-medium text-fg-muted">{label}</h3>
             <PersonLinks people={people} currentSongId={currentSongId} />
           </li>

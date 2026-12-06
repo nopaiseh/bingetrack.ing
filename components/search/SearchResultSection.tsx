@@ -80,7 +80,7 @@ export default function SearchResultSection({
       )}
 
       <div
-        className={`relative grid grid-cols-2 items-start gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 md:gap-x-5 lg:grid-cols-4 xl:grid-cols-6 ${
+        className={`relative grid grid-cols-2 items-start gap-x-[var(--card-gap)] gap-y-6 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 ${
           isLoading && mediaItems.length === 0 ? "min-h-128" : ""
         }`}
         aria-busy={isLoading}

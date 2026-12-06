@@ -11,9 +11,9 @@ export default function Loading() {
           <SkeletonBlock className="h-10 w-48 max-w-md rounded-lg" />
         </div>
       </div>
-      <div className="container mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8 space-y-6">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 section-stack page-bottom">
         <SkeletonBlock className="h-7 w-20 rounded" />
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+        <div className="card-gap grid grid-cols-3 sm:grid-cols-5">
           {Array.from({ length: 5 }).map((_, index) => (
             <SkeletonBlock key={index} className="aspect-2/3 w-full rounded-lg" />
           ))}

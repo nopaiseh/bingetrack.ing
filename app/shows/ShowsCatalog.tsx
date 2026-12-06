@@ -39,8 +39,8 @@ export default function ShowsCatalog({ watched, watching, want, stats }: MediaCa
   ];
 
   return (
-    <div className="relative min-h-[60vh] page-top text-fg">
-      <div className="container relative z-1 mx-auto w-full max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
+    <div className="relative min-h-[60vh] text-fg">
+      <div className="container relative z-1 mx-auto w-full max-w-7xl px-4 page-top sm:px-6 lg:px-8 page-bottom">
         <h1 className="sr-only">电视节目</h1>
         <CatalogStatGrid items={statItems} />
 
@@ -52,7 +52,7 @@ export default function ShowsCatalog({ watched, watching, want, stats }: MediaCa
             ctaLabel="去搜索"
           />
         ) : (
-          <div className="space-y-12">
+          <div className="section-stack">
             <MediaRow
               title="我已看"
               items={watchedItems}

@@ -88,7 +88,7 @@ export default function DashboardCategoryPanel({
 
       <DistributionTop5Cards distribution={distribution} />
 
-      <div className="space-y-12 mt-4">
+      <div className="section-stack mt-4">
         {isTopMediaLoading ? (
           <PosterRowSkeleton />
         ) : topMediaError && onRetryTopMedia ? (

@@ -33,7 +33,7 @@ function AlbumSeriesRows({ series }: { series: readonly AlbumSeriesMembership[] 
   if (groups.length === 0) return null;
 
   return (
-    <div className="mt-12 space-y-12" data-testid="album-series-section">
+    <div className="section-top section-stack" data-testid="album-series-section">
       {groups.map(({ name, items }) => (
         <MediaRow key={name} title={`《${name}》系列`} items={items} type="album" showSeriesPosition />
       ))}
@@ -60,7 +60,7 @@ export default async function AlbumDetailPage({ params }: { params: Promise<{ id
         ratedCount={album.ratedCount}
         ownership={album.ownership}
       />
-      <div className="container mx-auto max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
         <SectionHeader title="曲目" />
         <AlbumTracklist tracks={album.tracks} albumId={album.media.id} />
         <AlbumSeriesRows series={album.series} />

@@ -4,7 +4,7 @@ import { SearchMediaCardSkeleton } from "@/components/SearchMediaCard";
 export default function SearchLoading() {
   return (
     <div
-      className="container mx-auto w-full max-w-7xl page-top px-4 pb-8 sm:px-6 md:pb-12 lg:px-8"
+      className="container mx-auto w-full max-w-7xl page-top px-4 sm:px-6 lg:px-8 page-bottom"
       aria-busy="true"
       aria-label="正在加载搜索结果"
     >

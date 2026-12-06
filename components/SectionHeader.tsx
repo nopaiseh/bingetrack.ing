@@ -8,7 +8,7 @@ type SectionHeaderProps = {
   meta?: ReactNode;
   /** 右侧操作区，例如「查看全部」；点击区需至少 24px 高。 */
   action?: ReactNode;
-  /** 收紧标题到内容的间距（mb-3）；默认 mb-4。 */
+  /** 收紧标题到内容的间距（mb-3）；默认 mb-4。横滑列表自行传 className="mb-1"。 */
   tight?: boolean;
   className?: string;
 };

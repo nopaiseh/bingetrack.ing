@@ -33,7 +33,7 @@ export default function CatalogStatGrid({ items }: { items: CatalogStat[] }) {
   const mutedTotal = visible.length === 1 && (visible[0].value ?? 0) <= 0 && visible[0].value !== null;
 
   return (
-    <div className={`mb-8 grid gap-3.5 sm:gap-4 md:mb-10 ${gridClass(visible.length)}`}>
+    <div className={`section-bottom card-gap grid ${gridClass(visible.length)}`}>
       {visible.map(
         /* 一项统计：有数量时可点进对应列表；不可用或全零时只作说明。 */ (stat, index) => {
           const span = index === visible.length - 1 ? orphanClass(visible.length) : "";
@@ -63,7 +63,7 @@ export default function CatalogStatGrid({ items }: { items: CatalogStat[] }) {
               </p>
             </>
           );
-          const className = `surface-card group flex flex-col justify-between rounded-xl p-3.5 sm:p-4.5 ${span} ${
+          const className = `surface-card group flex flex-col justify-between rounded-xl card-pad ${span} ${
             muted ? "opacity-80" : "interactive-card cursor-pointer transition-all duration-300 hover:scale-[1.02]"
           }`;
 

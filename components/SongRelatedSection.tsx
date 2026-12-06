@@ -34,7 +34,7 @@ export default function SongRelatedSection({
   return (
     <section aria-labelledby="song-related-heading">
       <SectionHeader id="song-related-heading" title="相关歌曲" />
-      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <ul className="card-gap grid grid-cols-1 lg:grid-cols-2">
         {visible.map((song) => {
           const href = `${publicPathForDbType("music", song.id)}?from=${encodeURIComponent(`/music/${currentSongId}`)}`;
           const relation = buildRelatedSongRelationLabel(song.relations);

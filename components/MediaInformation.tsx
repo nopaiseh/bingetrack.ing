@@ -62,7 +62,7 @@ function MediaPoster({ media }: { media: Media }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="bg-[var(--surface-panel)] px-4 py-3.5 sm:px-5 sm:py-4">
+    <div className="bg-[var(--surface-panel)] card-pad">
       <dt className="text-sm text-fg-muted">{label}</dt>
       <dd className="mt-1 flex min-h-11 items-center text-sm leading-5 text-fg">{children}</dd>
     </div>
@@ -94,7 +94,7 @@ function CastRoster({ media }: { media: Media }) {
 
   return (
     <div className="cast-roster">
-      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
+      <ul className="card-gap grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         {casts.map(
           /* 一张演员卡片：首字头像、姓名，有角色时附注饰演。 */ (name, index) => {
             const character = media.characters?.[index];
@@ -219,7 +219,7 @@ export default function MediaInformation({
         </div>
       </header>
 
-      <div className="container mx-auto max-w-7xl px-4 pb-8 sm:px-6 md:pb-12 lg:px-8">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--border)] sm:grid-cols-4">
           <Fact label="上映">
             <span className="font-mono">{releaseFact(media, releaseDateLabel)}</span>
@@ -258,7 +258,7 @@ export default function MediaInformation({
           </Fact>
         </dl>
 
-        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
+        <div className="section-top grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-10">
           <section>
             <SectionHeader title="剧情简介" />
             <ClampedCopy
@@ -269,7 +269,7 @@ export default function MediaInformation({
             />
           </section>
 
-          <aside className="surface-panel rounded-2xl p-4 sm:p-5">
+          <aside className="surface-panel rounded-2xl card-pad">
             <dl className="space-y-4">
               {media.series && media.series.length > 0 ? (
                 <SideRow label="系列">
@@ -306,15 +306,13 @@ export default function MediaInformation({
           </aside>
         </div>
 
-        <section className="mt-10" aria-label="演员">
+        <section className="section-top" aria-label="演员">
           <SectionHeader title="演员" meta={(media.casts?.length ?? 0) > 0 ? media.casts?.length : undefined} />
           <CastRoster media={media} />
         </section>
 
         {seasons ? <SeasonRow seriesId={media.id} seasons={seasons} /> : null}
-        {relatedContent ? (
-          <div className={seasons ? "empty:hidden" : "mt-12 empty:hidden"}>{relatedContent}</div>
-        ) : null}
+        {relatedContent ? <div className="section-top empty:hidden">{relatedContent}</div> : null}
       </div>
     </>
   );

@@ -14,7 +14,7 @@ export default function Loading() {
           </div>
         </div>
       </div>
-      <div className="container mx-auto max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+      <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 page-bottom">
         <SkeletonBlock className="mb-4 h-6 w-16 rounded" />
         <SkeletonBlock className="h-64 w-full rounded-2xl" />
       </div>

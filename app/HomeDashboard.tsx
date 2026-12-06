@@ -299,10 +299,10 @@ export default function HomeDashboard({
   const hasUpcomingLead = pickUpcoming(upcoming, today, UPCOMING_HERO_MAX_ITEMS).length > 0;
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-5">
+    <div className="flex flex-col">
       {upcomingHero}
       <div
-        className={`container mx-auto flex max-w-7xl flex-col gap-4 px-4 pb-8 sm:gap-5 sm:px-6 md:pb-12 lg:px-8 ${hasUpcomingLead ? "pt-2 sm:pt-3" : "page-top"}`}
+        className={`container mx-auto section-stack max-w-7xl px-4 page-bottom sm:px-6 lg:px-8 ${hasUpcomingLead ? "pt-0" : "page-top"}`}
       >
         {continueWatchingRail}
         {continueListeningRail}

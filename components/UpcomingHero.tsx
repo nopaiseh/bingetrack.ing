@@ -128,7 +128,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInteracting(false);
       }}
     >
-      <div className="relative z-10 container mx-auto max-w-7xl page-top px-4 pb-10 sm:px-6 sm:pb-10 lg:px-8 lg:pb-12">
+      <div className="relative z-10 container mx-auto max-w-7xl page-top px-4 sm:px-6 lg:px-8">
         {/* 桌面贴齐海报本体（不含进度条）；手机不强制同高，避免大片空白。 */}
         <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-10 xl:gap-14">
           {/* 左侧三段：顶栏徽标／日期、中部片名简介、底部倒计时与 CTA。 */}
@@ -141,7 +141,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             aria-live={canRotate && !rotationPaused ? "off" : "polite"}
             className="upcoming-hero-copy animate-spotlight-fade order-2 flex min-w-0 w-full flex-col lg:order-1"
           >
-            <div className="flex shrink-0 flex-wrap items-center gap-2.5 sm:gap-3">
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] px-3 py-1 text-xs font-semibold tracking-wider text-[var(--accent-light)]">
                 <span className="size-1.5 rounded-full bg-[var(--accent)] animate-pulse" />
                 {labels.badge}
@@ -161,13 +161,13 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               </h2>
 
               {currentItem.subtitle && (
-                <p className="mt-2 shrink-0 text-sm font-medium text-[var(--accent-light)] line-clamp-1 sm:mt-2.5 sm:text-base">
+                <p className="mt-2 shrink-0 text-sm font-medium text-[var(--accent-light)] line-clamp-1 sm:text-base">
                   {currentItem.subtitle}
                 </p>
               )}
 
               {currentItem.genres.length > 0 && (
-                <div className="upcoming-hero-genres mt-3 flex shrink-0 flex-wrap items-center gap-2 sm:mt-3.5">
+                <div className="upcoming-hero-genres mt-3 flex shrink-0 flex-wrap items-center gap-2">
                   {currentItem.genres.map((genre) => (
                     <span
                       key={genre}
@@ -180,7 +180,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               )}
 
               {currentItem.summary && (
-                <p className="upcoming-hero-summary mt-3.5 min-h-0 text-sm leading-relaxed text-fg-secondary font-normal sm:mt-4">
+                <p className="upcoming-hero-summary mt-4 min-h-0 text-sm leading-relaxed text-fg-secondary font-normal">
                   {currentItem.summary}
                 </p>
               )}

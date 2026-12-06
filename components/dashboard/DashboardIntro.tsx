@@ -105,7 +105,7 @@ export default function DashboardIntro({
   return (
     <section
       aria-labelledby="dashboard-title"
-      className="surface-panel dashboard-intro relative z-10 mb-2 rounded-3xl p-5 sm:p-6 lg:px-8 lg:py-6"
+      className="surface-panel dashboard-intro relative z-10 rounded-3xl p-5 sm:p-6 lg:px-8 lg:py-6"
     >
       <div className="relative">
         <div className="mb-3 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] text-[var(--accent-light)]/90">
