@@ -104,6 +104,178 @@ ALTER FUNCTION "public"."admin_delete_media"("p_id" "uuid", "p_confirm_title" "t
 
 COMMENT ON FUNCTION "public"."admin_delete_media"("p_id" "uuid", "p_confirm_title" "text") IS '站长按标题确认删除；删专辑时只删除不再属于任何其他专辑的曲目。';
 
+CREATE OR REPLACE FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[] DEFAULT NULL::"text"[]) RETURNS "uuid"[]
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $_$
+declare
+  item_type public.media_type;
+  scope text[];
+  affected uuid[] := '{}';
+  credit_entry jsonb;
+  credit_role text;
+  credit_order integer;
+  role_row record;
+  item_character text;
+  person_obj jsonb;
+  person_alt text;
+  item_name text;
+  chosen_person uuid;
+  related_id uuid;
+begin
+  if not public.is_site_owner() then
+    raise insufficient_privilege;
+  end if;
+
+  select type into item_type from public.media_items where id = p_media_id;
+  if not found then
+    raise exception 'Media not found' using errcode = 'P0002';
+  end if;
+
+  if jsonb_typeof(p_credits) is distinct from 'array' then
+    raise exception 'Invalid credits' using errcode = '22023';
+  end if;
+
+  scope := coalesce(
+    p_roles,
+    array(select code from public.credit_roles where item_type = any(allowed_types) order by code)
+  );
+
+  -- 每角色最多 300 条（与旧 actors／directors 等分字段上限一致）
+  if exists (
+    select 1
+    from jsonb_array_elements(p_credits) c
+    group by nullif(btrim(c->>'role'), '')
+    having count(*) > 300
+  ) then
+    raise exception 'Invalid credits' using errcode = '22023';
+  end if;
+
+  -- 同事务多次调用（专辑曲目循环）复用临时表；避免 IF NOT EXISTS 的 NOTICE
+  if to_regclass('pg_temp.admin_replace_credits_incoming') is null then
+    create temporary table admin_replace_credits_incoming (
+      person_id uuid not null,
+      role text not null,
+      credit_order integer,
+      character_name text
+    ) on commit drop;
+  else
+    truncate admin_replace_credits_incoming;
+  end if;
+
+  for credit_entry in select value from jsonb_array_elements(p_credits) loop
+    if jsonb_typeof(credit_entry) is distinct from 'object' then
+      raise exception 'Invalid credit entry' using errcode = '22023';
+    end if;
+
+    credit_role := nullif(btrim(credit_entry->>'role'), '');
+    if credit_role is null then
+      raise exception 'Invalid credit role' using errcode = '22023';
+    end if;
+
+    select * into role_row from public.credit_roles where code = credit_role;
+    if not found then
+      raise exception 'Unknown credit role' using errcode = '22023';
+    end if;
+    if not (item_type = any(role_row.allowed_types)) then
+      raise exception 'Credit role not allowed for media type' using errcode = '22023';
+    end if;
+
+    if not (credit_role = any(scope)) then
+      raise exception 'Credit role outside scope' using errcode = '22023';
+    end if;
+
+    item_character := nullif(btrim(credit_entry->>'character'), '');
+    if item_character is not null and not role_row.allows_character then
+      raise exception 'character not allowed for role' using errcode = '22023';
+    end if;
+    if length(item_character) > 200 then
+      raise exception 'Invalid character' using errcode = '22023';
+    end if;
+
+    begin
+      credit_order := coalesce((credit_entry->>'order')::integer, 0);
+    exception when others then
+      raise exception 'Invalid credit order' using errcode = '22023';
+    end;
+    if credit_order < 0 then
+      raise exception 'Invalid credit order' using errcode = '22023';
+    end if;
+
+    person_obj := credit_entry->'person';
+    if jsonb_typeof(person_obj) is distinct from 'object' then
+      raise exception 'Invalid credit person' using errcode = '22023';
+    end if;
+
+    if nullif(person_obj->>'id', '') is not null then
+      if person_obj->>'id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        raise exception 'Invalid person id' using errcode = '22023';
+      end if;
+      chosen_person := (person_obj->>'id')::uuid;
+      select id into related_id from public.people where id = chosen_person;
+      if not found then
+        raise exception 'Person not found' using errcode = 'P0002';
+      end if;
+    else
+      item_name := btrim(coalesce(person_obj->>'name', ''));
+      person_alt := nullif(btrim(coalesce(person_obj->>'alternate_name', '')), '');
+      if item_name is null or item_name = '' or length(item_name) > 200
+         or length(person_alt) > 200 then
+        raise exception 'Invalid person name' using errcode = '22023';
+      end if;
+      insert into public.people(name, alternate_name) values(item_name, person_alt)
+      on conflict(name, alternate_name) do update set name = excluded.name
+      returning id into related_id;
+    end if;
+
+    if exists (
+      select 1 from admin_replace_credits_incoming i
+      where i.person_id = related_id and i.role = credit_role
+    ) then
+      raise exception 'Duplicate credit' using errcode = '22023';
+    end if;
+
+    insert into admin_replace_credits_incoming(person_id, role, credit_order, character_name)
+    values (related_id, credit_role, credit_order, item_character);
+  end loop;
+
+  select coalesce(array_agg(distinct x order by x), '{}'::uuid[])
+  into affected
+  from (
+    select person_id as x
+    from public.media_credits
+    where media_item_id = p_media_id and role = any(scope)
+    union
+    select person_id from admin_replace_credits_incoming
+  ) s;
+
+  delete from public.media_credits mc
+  where mc.media_item_id = p_media_id
+    and mc.role = any(scope)
+    and not exists (
+      select 1
+      from admin_replace_credits_incoming i
+      where i.person_id = mc.person_id and i.role = mc.role
+    );
+
+  insert into public.media_credits(media_item_id, person_id, role, credit_order, character_name)
+  select p_media_id, i.person_id, i.role, i.credit_order, i.character_name
+  from admin_replace_credits_incoming i
+  on conflict (media_item_id, person_id, role) do update
+    set credit_order = excluded.credit_order,
+        character_name = excluded.character_name
+  where (public.media_credits.credit_order, public.media_credits.character_name)
+        is distinct from (excluded.credit_order, excluded.character_name);
+
+  return affected;
+end;
+$_$;
+
+ALTER FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) IS '站长按角色作用域差量保存演职表：作用域外角色不动；按 (media,person,role) 比对，保留行 id。返回受影响 person_id。';
+
+
 CREATE OR REPLACE FUNCTION "public"."admin_save_album_with_tracks"("p_album" "jsonb", "p_tracks" "jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
@@ -293,6 +465,8 @@ declare
   person_obj jsonb;
   person_alt text;
   affected uuid[] := '{}';
+  credit_scope text[];
+  credit_affected uuid[];
   old_person uuid;
   link_album boolean;
   old_album_ids uuid[] := '{}';
@@ -553,96 +727,40 @@ begin
     end loop;
   end loop;
 
-  -- credits[]：每角色最多 300 条（与旧 actors／directors 等分字段上限一致）
-  if jsonb_typeof(p_data->'credits') is distinct from 'array' then
-    raise exception 'Invalid credits' using errcode = '22023';
+  -- credits：作用域差量保存（A4 admin_replace_credits）；缺省 = 表单管理角色，非全字典
+  credit_scope := case item_type
+    when 'movie'::public.media_type then array['actor','director']
+    when 'tv_show'::public.media_type then array['actor','director']
+    when 'tv_season'::public.media_type then '{}'::text[]
+    when 'tv_episode'::public.media_type then '{}'::text[]
+    when 'album'::public.media_type then array['artist','producer']
+    when 'music'::public.media_type then array['artist','composer','lyricist','arranger','producer','featured']
+    when 'book'::public.media_type then array['author']
+  end;
+
+  if p_data ? 'credit_roles' then
+    if jsonb_typeof(p_data->'credit_roles') is distinct from 'array' then
+      raise exception 'Invalid credit_roles' using errcode = '22023';
+    end if;
+    select coalesce(array_agg(v), '{}'::text[])
+    into credit_scope
+    from (
+      select nullif(btrim(x), '') as v
+      from jsonb_array_elements_text(p_data->'credit_roles') as t(x)
+    ) s
+    where v is not null;
   end if;
-  if exists (
-    select 1
-    from jsonb_array_elements(p_data->'credits') c
-    group by nullif(btrim(c->>'role'), '')
-    having count(*) > 300
-  ) then
-    raise exception 'Invalid credits' using errcode = '22023';
-  end if;
 
-  for old_person in
-    select person_id from public.media_credits where media_item_id = item_id
-  loop
-    affected := array_append(affected, old_person);
-  end loop;
-
-  delete from public.media_credits where media_item_id = item_id;
-
-  for credit_entry in select value from jsonb_array_elements(p_data->'credits') loop
-    if jsonb_typeof(credit_entry) is distinct from 'object' then
-      raise exception 'Invalid credit entry' using errcode = '22023';
-    end if;
-    credit_role := nullif(btrim(credit_entry->>'role'), '');
-    if credit_role is null then
-      raise exception 'Invalid credit role' using errcode = '22023';
-    end if;
-    select * into role_row from public.credit_roles where code = credit_role;
-    if not found then
-      raise exception 'Unknown credit role' using errcode = '22023';
-    end if;
-    if not (item_type = any(role_row.allowed_types)) then
-      raise exception 'Credit role not allowed for media type' using errcode = '22023';
-    end if;
-
-    item_character := nullif(btrim(credit_entry->>'character'), '');
-    if item_character is not null and not role_row.allows_character then
-      raise exception 'character not allowed for role' using errcode = '22023';
-    end if;
-    if length(item_character) > 200 then
-      raise exception 'Invalid character' using errcode = '22023';
-    end if;
-
-    begin
-      credit_order := coalesce((credit_entry->>'order')::integer, 0);
-    exception when others then
-      raise exception 'Invalid credit order' using errcode = '22023';
-    end;
-    if credit_order < 0 then
-      raise exception 'Invalid credit order' using errcode = '22023';
-    end if;
-
-    person_obj := credit_entry->'person';
-    if jsonb_typeof(person_obj) is distinct from 'object' then
-      raise exception 'Invalid credit person' using errcode = '22023';
-    end if;
-    chosen_person := null;
-    if nullif(person_obj->>'id', '') is not null then
-      if person_obj->>'id' !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
-        raise exception 'Invalid person id' using errcode = '22023';
-      end if;
-      chosen_person := (person_obj->>'id')::uuid;
-      select id into related_id from public.people where id = chosen_person;
-      if not found then raise exception 'Person not found' using errcode = 'P0002'; end if;
-    else
-      item_name := btrim(coalesce(person_obj->>'name', ''));
-      person_alt := nullif(btrim(coalesce(person_obj->>'alternate_name', '')), '');
-      if item_name is null or item_name = '' or length(item_name) > 200
-         or length(person_alt) > 200 then
-        raise exception 'Invalid person name' using errcode = '22023';
-      end if;
-      insert into public.people(name, alternate_name) values(item_name, person_alt)
-      on conflict(name, alternate_name) do update set name = excluded.name
-      returning id into related_id;
-    end if;
-
-    insert into public.media_credits(media_item_id,person_id,role,credit_order,character_name)
-    values(item_id, related_id, credit_role, credit_order, item_character)
-    on conflict do nothing;
-
-    affected := array_append(affected, related_id);
-    if credit_role = 'author' then
-      select name into item_name from public.people where id = related_id;
-      author_names := array_append(author_names, item_name);
-    end if;
-  end loop;
+  credit_affected := public.admin_replace_credits(item_id, p_data->'credits', credit_scope);
+  affected := affected || credit_affected;
 
   if item_type = 'book' then
+    select coalesce(array_agg(p.name order by mc.credit_order nulls last, p.name, p.id), '{}'::text[])
+    into author_names
+    from public.media_credits mc
+    join public.people p on p.id = mc.person_id
+    where mc.media_item_id = item_id and mc.role = 'author';
+
     duplicate_id := public.find_book_by_title_and_authors(
       btrim(p_data->>'title'), author_names, item_id
     );
@@ -663,7 +781,7 @@ end $_$;
 
 ALTER FUNCTION "public"."admin_save_media"("p_data" "jsonb") OWNER TO "postgres";
 
-COMMENT ON FUNCTION "public"."admin_save_media"("p_data" "jsonb") IS '站长原子保存媒体。credits:[{person:{id}|{name,alternate_name},role,character?,order}]；返回 {id,affected_person_ids}。不再接受 actors／directors 等旧字段。music 可无专辑；带 parent_id+number 时写入 album_tracks。';
+COMMENT ON FUNCTION "public"."admin_save_media"("p_data" "jsonb") IS '站长原子保存媒体。credits + 可选 credit_roles（作用域）；缺省按表单管理角色差量替换。返回 {id,affected_person_ids}。不再接受 actors／directors 等旧字段。music 可无专辑；带 parent_id+number 时写入 album_tracks。';
 
 CREATE OR REPLACE FUNCTION "public"."album_average_rating"("p_album_id" "uuid") RETURNS numeric
     LANGUAGE "sql" STABLE PARALLEL SAFE
@@ -679,6 +797,23 @@ $$;
 ALTER FUNCTION "public"."album_average_rating"("p_album_id" "uuid") OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") IS '专辑评分 = 本专辑 album_tracks 下属已评分曲目的实时平均；共享曲目只计入本专辑。';
+
+CREATE OR REPLACE FUNCTION "public"."credit_roles_code_immutable"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    SET "search_path" TO ''
+    AS $$
+begin
+  if new.code is distinct from old.code then
+    raise exception 'credit_roles.code is immutable' using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
+
+ALTER FUNCTION "public"."credit_roles_code_immutable"() OWNER TO "postgres";
+
+COMMENT ON FUNCTION "public"."credit_roles_code_immutable"() IS '拒绝 UPDATE OF credit_roles.code；FK 无 ON UPDATE CASCADE，改 code 本会撞外键，本触发器给出明确错误。';
+
 
 CREATE OR REPLACE FUNCTION "public"."enforce_tracking_status_for_media_type"() RETURNS "trigger"
     LANGUAGE "plpgsql"
@@ -2030,11 +2165,15 @@ CREATE TABLE IF NOT EXISTS "public"."media_credits" (
     "role" "text" NOT NULL,
     "credit_order" integer DEFAULT 0,
     "character_name" "text",
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
     CONSTRAINT "media_credits_character_name_length_check" CHECK ((("character_name" IS NULL) OR (("length"("character_name") >= 1) AND ("length"("character_name") <= 200)))),
     CONSTRAINT "media_credits_order_nonnegative_check" CHECK ((("credit_order" IS NULL) OR ("credit_order" >= 0)))
 );
 
 ALTER TABLE "public"."media_credits" OWNER TO "postgres";
+
+COMMENT ON COLUMN "public"."media_credits"."id" IS '演职条目独立主键；admin_replace_credits 差量保存时保持不变。业务唯一性见 media_credits_media_person_role_key。';
+
 
 CREATE TABLE IF NOT EXISTS "public"."media_genres" (
     "media_item_id" "uuid" NOT NULL,
@@ -2809,7 +2948,10 @@ ALTER TABLE ONLY "public"."languages"
     ADD CONSTRAINT "languages_pkey" PRIMARY KEY ("id");
 
 ALTER TABLE ONLY "public"."media_credits"
-    ADD CONSTRAINT "media_credits_pkey" PRIMARY KEY ("media_item_id", "person_id", "role");
+    ADD CONSTRAINT "media_credits_media_person_role_key" UNIQUE ("media_item_id", "person_id", "role");
+
+ALTER TABLE ONLY "public"."media_credits"
+    ADD CONSTRAINT "media_credits_pkey" PRIMARY KEY ("id");
 
 ALTER TABLE ONLY "public"."media_genres"
     ADD CONSTRAINT "media_genres_pkey" PRIMARY KEY ("media_item_id", "genre_id");
@@ -3924,6 +4066,8 @@ UNION ALL
   WHERE ("m"."type" = 'book'::"public"."media_type")
   GROUP BY "m"."id";
 
+CREATE OR REPLACE TRIGGER "credit_roles_code_immutable" BEFORE UPDATE OF "code" ON "public"."credit_roles" FOR EACH ROW EXECUTE FUNCTION "public"."credit_roles_code_immutable"();
+
 CREATE OR REPLACE TRIGGER "media_credits_enforce_allowed_types" BEFORE INSERT OR UPDATE OF "role", "media_item_id" ON "public"."media_credits" FOR EACH ROW EXECUTE FUNCTION "public"."media_credits_enforce_allowed_types"();
 
 CREATE OR REPLACE TRIGGER "media_credits_enforce_character" BEFORE INSERT OR UPDATE OF "role", "character_name" ON "public"."media_credits" FOR EACH ROW EXECUTE FUNCTION "public"."media_credits_enforce_character"();
@@ -4244,6 +4388,9 @@ GRANT USAGE ON SCHEMA "public" TO "service_role";
 REVOKE ALL ON FUNCTION "public"."admin_delete_media"("p_id" "uuid", "p_confirm_title" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."admin_delete_media"("p_id" "uuid", "p_confirm_title" "text") TO "authenticated";
 
+REVOKE ALL ON FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) TO "authenticated";
+
 REVOKE ALL ON FUNCTION "public"."admin_save_album_with_tracks"("p_album" "jsonb", "p_tracks" "jsonb") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."admin_save_album_with_tracks"("p_album" "jsonb", "p_tracks" "jsonb") TO "authenticated";
 
@@ -4254,6 +4401,8 @@ REVOKE ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") FROM
 GRANT ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") TO "service_role";
+
+REVOKE ALL ON FUNCTION "public"."credit_roles_code_immutable"() FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION "public"."enforce_tracking_status_for_media_type"() FROM PUBLIC;
 
