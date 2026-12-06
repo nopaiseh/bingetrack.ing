@@ -2,6 +2,18 @@
 
 网站只有一个管理员（站长）。公开页面匿名读取；`/manage`、`/settings` 和每个写入用的 Server Action 都会先向 Supabase Auth 验证用户，再调用 `is_site_owner()` 核对是否为站长（`lib/auth/server.ts` 的 `requireOwner`）。数据库的 RLS 使用同一张 `site_owner` 表：这张表只有一个槽位，普通用户不能写入。公开页面、Passkey 会话和 `/auth/confirm` 只用 `NEXT_PUBLIC_SUPABASE_URL` 与 `NEXT_PUBLIC_SUPABASE_ANON_KEY`。服务端生成一次性登录链接时（设置页的 Agent 链接、`/auth/agent-login`、仅开发环境的 `/auth/dev-login`）读取 `SUPABASE_SECRET_KEY`，没有则使用 `SUPABASE_SERVICE_ROLE_KEY`。生产环境配置的是 `SUPABASE_SERVICE_ROLE_KEY`，不设置 `SUPABASE_SECRET_KEY` 或 `AGENT_LOGIN_TOKEN`。`AGENT_LOGIN_TOKEN` 留空时 `/auth/agent-login` 返回 404。
 
+## 密码策略
+
+本站登录面以 Passkey 与一次性链接为主，**应用层目前没有注册／改密／重置密码入口**。密码相关端点仍可能经 Supabase Auth（GoTrue）直接触达，因此策略分三层：
+
+| 层     | 作用                                             | 落点                                                                                                                                                                                                                                                                                                               |
+| ------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **L1** | GoTrue 硬约束（真正挡住直连设密）                | 生产 Auth **控制台**（`config.toml` 不会自动推到生产）：`Minimum password length = 15`、`Password requirements = No required characters`、`Secure password change = true`；Free 计划无「泄露密码防护」，保持关闭                                                                                                   |
+| **L2** | 应用层统一校验（为将来任何密码流程预置唯一入口） | `lib/auth/password-policy.ts`（`assertPasswordAcceptable`）+ 服务端词表 `lib/auth/password-blocklist.server.ts` + HIBP range API（k-匿名，只发 5 位前缀，`Add-Padding: true`，超时 1500 ms **fail-open**，Sentry warning `password_hibp_unavailable` 不含密码派生数据）。词表与 HIBP **仅服务端**，不进前端 bundle |
+| **L3** | 站长账号保持无密码                               | 运维建号不设密码；继续只用 Passkey + 一次性链接。L1 的 Secure password change 用于抬高「被盗会话偷偷设密」成本                                                                                                                                                                                                     |
+
+规则摘要：最小 **15** 码点（NFKC，不 trim）；最多 **64** 码点且 UTF-8 **≤72** 字节；不强制四类字符混合；拒绝全同／顺序／键盘行／邮箱本地部分与站名词；先本地词表再 HIBP（出现次数 ≥1 即拒）。本地 `supabase/config.toml` 已同步 `minimum_password_length = 15`、`password_requirements = ""`、`secure_password_change = true`——**生产须在控制台单独改，且需阁主逐条批准**。旧密码不强制立即改；若将来出现设密／改密／重置，必须在服务端先 `assertPasswordAcceptable` 再调 Supabase。
+
 ## 认证方式
 
 - 登录只用 Passkey（Supabase 原生 Passkey，目前是 Experimental）。没有公开注册、邮箱登录表单或找回密码接口。

@@ -83,7 +83,8 @@ refresh_token_reuse_interval = 10
 enable_signup = false
 enable_anonymous_sign_ins = false
 enable_manual_linking = false
-minimum_password_length = 6
+# 密码策略：与生产 Auth 控制台保持一致。生产改动只能在控制台完成，config.toml 不会自动推送。
+minimum_password_length = 15
 password_requirements = ""
 
 [auth.rate_limit]
@@ -108,7 +109,8 @@ rp_origins = ["http://localhost:3000"]
 enable_signup = false
 double_confirm_changes = true
 enable_confirmations = false
-secure_password_change = false
+# 改密需近期登录／reauthenticate；生产对应控制台 Secure password change，需同步开启。
+secure_password_change = true
 max_frequency = "1s"
 otp_length = 6
 otp_expiry = 3600
