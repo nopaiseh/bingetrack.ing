@@ -127,12 +127,21 @@ export function mediaRateLimitRule(searchParams: URLSearchParams) {
   return searchParams.get("count") === "only" ? MEDIA_RATE_LIMITS.count : MEDIA_RATE_LIMITS.list;
 }
 
-/** fail-open 上报：每进程每分钟最多一条；调用方保证不把 not-found 传进来。 */
+/** `checkRateLimit` 超时（AbortSignal／SDK TimeoutError）：预期内的 fail-open，按 warning 上报。 */
+function isRateLimitTimeoutError(error: unknown): boolean {
+  return error instanceof Error && error.name === "TimeoutError";
+}
+
+/** fail-open 上报：每进程每分钟最多一条；调用方保证不把 not-found 传进来。TimeoutError 用 warning，其余保持默认 error。 */
 function reportRateLimitFailure(error: unknown) {
   const now = Date.now();
   if (now - lastFailureReportAt < FAILURE_REPORT_INTERVAL_MS) return;
   lastFailureReportAt = now;
-  reportHandledError("Media API rate limit check failed:", error);
+  reportHandledError(
+    "Media API rate limit check failed:",
+    error,
+    isRateLimitTimeoutError(error) ? { level: "warning" } : undefined,
+  );
 }
 
 /**

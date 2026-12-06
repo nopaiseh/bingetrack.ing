@@ -375,6 +375,7 @@ describe("GET /api/media", () => {
     expect(options).toMatchObject({
       extra: { message: "Media API rate limit check failed:" },
     });
+    expect(options).not.toHaveProperty("level", "warning");
 
     vi.mocked(Sentry.captureException).mockClear();
     vi.mocked(searchMediaServer).mockClear();
@@ -383,7 +384,7 @@ describe("GET /api/media", () => {
     expect(Sentry.captureException).not.toHaveBeenCalled();
   });
 
-  it("超时（TimeoutError）按放行处理并上报", async () => {
+  it("超时（TimeoutError）按放行处理并以 warning 上报，请求继续查库", async () => {
     const timeout = new Error("The operation was aborted due to timeout");
     timeout.name = "TimeoutError";
     vi.mocked(checkRateLimit).mockRejectedValue(timeout);
@@ -393,6 +394,13 @@ describe("GET /api/media", () => {
     expect(response.status).toBe(200);
     expect(searchMediaServer).toHaveBeenCalledOnce();
     expect(Sentry.captureException).toHaveBeenCalledOnce();
+    expect(Sentry.captureException).toHaveBeenCalledWith(
+      timeout,
+      expect.objectContaining({
+        level: "warning",
+        extra: { message: "Media API rate limit check failed:" },
+      }),
+    );
     expect(checkRateLimit).toHaveBeenCalledWith("media-list", expect.objectContaining({ timeout: 1000 }));
   });
 });
