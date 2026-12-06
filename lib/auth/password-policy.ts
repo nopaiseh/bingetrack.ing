@@ -162,11 +162,11 @@ export type BreachCheckResult = "breached" | "ok" | "unavailable";
 
 /**
  * HIBP range API 强制使用 SHA-1（与存储口令无关）：只取前 5 位 hex 做 k-匿名查询。
- * CodeQL `js/insufficient-password-hash` 会误报；此处不是认证／落库哈希。
+ * CodeQL `js/insufficient-password-hash` 会误报（带列号）；须用同行 `lgtm[...]` 抑制，
+ * `codeql[...]` 只覆盖整行告警。此处不是认证／落库哈希。
  */
 function sha1HexForHibpRange(plaintext: string): string {
-  // codeql[js/insufficient-password-hash] HIBP Pwned Passwords range API mandates SHA-1 for k-anonymity; never used to store or verify credentials.
-  return createHash("sha1").update(plaintext, "utf8").digest("hex").toUpperCase();
+  return createHash("sha1").update(plaintext, "utf8").digest("hex").toUpperCase(); // lgtm[js/insufficient-password-hash]
 }
 
 /**
