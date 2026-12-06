@@ -120,7 +120,8 @@ describe("卡片只认数据库类型", () => {
       />,
     );
 
-    expect(container.querySelector("[class*='aspect-square']")).toBeTruthy();
+    expect(container.querySelector('[un-aspect="square"]')).toBeTruthy();
+    expect(container.querySelector('[un-aspect="2/3"]')).toBeNull();
     expect(container.querySelector("[class*='aspect-2/3']")).toBeNull();
     const link = screen.getByRole("link", { name: "范特西，周杰伦" });
     expect(link).toHaveAttribute("href", "/albums/a1");

@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import MediaRow, { formatSeriesPositionLabel } from "@/components/MediaRow";
 import type { MediaCard } from "@/lib/types";
+import { expectUn } from "./helpers/un-attrs";
 
 vi.mock("next/image", () => ({
   default: ({ alt, ...props }: { alt: string }) => (
@@ -92,8 +93,8 @@ describe("MediaRow showSeriesPosition", () => {
     const badge = screen.getByTestId("media-card-series-position");
     expect(badge).toHaveTextContent("第3部");
     expect(badge).toHaveAttribute("aria-label", "系列第3部");
-    expect(badge.className).toContain("text-fg-muted");
-    expect(badge.className).toContain("bg-[var(--canvas)]");
+    expectUn(badge, "un-text", "xs", "fg-muted");
+    expectUn(badge, "un-bg", "[var(--canvas)]");
   });
 
   it("开启后缺 seriesPosition 时隐藏角标，不按列表下标编造", () => {

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ClampedCopy, { resolveClampLines } from "@/components/ClampedCopy";
+import { expectUn } from "./helpers/un-attrs";
 
 function stubResizeObserver() {
   vi.stubGlobal(
@@ -73,7 +74,7 @@ describe("ClampedCopy", () => {
     );
     const toggle = screen.getByRole("button", { name: "展开" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(toggle).toHaveClass("min-h-11");
+    expectUn(toggle, "un-min", "h-11");
     expect(screen.getByText(/本季从摸索走到定型/)).toHaveClass("line-clamp-4");
 
     fireEvent.click(toggle);

@@ -70,7 +70,7 @@ describe("AlbumsCatalog", () => {
     expect(screen.getByRole("heading", { name: "我已听" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "我在听" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "我想听" })).not.toBeInTheDocument();
-    expect(container.querySelector("[class*='aspect-square']")).toBeTruthy();
+    expect(container.querySelector('[un-aspect="square"]')).toBeTruthy();
 
     rerender(
       <AlbumsCatalog

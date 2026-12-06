@@ -5,6 +5,7 @@ import HorizontalMediaScroller, {
   HORIZONTAL_MEDIA_SCROLL_BTN_TOP_POSTER,
   scrollHorizontalMediaRow,
 } from "@/components/HorizontalMediaScroller";
+import { expectUn } from "./helpers/un-attrs";
 
 describe("HorizontalMediaScroller", () => {
   afterEach(() => {
@@ -32,12 +33,10 @@ describe("HorizontalMediaScroller", () => {
     const scroller = screen.getByRole("group", { name: "我已看列表" });
     expect(scroller).toHaveAttribute("tabindex", "0");
     expect(scroller).toHaveAttribute("aria-label", "我已看列表");
-    expect(scroller.className).toContain("motion-safe:scroll-smooth");
+    expectUn(scroller, "un-motion-safe", "scroll-smooth");
     expect(scroller.className).not.toMatch(/(?:^|\s)scroll-smooth(?:\s|$)/);
-    expect(scroller.className).toContain("snap-x");
-    expect(scroller.className).toContain("snap-mandatory");
-    expect(scroller.className).toContain("pt-3");
-    expect(scroller.className).toContain("pb-3");
+    expectUn(scroller, "un-snap", "x", "mandatory");
+    expectUn(scroller, "un-p", "t-3", "b-3");
     expect(scroller.className).toContain("card-gap");
     expect(scroller.className).not.toContain("space-x-4");
     expect(scroller.className).not.toContain("-mt-2");

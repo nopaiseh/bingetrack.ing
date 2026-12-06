@@ -77,7 +77,9 @@ test("导航链接与按钮统一使用 focus-ring", () => {
     expect(link).toHaveClass("focus-ring");
   }
   // 手机顶栏管理图标入口带隐形热区类（桌面文字链路由 md:hidden 隐藏，但 DOM 仍在）。
-  const manageIcon = screen.getAllByRole("link", { name: "管理" }).find((link) => link.className.includes("size-9"));
+  const manageIcon = screen
+    .getAllByRole("link", { name: "管理" })
+    .find((link) => (link.getAttribute("un-size") ?? "").split(/\s+/).includes("9"));
   expect(manageIcon).toBeTruthy();
   expect(manageIcon).toHaveClass("tap-target-expand");
 });
@@ -179,7 +181,7 @@ test("桌面栏目和手机图标两处管理链接都关闭预取", () => {
 
   const manageLinks = screen.getAllByRole("link", { name: "管理" });
   const desktop = manageLinks.find((link) => link.textContent === "管理");
-  const mobile = manageLinks.find((link) => link.classList.contains("md:hidden"));
+  const mobile = manageLinks.find((link) => (link.getAttribute("un-md") ?? "").split(/\s+/).includes("hidden"));
   expect(desktop).toBeTruthy();
   expect(mobile).toBeTruthy();
   expect(desktop).not.toBe(mobile);
