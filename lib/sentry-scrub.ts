@@ -99,20 +99,17 @@ function scrubQueryValue(
 
 /**
  * 深度清理字符串里的敏感 URL／HIBP 前缀。
- * 若容器曾出现 api.pwnedpasswords.com（forceHibp），仍对每个字符串跑 range 打码，
- * 覆盖同对象内拆开的 url.path／http.target。
+ * 叶子字符串一律走 scrubSensitiveUrl（含 range 打码），覆盖同对象内拆开的 url.path／http.target。
  */
-function scrubDeepValue(value: unknown, forceHibp = false): unknown {
+function scrubDeepValue(value: unknown): unknown {
   if (typeof value === "string") return scrubSensitiveUrl(value);
   if (Array.isArray(value)) {
-    const nestedForce = forceHibp || mentionsHibpHost(value);
-    return value.map((item) => scrubDeepValue(item, nestedForce));
+    return value.map((item) => scrubDeepValue(item));
   }
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    const nestedForce = forceHibp || mentionsHibpHost(record);
     for (const key of Object.keys(record)) {
-      record[key] = scrubDeepValue(record[key], nestedForce);
+      record[key] = scrubDeepValue(record[key]);
     }
     return record;
   }
@@ -120,9 +117,8 @@ function scrubDeepValue(value: unknown, forceHibp = false): unknown {
 }
 
 function scrubDeepRecord(data: { [key: string]: unknown }): void {
-  const forceHibp = mentionsHibpHost(data);
   for (const key of Object.keys(data)) {
-    data[key] = scrubDeepValue(data[key], forceHibp);
+    data[key] = scrubDeepValue(data[key]);
   }
 }
 
