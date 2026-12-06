@@ -432,10 +432,9 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                         aria-label={`切换展台为 ${media.title}（${dayLabel}）`}
                         aria-current={isActive ? "true" : undefined}
                         onClick={() => setSelectedId(media.id)}
-                        className="group focus-ring"
+                        className="group focus-ring h-6"
                         un-flex="~"
                         un-items="center"
-                        un-h="6"
                         un-rounded="xs"
                         un-cursor="pointer"
                       >
