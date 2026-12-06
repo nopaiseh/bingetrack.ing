@@ -96,7 +96,7 @@ function progressNow(progress: ContinueWatchingCard["seasonProgress"]): number {
 /** 无海报，或图片加载失败时，用和全站相同的字块渐变，格子仍是 2:3。 */
 function PosterFallback({ title }: { title: string }) {
   return (
-    <div className="relative aspect-2/3 w-full overflow-hidden" data-poster-fallback="">
+    <div un-relative="~" un-overflow="hidden" un-aspect="2/3" un-w="full" data-poster-fallback="">
       <LetterTile title={title} decorative className="h-full w-full" />
     </div>
   );
@@ -111,13 +111,13 @@ function ContinueWatchingPoster({ item, eager }: { item: ContinueWatchingCard; e
   if (!src) return <PosterFallback title={title} />;
 
   return (
-    <div className="image-placeholder relative aspect-2/3 w-full overflow-hidden">
+    <div className="image-placeholder" un-relative="~" un-overflow="hidden" un-aspect="2/3" un-w="full">
       <Image
         src={src}
         alt=""
         fill
         sizes={RAIL_POSTER_SIZES}
-        className="object-cover"
+        un-object="cover"
         loading={eager ? "eager" : "lazy"}
         onError={() => setFailed(true)}
       />
@@ -135,41 +135,56 @@ function ContinueWatchingCardLink({ item, eager }: { item: ContinueWatchingCard;
   return (
     <HoverPrefetchLink href={continueWatchingHref(item)} className={HORIZONTAL_MEDIA_CARD_CLASS}>
       <ContinueWatchingPoster item={item} eager={eager} />
-      <div className="flex min-w-0 grow flex-col gap-1.5 px-3 py-3">
+      <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-3">
         <h3
-          className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-fg transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
+          un-min="h-10"
+          un-text="sm fg"
+          un-font="semibold"
+          un-leading="5"
+          un-line-clamp="2"
+          un-transition="colors"
+          un-duration="300"
+          un-group-hover="text-[var(--accent-hover)]"
           title={title}
         >
           {title}
         </h3>
-        <p className="line-clamp-2 min-h-10 text-sm leading-5 text-fg-secondary" title={episodeLine}>
+        <p un-min="h-10" un-text="sm fg-secondary" un-leading="5" un-line-clamp="2" title={episodeLine}>
           {next ? (
             <>
-              <span className="font-mono">{`S${next.seasonNumber} · E${next.episodeNumber}`}</span>
+              <span un-font="mono">{`S${next.seasonNumber} · E${next.episodeNumber}`}</span>
               {next.title ? ` ${next.title}` : null}
-              <span className="sr-only">{`，打开第 ${next.seasonNumber} 季`}</span>
+              <span un-sr-only="~">{`，打开第 ${next.seasonNumber} 季`}</span>
             </>
           ) : (
             <>
               本季已看完
-              <span className="sr-only">，打开节目页</span>
+              <span un-sr-only="~">，打开节目页</span>
             </>
           )}
         </p>
-        <div className="mt-auto flex flex-col gap-1.5 pt-1">
-          <p className="text-sm text-fg-secondary">
-            第 <span className="font-mono">{progress.seasonNumber}</span> 季{" "}
-            <span className="font-mono">{`${progress.watched}/${progress.total}`}</span>
+        <div un-flex="~ col" un-gap="1.5" un-p="t-1" un-m="t-auto">
+          <p un-text="sm fg-secondary">
+            第 <span un-font="mono">{progress.seasonNumber}</span> 季{" "}
+            <span un-font="mono">{`${progress.watched}/${progress.total}`}</span>
           </p>
           <div
-            className="progress-track h-1 overflow-hidden rounded-full"
+            className="progress-track"
+            un-overflow="hidden"
+            un-h="1"
+            un-rounded="full"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={progressMax(progress.total)}
             aria-valuenow={progressNow(progress)}
             aria-label={continueWatchingProgressLabel(progress)}
           >
-            <div className="progress-fill h-full rounded-full" style={{ width: `${progressPercent(progress)}%` }} />
+            <div
+              className="progress-fill"
+              un-h="full"
+              un-rounded="full"
+              style={{ width: `${progressPercent(progress)}%` }}
+            />
           </div>
         </div>
       </div>

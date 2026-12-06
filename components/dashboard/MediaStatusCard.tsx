@@ -24,8 +24,16 @@ export default function MediaStatusCard({
   const safeCount = Number.isFinite(count) ? count : 0;
   const content = (
     <>
-      <div className="flex items-center justify-between text-sm font-semibold text-fg transition-colors group-hover:text-[var(--accent-hover)]">
-        <div className="flex items-center gap-2.5">
+      <div
+        un-flex="~"
+        un-items="center"
+        un-justify="between"
+        un-text="sm fg"
+        un-font="semibold"
+        un-transition="colors"
+        un-group-hover="text-[var(--accent-hover)]"
+      >
+        <div un-flex="~" un-items="center" un-gap="2.5">
           <span
             className={`${icon} size-4 inline-block ${toneClass} group-hover:text-[var(--accent-hover)]`}
             aria-hidden="true"
@@ -34,19 +42,30 @@ export default function MediaStatusCard({
         </div>
         {href && (
           <span
-            className="i-material-symbols-arrow-outward-rounded hidden size-3.5 text-fg-subtle sm:inline-block transition-all duration-200 group-hover:text-[var(--accent)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            className="i-material-symbols-arrow-outward-rounded"
+            un-hidden="~"
+            un-size="3.5"
+            un-text="fg-subtle"
+            un-transition="all"
+            un-duration="200"
+            un-sm="inline-block"
+            un-group-hover="text-[var(--accent)] translate-x-0.5 -translate-y-0.5"
             aria-hidden="true"
           />
         )}
       </div>
-      <div className="flex items-baseline gap-1.5">
-        <span className="font-mono text-3xl tracking-tight text-white sm:text-4xl">
+      <div un-flex="~" un-items="baseline" un-gap="1.5">
+        <span un-text="3xl white" un-font="mono" un-tracking="tight" un-sm="text-4xl">
           <AnimatedNumber value={safeCount} />
         </span>
-        <span className="text-sm text-fg-secondary">{unit}</span>
+        <span un-text="sm fg-secondary">{unit}</span>
       </div>
       <p
-        className="flex items-center gap-1.5 font-mono text-xs text-fg-secondary"
+        un-flex="~"
+        un-items="center"
+        un-gap="1.5"
+        un-text="xs fg-secondary"
+        un-font="mono"
         aria-hidden={details ? undefined : true}
       >
         <span>{details || " "}</span>

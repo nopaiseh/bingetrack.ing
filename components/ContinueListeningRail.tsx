@@ -52,7 +52,7 @@ function progressNow(progress: ContinueListeningCard["trackProgress"]): number {
 
 function CoverFallback({ title }: { title: string }) {
   return (
-    <div className="relative aspect-square w-full overflow-hidden" data-poster-fallback="">
+    <div un-relative="~" un-overflow="hidden" un-aspect="square" un-w="full" data-poster-fallback="">
       <LetterTile title={title} decorative className="h-full w-full" />
     </div>
   );
@@ -64,13 +64,13 @@ function ListeningCover({ item, eager }: { item: ContinueListeningCard; eager: b
   const src = failed ? null : continueWatchingPosterSrc(item.posterPath);
   if (!src) return <CoverFallback title={title} />;
   return (
-    <div className="relative aspect-square w-full overflow-hidden bg-black/20">
+    <div un-relative="~" un-overflow="hidden" un-aspect="square" un-w="full" un-bg="black/20">
       <Image
         src={src}
         alt=""
         fill
         sizes={RAIL_POSTER_SIZES}
-        className="object-cover"
+        un-object="cover"
         loading={eager ? "eager" : "lazy"}
         onError={() => setFailed(true)}
       />
@@ -84,26 +84,41 @@ function ListeningCard({ item, eager }: { item: ContinueListeningCard; eager: bo
   return (
     <HoverPrefetchLink href={item.href} className={HORIZONTAL_MEDIA_CARD_CLASS}>
       <ListeningCover item={item} eager={eager} />
-      <div className="flex min-w-0 grow flex-col gap-1.5 px-3 py-3">
+      <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-3">
         <h3
-          className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-fg transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
+          un-min="h-10"
+          un-text="sm fg"
+          un-font="semibold"
+          un-leading="5"
+          un-line-clamp="2"
+          un-transition="colors"
+          un-duration="300"
+          un-group-hover="text-[var(--accent-hover)]"
           title={title}
         >
           {title}
         </h3>
-        <div className="mt-auto flex flex-col gap-1.5 pt-1">
-          <p className="text-sm text-fg-secondary">
-            <span className="font-mono">{continueListeningProgressText(progress)}</span>
+        <div un-flex="~ col" un-gap="1.5" un-p="t-1" un-m="t-auto">
+          <p un-text="sm fg-secondary">
+            <span un-font="mono">{continueListeningProgressText(progress)}</span>
           </p>
           <div
-            className="progress-track h-1 overflow-hidden rounded-full"
+            className="progress-track"
+            un-overflow="hidden"
+            un-h="1"
+            un-rounded="full"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={progressMax(progress.total)}
             aria-valuenow={progressNow(progress)}
             aria-label={continueListeningProgressLabel(progress)}
           >
-            <div className="progress-fill h-full rounded-full" style={{ width: `${progressPercent(progress)}%` }} />
+            <div
+              className="progress-fill"
+              un-h="full"
+              un-rounded="full"
+              style={{ width: `${progressPercent(progress)}%` }}
+            />
           </div>
         </div>
       </div>

@@ -5,29 +5,50 @@ import type { DistributionItem, MediaDistribution } from "@/lib/types";
 /** 展示一个分布维度的名称和占比条，数据为空时显示暂无数据。 */
 function DistributionCard({ title, icon, items }: { title: string; icon: string; items: DistributionItem[] }) {
   return (
-    <div className="surface-card h-full rounded-2xl p-4 sm:p-5 lg:p-6">
-      <div className="mb-5 flex h-8 items-center gap-3 text-sm text-fg-secondary">
-        <div className="surface-raised flex size-8 shrink-0 items-center justify-center rounded-lg shadow-[0_4px_10px_rgba(0,0,0,0.1)]">
+    <div className="surface-card" un-h="full" un-p="4" un-rounded="2xl" un-sm="p-5" un-lg="p-6">
+      <div un-flex="~" un-items="center" un-gap="3" un-h="8" un-m="b-5" un-text="sm fg-secondary">
+        <div
+          className="surface-raised"
+          un-flex="~"
+          un-items="center"
+          un-justify="center"
+          un-shrink="0"
+          un-size="8"
+          un-rounded="lg"
+          un-shadow="[0_4px_10px_rgba(0,0,0,0.1)]"
+        >
           <span className={`${icon} size-4 inline-block text-[var(--accent)]`} aria-hidden="true" />
         </div>
-        <span className="font-medium tracking-wide text-fg-secondary">{title}</span>
+        <span un-text="fg-secondary" un-font="medium" un-tracking="wide">
+          {title}
+        </span>
       </div>
-      <div className="flex flex-col gap-3">
+      <div un-flex="~ col" un-gap="3">
         {items.map((item) => (
-          <div key={item.name} className="flex items-center gap-3">
-            <span className="w-20 truncate text-sm text-fg-secondary" title={item.name}>
+          <div key={item.name} un-flex="~" un-items="center" un-gap="3">
+            <span un-w="20" un-text="sm fg-secondary" un-truncate="~" title={item.name}>
               {item.name}
             </span>
-            <div className="progress-track h-1.5 flex-1 overflow-hidden rounded-full">
+            <div className="progress-track" un-flex="1" un-overflow="hidden" un-h="1.5" un-rounded="full">
               <div
-                className="progress-fill h-full rounded-full transition-all duration-500"
+                className="progress-fill"
+                un-h="full"
+                un-rounded="full"
+                un-transition="all"
+                un-duration="500"
                 style={{ width: `${item.percent}%` }}
               />
             </div>
-            <span className="text-xs text-fg-muted w-8 text-right font-mono">{item.percent}%</span>
+            <span un-w="8" un-text="xs fg-muted right" un-font="mono">
+              {item.percent}%
+            </span>
           </div>
         ))}
-        {items.length === 0 && <span className="py-6 text-center text-sm text-fg-muted">暂无数据</span>}
+        {items.length === 0 && (
+          <span un-p="y-6" un-text="center sm fg-muted">
+            暂无数据
+          </span>
+        )}
       </div>
     </div>
   );
@@ -43,7 +64,7 @@ export default function DistributionTop5Cards({
   regionTitle?: string;
 }) {
   return (
-    <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 md:gap-6 lg:grid-cols-3">
+    <div un-grid="~ cols-1" un-items="stretch" un-gap="4" un-md="grid-cols-2 gap-6" un-lg="grid-cols-3">
       <DistributionCard title={regionTitle} icon="i-material-symbols-public-rounded" items={distribution.regions} />
       <DistributionCard
         title="主要语言 Top 5"

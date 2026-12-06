@@ -299,7 +299,7 @@ export default function HomeDashboard({
   const hasUpcomingLead = pickUpcoming(upcoming, today, UPCOMING_HERO_MAX_ITEMS).length > 0;
 
   return (
-    <div className="flex flex-col">
+    <div un-flex="~ col">
       {upcomingHero}
       <div
         className={`container mx-auto section-stack max-w-7xl px-4 page-bottom sm:px-6 lg:px-8 ${hasUpcomingLead ? "pt-0" : "page-top"}`}
