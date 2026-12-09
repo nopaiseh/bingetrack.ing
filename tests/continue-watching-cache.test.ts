@@ -35,6 +35,8 @@ vi.mock("@/lib/admin/revalidate-media", async (importOriginal) => {
   };
 });
 
+import { resetRevalidationCoalesceForTests } from "@/lib/admin/revalidate-media";
+
 const movieA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const showA = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const episodeA = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
@@ -85,6 +87,7 @@ function episodeForm() {
 beforeEach(() => {
   vi.mocked(revalidateTag).mockClear();
   vi.mocked(getHomeContinue).mockClear();
+  resetRevalidationCoalesceForTests();
 });
 
 describe("继续看数据缓存", () => {
@@ -130,7 +133,7 @@ describe("观看写入失效继续看缓存", () => {
       query.table === "media_items" ? { data: [{ id: movieA }] } : { data: [{ media_item_id: movieA }] },
     );
     await setMovieStatus([movieA], "watched");
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
   });
 
   it("批量把电视节目标成已看时失效 media:lists", async () => {
@@ -140,35 +143,37 @@ describe("观看写入失效继续看缓存", () => {
       return { data: [{ media_item_id: episodeA }] };
     });
     await setTvShowStatus([showA], "watched");
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
   });
 
   it("删除电影或电视节目时失效 media:lists", async () => {
     useDb(() => ({ data: [{ id: movieA }] }));
     await deleteMovies([movieA]);
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
 
     vi.mocked(revalidateTag).mockClear();
+    resetRevalidationCoalesceForTests();
     const shows = useDb(() => ({ data: [{ id: showA, title: "节目" }] }));
     shows.rpc.mockResolvedValue({ data: null, error: null });
     await deleteTvShows([showA]);
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
   });
 
   it("保存带评分的单集（记为已看）和删除条目时失效 media:lists", async () => {
     const saved = useDb(() => ({ data: null }));
     saved.rpc.mockResolvedValue({ data: episodeA, error: null });
     await saveMedia({}, episodeForm());
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
 
     vi.mocked(revalidateTag).mockClear();
+    resetRevalidationCoalesceForTests();
     const removed = useDb(() => ({ data: { type: "tv_episode" } }));
     removed.rpc.mockResolvedValue({ data: null, error: null });
     const form = new FormData();
     form.set("id", episodeA);
     form.set("confirm_title", "第 1 集");
     await deleteMedia({}, form);
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
   });
 
   it("观看状态没有写进数据库时不失效", async () => {

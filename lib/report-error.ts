@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
+import { isStatementTimeoutError } from "@/lib/functions/retry";
 
 /**
  * 用户可预期的输入／确认类错误码（如确认标题不符、字段校验）。
@@ -6,6 +7,33 @@ import * as Sentry from "@sentry/nextjs";
  */
 export function isExpectedValidationCode(code?: string | null): boolean {
   return code === "22023";
+}
+
+/** Postgres statement_timeout：统一 fingerprint，一次突发合并成一条 issue。 */
+export const POSTGRES_57014_FINGERPRINT = "postgres-57014";
+
+/**
+ * 从 Sentry 事务名／请求 URL 抽出低基数路由键（去掉动态 UUID／查询串）。
+ * 例：`GET /`、`GET /shows/[id]/seasons/[seasonId]`。
+ */
+export function routeKeyForFingerprint(transaction?: string | null, requestUrl?: string | null): string {
+  const raw = (transaction || requestUrl || "").trim();
+  if (!raw) return "unknown";
+  // 去掉 HTTP 方法前缀与协议主机。
+  let path = raw.replace(/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/i, "");
+  try {
+    if (/^https?:\/\//i.test(path)) path = new URL(path).pathname;
+  } catch {
+    // 保留原串继续清洗
+  }
+  const q = path.indexOf("?");
+  if (q >= 0) path = path.slice(0, q);
+  // Next RSC／分段路径收成页面路由。
+  path = path.replace(/\/index\.segments\/.*$/i, "/").replace(/\.segments\/.*$/i, "");
+  path = path.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "[id]");
+  if (!path.startsWith("/")) path = `/${path}`;
+  if (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+  return path || "/";
 }
 
 /** 用户输入导致的可预期 Postgres 冲突：唯一约束、外键约束。不上报 Sentry，界面错误文案不变。 */
@@ -171,8 +199,13 @@ export function reportHandledError(
   if (db?.httpStatus != null) tags["db.http_status"] = String(db.httpStatus);
   if (query) tags["db.query"] = query;
 
+  const isTimeout = isStatementTimeoutError(error) || db?.code === "57014";
+  // 路由指纹由 beforeSend 按 transaction／URL 精炼；此处先给统一前缀，保证捕获选项也带上。
+  const fingerprint = isTimeout ? [POSTGRES_57014_FINGERPRINT, routeKeyForFingerprint()] : undefined;
+
   Sentry.captureException(error, {
-    ...(options?.level ? { level: options.level } : {}),
+    level: options?.level ?? (isTimeout ? "warning" : undefined),
+    ...(fingerprint ? { fingerprint } : {}),
     extra: {
       message,
       ...(db ? { db } : {}),

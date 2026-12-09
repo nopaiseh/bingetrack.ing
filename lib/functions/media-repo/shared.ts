@@ -43,12 +43,17 @@ export class MediaRepositoryError extends Error {
 // 详情仍走 v_all_media 的 select("*")，会带上 authors。
 export const MEDIA_CARD_COLUMNS =
   "id,type,title,sort_date,first_air_date,last_air_date,release_year,rating,genres,languages,cover_url,status,artists";
-// 榜单精选读取卡片字段、简介摘要与 authors（仍读 v_all_media，因其含 summary／authors）。
-export const TOP_MEDIA_COLUMNS =
-  "id,type,title,sort_date,first_air_date,last_air_date,release_year,rating,genres,languages,cover_url,status,summary,artists,authors";
+// 榜单／首页精选与列表共用瘦卡片列；不再读 v_all_media（避免冷渲染拖垮 Postgres）。
+export const TOP_MEDIA_COLUMNS = MEDIA_CARD_COLUMNS;
 
 /** 目录列表／卡片查询的瘦视图（不含详情列）；关键词搜索仍用 search_media → v_all_media。 */
 export const MEDIA_CARD_VIEW = "v_media_cards";
+
+/**
+ * 首页全时段精选：在 v_media_cards 上按 type 分区排名的瘦视图。
+ * 一次查询可取齐 movie／tv_show／album／book 的前 N 名（`.lte("ranking", N)`）。
+ */
+export const HOME_TOP_MEDIA_VIEW = "v_home_media_rankings";
 
 // v_media_cards／v_all_media 实际输出的观看／阅读状态。
 export const WATCH_STATUSES = new Set(["want_to_watch", "watching", "watched", "in_progress"]);

@@ -10,6 +10,7 @@ import {
   searchMediaServer,
   countMediaServer,
   fetchTopMediaServer,
+  fetchHomeTopMediaServer,
   fetchMediaDistributionsServer,
   fetchUpcomingReleasesServer,
   getBookStats,
@@ -118,9 +119,17 @@ export const countCachedMedia = unstable_cache(
 );
 
 // 榜单数据按类型、年份与数量缓存；写入走 media:lists。
-// v4：select 增加 authors，并支持 album／book 类型键。
+// v5：改读瘦视图 v_media_cards（不再拉 v_all_media 的 summary／authors）。
 export const getCachedTopMediaServer = cache(
-  unstable_cache(fetchTopMediaServer, ["public-media-top-v4"], {
+  unstable_cache(fetchTopMediaServer, ["public-media-top-v5"], {
+    revalidate: false,
+    tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
+  }),
+);
+
+// 首页全时段四类精选：一次查询 v_home_media_rankings；写入走 media:lists。
+export const getCachedHomeTopMediaServer = cache(
+  unstable_cache(fetchHomeTopMediaServer, ["public-media-home-top-v1"], {
     revalidate: false,
     tags: [MEDIA_TAG, MEDIA_LISTS_TAG],
   }),

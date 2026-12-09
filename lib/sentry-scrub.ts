@@ -1,5 +1,6 @@
 import type { StreamedSpanJSON } from "@sentry/core";
 import type { Breadcrumb, ErrorEvent, Event } from "@sentry/nextjs";
+import { POSTGRES_57014_FINGERPRINT, routeKeyForFingerprint } from "@/lib/report-error";
 
 /** 一次性登录凭证和常见 OAuth 查询参数，不能进入 Sentry。 */
 const SENSITIVE_QUERY_KEYS = new Set(["token_hash", "token", "code"]);
@@ -159,6 +160,20 @@ export function scrubSentrySpan<T extends StreamedSpanJSON>(span: T): T {
   return span;
 }
 
+/** 事件或其异常链是否带 Postgres 57014（statement_timeout）。 */
+function eventHasPostgres57014(event: Event): boolean {
+  const tagCode = event.tags?.["db.code"];
+  if (tagCode === "57014") return true;
+  const contextCode = (event.contexts as { postgrest?: { code?: string } } | undefined)?.postgrest?.code;
+  if (contextCode === "57014") return true;
+  for (const exception of event.exception?.values ?? []) {
+    if (exception.type === "57014") return true;
+    const value = exception.value ?? "";
+    if (/\b57014\b/.test(value) || /statement timeout/i.test(value)) return true;
+  }
+  return false;
+}
+
 /** 错误事件：请求 URL、事务名、面包屑、嵌套 span、extra／contexts 里的凭证／HIBP 前缀都去掉。 */
 export function scrubSentryEvent<T extends Event>(event: T): T {
   if (event.request) {
@@ -188,6 +203,17 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
   if (event.extra) {
     scrubDeepRecord(event.extra as { [key: string]: unknown });
   }
+
+  // 57014：降为 warning，并按路由指纹合并，避免一次冷渲染打出多条 error issue。
+  if (eventHasPostgres57014(event)) {
+    event.level = "warning";
+    const route = routeKeyForFingerprint(
+      typeof event.transaction === "string" ? event.transaction : null,
+      typeof event.request?.url === "string" ? event.request.url : null,
+    );
+    event.fingerprint = [POSTGRES_57014_FINGERPRINT, route];
+  }
+
   return event;
 }
 

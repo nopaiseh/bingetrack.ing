@@ -39,7 +39,8 @@
 | 单集分页与季统计                 | `public-season-episodes-v2` + 节目 ID／季 ID／页码／每页条数／状态／排序 | 仅标签失效 | `media`、`media:item:<节目 ID>`       |
 | 下一集                           | `public-season-next-episode-v1` + 节目 ID／季 ID                         | 仅标签失效 | `media`、`media:item:<节目 ID>`       |
 | 搜索首屏                         | `public-media-search-v3` + 查询串                                        | 1 小时     | `media`、`media:lists`                |
-| 榜单                             | `public-media-top-v4` + 类型／年份／条数（固定 10；类型含 album／book）  | 仅标签失效 | `media`、`media:lists`                |
+| 榜单                             | `public-media-top-v5` + 类型／年份／条数（固定 10；类型含 album／book；读 `v_media_cards`） | 仅标签失效 | `media`、`media:lists`                |
+| 首页四类精选                     | `public-media-home-top-v1` + 条数（读 `v_home_media_rankings` 一次取齐） | 仅标签失效 | `media`、`media:lists`                |
 | 即将上映                         | `public-media-upcoming-v2`                                               | 24 小时    | `media`、`media:lists`                |
 | 分布统计                         | `public-media-distributions-v2`                                          | 仅标签失效 | `media`、`media:lists`                |
 | 年度统计                         | `public-media-release-year-stats-v2`                                     | 仅标签失效 | `media`、`media:lists`                |
@@ -89,7 +90,7 @@
 
 读取 `media_credits`（及删除前的 `album_tracks` 扩展）时用 `.range` 翻页读完，避免 PostgREST 默认 1000 行上限静默截断演职员列表，导致人物页漏刷或专辑／编辑页 credits 不完整。
 
-电影和单集的观看写入都走上面第一行，不另建标签。保存条目时评分决定已看或想看（`manage_save_media` 写 `tracking`），批量操作直接改 `tracking.status`，删除会级联去掉观看记录。成功之后 `revalidateMediaItems` 调用 `revalidateTag("media:lists", { expire: 0 })`。首页继续与目录统计、站点地图都挂着这个标签，下一次访问不会继续用旧的 HTML／数据缓存。管理端写入（`saveMedia`／批量列表／资料／报告）包在 `runRevalidationBatchAsync`（AsyncLocalStorage 按请求隔离）里，同一请求内多次失效对同一 tag 只调用一次；并发请求互不合并。没有写进数据库的失败请求不失效。查询受影响条目失败时退回 `revalidateAllMedia`，失效 `media` 标签并 `revalidatePath("/", "layout")`。手动「刷新缓存」也走 `media` 标签。绕过网站、直接在 Supabase 里改数据（例如用 SQL 或运维脚本改 `tracking`）不会触发失效；首页继续是 `revalidate: false`，会一直用旧进度直到标签失效，请在管理台点现有的「刷新缓存」。`withRetry` 不重试 SQLSTATE 57014（仅认错误对象的 `code === "57014"`，含嵌套 cause），避免超时风暴被放大。
+电影和单集的观看写入都走上面第一行，不另建标签。保存条目时评分决定已看或想看（`manage_save_media` 写 `tracking`），批量操作直接改 `tracking.status`，删除会级联去掉观看记录。成功之后 `revalidateMediaItems` 调用 `revalidateTag("media:lists", "max")`（stale-while-revalidate：下次访问先回旧页并后台重建，避免硬过期阻塞冷渲染）。首页继续与目录统计、站点地图都挂着这个标签。管理端写入（`saveMedia`／批量列表／资料／报告）包在 `runRevalidationBatchAsync`（AsyncLocalStorage 按请求隔离）里，同一请求内多次失效对同一 tag 只调用一次；聚合标签（`media`／`media:lists`／`person`）另有进程内短窗口合并，突发保存最多触发一次重建信号。查询受影响条目失败时退回 `revalidateAllMedia`，对 `media` 使用 `{ expire: 0 }` 硬过期并 `revalidatePath("/", "layout")`。手动「刷新缓存」同样硬过期。绕过网站、直接在 Supabase 里改数据（例如用 SQL 或运维脚本改 `tracking`）不会触发失效；首页继续是 `revalidate: false`，会一直用旧进度直到标签失效，请在管理台点现有的「刷新缓存」。`withRetry` 不重试 SQLSTATE 57014（仅认错误对象的 `code === "57014"`，含嵌套 cause），避免超时风暴被放大。
 
 **目录页必须调用带标签的统计缓存**：`/movies`、`/shows`、`/albums`、`/books` 在渲染时至少各调用一次 `getCachedMovieStats`／`getCachedShowStats`／`getCachedAlbumStats`／`getCachedBookStats`。页面 Full Route Cache 靠这些 `unstable_cache` 挂上 `media:lists`；若改成直接查库或绕过缓存包装，保存后的标签失效就不会刷新该目录页。
 

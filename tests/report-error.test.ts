@@ -14,7 +14,20 @@ import {
   normalizeDbErrorCause,
   pickDbErrorFields,
   reportHandledError,
+  routeKeyForFingerprint,
 } from "@/lib/report-error";
+
+describe("routeKeyForFingerprint", () => {
+  it("去掉方法前缀、查询串与 UUID，收成低基数路由", () => {
+    expect(routeKeyForFingerprint("GET /index.segments/_tree.segment.rsc")).toBe("/");
+    expect(
+      routeKeyForFingerprint(
+        null,
+        "https://www.bingetrack.ing/shows/50000000-0000-4000-8000-000000000002/seasons/50000000-0000-4000-8000-000000000003?page=2",
+      ),
+    ).toBe("/shows/[id]/seasons/[id]");
+  });
+});
 
 describe("normalizeDbErrorCause / pickDbErrorFields", () => {
   it("把 PostgREST 对象收成带 code／message／details／hint／httpStatus 的 Error", () => {
@@ -156,6 +169,8 @@ describe("reportHandledError", () => {
     expect(Sentry.captureException).toHaveBeenCalledOnce();
     const [, options] = vi.mocked(Sentry.captureException).mock.calls[0]!;
     expect(options).toMatchObject({
+      level: "warning",
+      fingerprint: ["postgres-57014", "unknown"],
       extra: {
         message: "Media API request failed:",
         query: "fetch media list",

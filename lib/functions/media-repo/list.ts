@@ -10,6 +10,7 @@ import { parseMediaSearchParams } from "@/lib/api/media-params";
 import { buildCategoryCountQuery } from "@/lib/api/search-state";
 import type { AlbumStats, BookStats } from "./types";
 import {
+  HOME_TOP_MEDIA_VIEW,
   MEDIA_CARD_COLUMNS,
   MEDIA_CARD_VIEW,
   TOP_MEDIA_COLUMNS,
@@ -18,6 +19,15 @@ import {
   addSeriesReleaseYearRanges,
   firstRelated,
 } from "./shared";
+
+export type HomeTopMediaBuckets = {
+  movie: MediaCard[];
+  tv_show: MediaCard[];
+  album: MediaCard[];
+  book: MediaCard[];
+};
+
+const HOME_TOP_TYPES = ["movie", "tv_show", "album", "book"] as const;
 
 type SitemapMediaEntry = {
   path: string;
@@ -116,7 +126,7 @@ export async function getSitemapMediaEntries(): Promise<SitemapMediaEntry[]> {
   });
 }
 
-/** 获取指定类型的评分榜单；年度电视节目按当年单集评分排名，并补充电视节目年份范围。专辑／图书与电影同路径（按 type 过滤，不含单曲）。 */
+/** 获取指定类型的评分榜单；年度电视节目按当年单集评分排名，并补充电视节目年份范围。专辑／图书与电影同路径（按 type 过滤，不含单曲）。读瘦视图 v_media_cards。 */
 export async function fetchTopMediaServer(
   mediaType: "movie" | "tv_show" | "album" | "book",
   year?: string | null,
@@ -156,7 +166,7 @@ export async function fetchTopMediaServer(
       );
 
       const { data: seriesData, error: seriesError } = await db
-        .from("v_all_media")
+        .from(MEDIA_CARD_VIEW)
         .select(TOP_MEDIA_COLUMNS)
         .eq("type", "tv_show")
         .in("id", seriesIds);
@@ -173,7 +183,6 @@ export async function fetchTopMediaServer(
             return {
               ...mapViewRowToMediaCard(item),
               rating: yearRating,
-              ...(item.summary ? { summary: item.summary } : {}),
             };
           },
         )
@@ -185,7 +194,7 @@ export async function fetchTopMediaServer(
     }
 
     let query = db
-      .from("v_all_media")
+      .from(MEDIA_CARD_VIEW)
       .select(TOP_MEDIA_COLUMNS)
       .eq("type", mediaType)
       .order("rating", { ascending: false, nullsFirst: false })
@@ -204,16 +213,44 @@ export async function fetchTopMediaServer(
     }
     if (!data) return [];
 
-    const items = data.map(
-      /* 将榜单视图行转换为媒体卡片。 */ (item: ViewAllMediaRow) => ({
-        ...mapViewRowToMediaCard(item),
-        ...(item.summary ? { summary: item.summary } : {}),
-      }),
-    );
+    const items = data.map(/* 将榜单瘦视图行转换为媒体卡片。 */ (item: ViewAllMediaRow) => mapViewRowToMediaCard(item));
     return mediaType === "tv_show" ? addSeriesReleaseYearRanges(db, items) : items;
   });
 }
 
+/**
+ * 首页全时段四类精选：一次读 v_home_media_rankings（按 type 分区排名），再拆成四桶。
+ * 替代原先四次并行 fetchTopMediaServer，降低冷渲染查询扇出。
+ */
+export async function fetchHomeTopMediaServer(limit = 10): Promise<HomeTopMediaBuckets> {
+  return withRetry(async () => {
+    const db = getSupabasePublicServer();
+    const empty: HomeTopMediaBuckets = { movie: [], tv_show: [], album: [], book: [] };
+
+    const { data, error } = await db
+      .from(HOME_TOP_MEDIA_VIEW)
+      .select(`${TOP_MEDIA_COLUMNS},ranking`)
+      .lte("ranking", limit)
+      .order("type", { ascending: true })
+      .order("ranking", { ascending: true });
+
+    if (error) {
+      console.error("Failed to fetch home top media:", error);
+      throw new MediaRepositoryError("fetch home top media", error);
+    }
+    if (!data) return empty;
+
+    const buckets: HomeTopMediaBuckets = { movie: [], tv_show: [], album: [], book: [] };
+    for (const row of data as ViewAllMediaRow[]) {
+      const type = String(row.type);
+      if (!(HOME_TOP_TYPES as readonly string[]).includes(type)) continue;
+      buckets[type as (typeof HOME_TOP_TYPES)[number]].push(mapViewRowToMediaCard(row));
+    }
+
+    buckets.tv_show = await addSeriesReleaseYearRanges(db, buckets.tv_show);
+    return buckets;
+  });
+}
 // 首页缓存可能滞后一两天，每部剧多取几集、电影多取几部，浏览器按当天过滤后仍能补位。
 const UPCOMING_MOVIE_LIMIT = 12;
 const UPCOMING_EPISODE_POOL = 60;

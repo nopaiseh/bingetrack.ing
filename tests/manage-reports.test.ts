@@ -11,6 +11,7 @@ import {
 import { requireOwner } from "@/lib/auth/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { resetRevalidationCoalesceForTests } from "@/lib/admin/revalidate-media";
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
   return { ...actual, reportHandledError: vi.fn() };
@@ -58,6 +59,7 @@ describe("报告配置", () => {
 describe("批量删除闲置资料", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetRevalidationCoalesceForTests();
     vi.mocked(requireOwner).mockResolvedValue({ db: { from, rpc }, user: {} } as unknown as Awaited<
       ReturnType<typeof requireOwner>
     >);
@@ -92,7 +94,7 @@ describe("批量删除闲置资料", () => {
   });
   it("闲置资料不影响详情页，只刷新聚合数据，不清空全站缓存", async () => {
     await deleteUnused({}, form({ report: "orphan-people", confirm_count: "3" }));
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", { expire: 0 }]]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", "max"]]);
     expect(revalidatePath).not.toHaveBeenCalledWith("/", "layout");
   });
   it("删除失败时不刷新缓存", async () => {

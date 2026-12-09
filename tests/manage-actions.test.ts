@@ -8,7 +8,7 @@ import {
 import { manualRevalidateCache } from "@/app/(admin)/manage/actions";
 import { requireOwner } from "@/lib/auth/server";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { referenceMediaIds } from "@/lib/admin/revalidate-media";
+import { referenceMediaIds, resetRevalidationCoalesceForTests } from "@/lib/admin/revalidate-media";
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
   return { ...actual, reportHandledError: vi.fn() };
@@ -41,6 +41,7 @@ const from = vi.fn(() => chain);
 /** 用链式替身检查动作的白名单和确认条件；真实 RLS 与级联由数据库测试验证。 */
 beforeEach(() => {
   vi.clearAllMocks();
+  resetRevalidationCoalesceForTests();
   vi.mocked(requireOwner).mockResolvedValue({ db: { from }, user: {} } as unknown as Awaited<
     ReturnType<typeof requireOwner>
   >);
@@ -101,29 +102,29 @@ describe("关联资料服务端操作", () => {
     expect(vi.mocked(referenceMediaIds).mock.invocationCallOrder[0]).toBeLessThan(
       chain.delete.mock.invocationCallOrder[0],
     );
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, { expire: 0 });
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
-    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, "max");
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
+    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, "max");
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
     expect(revalidatePath).not.toHaveBeenCalledWith("/", "layout");
   });
   it("删除非人物资料不失效 person:item", async () => {
     chain.select.mockResolvedValue({ data: [{ id }], error: null });
     await deleteReference({}, form({ kind: "genres", id, confirm_name: "剧情" }));
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, "max");
     expect(revalidateTag).not.toHaveBeenCalledWith(`person:item:${id}`, expect.anything());
   });
   it("保存资料只失效引用它的条目与聚合数据，不清空全站缓存", async () => {
     chain.single.mockResolvedValue({ data: { id }, error: null });
     await saveReference({}, form({ kind: "genres", id, name: "剧情" }));
     expect(referenceMediaIds).toHaveBeenCalledWith(expect.anything(), "genres", [id]);
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, "max");
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
   });
   it("保存人物时额外失效 person:item", async () => {
     chain.single.mockResolvedValue({ data: { id }, error: null });
     await saveReference({}, form({ kind: "people", id, name: "Jane" }));
-    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, "max");
   });
   it("系列顺序必须是范围内整数", async () => {
     expect(await saveCollectionMember({}, form({ series_id: id, media_item_id: id, position: "1.5" }))).toHaveProperty(
@@ -140,8 +141,8 @@ describe("关联资料服务端操作", () => {
   it("调整系列成员只失效受影响条目与聚合数据，不清空全站缓存", async () => {
     chain.select.mockResolvedValue({ data: [{ media_item_id: id }], error: null });
     await saveCollectionMember({}, form({ series_id: id, media_item_id: id, intent: "remove" }));
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${id}`, { expire: 0 });
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${id}`, "max");
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
     expect(revalidatePath).not.toHaveBeenCalled();
   });

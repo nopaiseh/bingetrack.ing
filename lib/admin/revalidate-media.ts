@@ -12,37 +12,119 @@ import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
  * 保存后只失效标签即可刷新 Full Route Cache 与数据缓存，不再对每条路径 revalidatePath。
  * 这样突发多次 manage_save_media 时不会对 /, /movies, /shows, /albums, /books, /sitemap.xml
  * 各打一遍路径失效，避免 ISR 重建风暴拖垮 get_media_stats／v_all_media。
+ *
+ * 写入失效默认用 stale-while-revalidate（`revalidateTag(tag, "max")`）：下次访问先回旧页并后台重建，
+ * 避免 `{ expire: 0 }` 硬过期让冷渲染堵住 Postgres。聚合标签（media／media:lists／person）
+ * 再加进程内 leading-edge 合并：短窗口内多次保存只打一次 tag，减少重建次数。
  */
 
-type TagOpts = { expire: number };
+/** Next.js 16：`max` = SWR；`{ expire: 0 }` = 硬过期（手动全站刷新）。 */
+export type TagProfile = "max" | { expire: number };
+
+/** 保存后公开数据默认用 SWR，避免硬过期触发阻塞式重建风暴。 */
+export const STALE_TAG_PROFILE: TagProfile = "max";
+
+/** 手动「刷新缓存」等需要立刻丢掉旧页的路径。 */
+export const HARD_TAG_PROFILE: TagProfile = { expire: 0 };
+
+/** 聚合标签合并窗口（毫秒）：突发保存只触发一次 rebuild。 */
+export const REVALIDATE_COALESCE_MS = 5_000;
 
 type BatchStore = {
-  tags: Map<string, TagOpts>;
+  tags: Map<string, TagProfile>;
   allMedia: boolean;
 };
 
 /** 按请求隔离的失效队列；并发请求各有独立 store，不会互相抢占或合并。 */
 const batchStorage = new AsyncLocalStorage<BatchStore>();
 
+/** 进程内聚合标签合并：同一 warm isolate 上短窗口只 flush 一次。 */
+const coalesceState = {
+  lastFlushAt: new Map<string, number>(),
+  pendingProfiles: new Map<string, TagProfile>(),
+  timers: new Map<string, ReturnType<typeof setTimeout>>(),
+};
+
+/** 会拖垮首页／目录重建的聚合标签；条目级 person:item／media:item 不合并。 */
+function isAggregateTag(tag: string): boolean {
+  return tag === MEDIA_TAG || tag === MEDIA_LISTS_TAG || tag === PERSON_TAG;
+}
+
+/** 立即调用 Next revalidateTag（测试可断言调用参数）。 */
+function invokeRevalidateTag(tag: string, profile: TagProfile) {
+  revalidateTag(tag, profile);
+}
+
+/**
+ * 聚合标签 leading-edge 合并：窗口内第一次立刻失效，后续只记下 profile，
+ * 窗口结束再补一次（覆盖窗口内最后一次意图），保证突发保存最多约两次、通常一次重建信号。
+ * 非聚合标签原样立即失效。
+ */
+export function scheduleTagRevalidation(tag: string, profile: TagProfile, now = Date.now()) {
+  if (!isAggregateTag(tag)) {
+    invokeRevalidateTag(tag, profile);
+    return;
+  }
+
+  const last = coalesceState.lastFlushAt.get(tag) ?? 0;
+  const elapsed = now - last;
+  if (elapsed >= REVALIDATE_COALESCE_MS || last === 0) {
+    coalesceState.lastFlushAt.set(tag, now);
+    coalesceState.pendingProfiles.delete(tag);
+    const existingTimer = coalesceState.timers.get(tag);
+    if (existingTimer) {
+      clearTimeout(existingTimer);
+      coalesceState.timers.delete(tag);
+    }
+    invokeRevalidateTag(tag, profile);
+    return;
+  }
+
+  // 窗口内：记住最新 profile，安排窗口末尾补 flush（single-flight）。
+  coalesceState.pendingProfiles.set(tag, profile);
+  if (coalesceState.timers.has(tag)) return;
+  const wait = Math.max(0, REVALIDATE_COALESCE_MS - elapsed);
+  const timer = setTimeout(() => {
+    coalesceState.timers.delete(tag);
+    const pending = coalesceState.pendingProfiles.get(tag);
+    coalesceState.pendingProfiles.delete(tag);
+    if (pending == null) return;
+    coalesceState.lastFlushAt.set(tag, Date.now());
+    invokeRevalidateTag(tag, pending);
+  }, wait);
+  // 不让定时器拖住 Node 进程退出（Server Action 结束后可结束）。
+  if (typeof timer === "object" && "unref" in timer) timer.unref();
+  coalesceState.timers.set(tag, timer);
+}
+
+/** 仅测试：清空合并状态，避免用例互相污染。 */
+export function resetRevalidationCoalesceForTests() {
+  for (const timer of coalesceState.timers.values()) clearTimeout(timer);
+  coalesceState.timers.clear();
+  coalesceState.pendingProfiles.clear();
+  coalesceState.lastFlushAt.clear();
+}
+
 function flushStore(store: BatchStore) {
   if (store.allMedia) {
-    revalidateTag(MEDIA_TAG, { expire: 0 });
+    // 全站硬刷新：绕过 SWR／合并，立刻丢掉旧页。
+    invokeRevalidateTag(MEDIA_TAG, HARD_TAG_PROFILE);
     revalidatePath("/", "layout");
     return;
   }
-  for (const [tag, opts] of store.tags) {
-    revalidateTag(tag, opts);
+  for (const [tag, profile] of store.tags) {
+    scheduleTagRevalidation(tag, profile);
   }
 }
 
-function queueTag(tag: string, opts: TagOpts) {
+function queueTag(tag: string, profile: TagProfile) {
   const store = batchStorage.getStore();
   if (store) {
     if (store.allMedia) return;
-    store.tags.set(tag, opts);
+    store.tags.set(tag, profile);
     return;
   }
-  revalidateTag(tag, opts);
+  scheduleTagRevalidation(tag, profile);
 }
 
 /**
@@ -207,8 +289,8 @@ export function revalidateMediaItems(ids: string[] | null) {
     revalidateAllMedia();
     return;
   }
-  for (const id of new Set(ids)) queueTag(mediaItemTag(id), { expire: 0 });
-  queueTag(MEDIA_LISTS_TAG, { expire: 0 });
+  for (const id of new Set(ids)) queueTag(mediaItemTag(id), STALE_TAG_PROFILE);
+  queueTag(MEDIA_LISTS_TAG, STALE_TAG_PROFILE);
 }
 
 /**
@@ -217,11 +299,11 @@ export function revalidateMediaItems(ids: string[] | null) {
  */
 export function revalidatePersonItems(ids: readonly string[] | null) {
   if (ids === null) {
-    queueTag(PERSON_TAG, { expire: 0 });
+    queueTag(PERSON_TAG, STALE_TAG_PROFILE);
     return;
   }
   for (const id of new Set(ids)) {
-    if (isMediaId(id)) queueTag(personItemTag(id), { expire: 0 });
+    if (isMediaId(id)) queueTag(personItemTag(id), STALE_TAG_PROFILE);
   }
 }
 
@@ -233,6 +315,6 @@ export function revalidateAllMedia() {
     store.tags.clear();
     return;
   }
-  revalidateTag(MEDIA_TAG, { expire: 0 });
+  invokeRevalidateTag(MEDIA_TAG, HARD_TAG_PROFILE);
   revalidatePath("/", "layout");
 }

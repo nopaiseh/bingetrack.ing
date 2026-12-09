@@ -4066,6 +4066,29 @@ UNION ALL
   WHERE ("m"."type" = 'book'::"public"."media_type")
   GROUP BY "m"."id";
 
+CREATE OR REPLACE VIEW "public"."v_home_media_rankings" WITH ("security_invoker"='true') AS
+ SELECT "id",
+    "type",
+    "title",
+    "cover_url",
+    "sort_date",
+    "release_year",
+    "rating",
+    "status",
+    "genres",
+    "languages",
+    "regions",
+    "first_air_date",
+    "last_air_date",
+    "artists",
+    ("row_number"() OVER (PARTITION BY "type" ORDER BY "rating" DESC NULLS LAST, "id"))::integer AS "ranking"
+   FROM "public"."v_media_cards"
+  WHERE ("type" = ANY (ARRAY['movie'::"public"."media_type", 'tv_show'::"public"."media_type", 'album'::"public"."media_type", 'book'::"public"."media_type"]));
+
+ALTER VIEW "public"."v_home_media_rankings" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_home_media_rankings" IS '首页全时段精选：v_media_cards 上按 type 分区的评分排名（ranking）；详情与搜索仍用 v_all_media。';
+
 CREATE OR REPLACE TRIGGER "credit_roles_code_immutable" BEFORE UPDATE OF "code" ON "public"."credit_roles" FOR EACH ROW EXECUTE FUNCTION "public"."credit_roles_code_immutable"();
 
 CREATE OR REPLACE TRIGGER "media_credits_enforce_allowed_types" BEFORE INSERT OR UPDATE OF "role", "media_item_id" ON "public"."media_credits" FOR EACH ROW EXECUTE FUNCTION "public"."media_credits_enforce_allowed_types"();
@@ -4591,6 +4614,10 @@ GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."tv_seasons" TO "authenticat
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_continue_listening" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_continue_listening" TO "anon";
 GRANT SELECT ON TABLE "public"."v_continue_listening" TO "authenticated";
+
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_home_media_rankings" TO "service_role";
+GRANT SELECT ON TABLE "public"."v_home_media_rankings" TO "anon";
+GRANT SELECT ON TABLE "public"."v_home_media_rankings" TO "authenticated";
 
 GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_manage_media_order" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_manage_media_order" TO "authenticated";

@@ -359,6 +359,24 @@ describe("scrubSentrySpan", () => {
   });
 });
 
+describe("scrubSentryEvent 57014", () => {
+  it("把 Postgres 57014 降为 warning 并按路由统一 fingerprint", () => {
+    const event = {
+      type: undefined,
+      level: "error",
+      transaction: "GET /",
+      tags: { "db.code": "57014" },
+      exception: {
+        values: [{ type: "MediaRepositoryError", value: "Media repository operation failed: fetch top media" }],
+      },
+    } as Event;
+
+    scrubSentryEvent(event);
+    expect(event.level).toBe("warning");
+    expect(event.fingerprint).toEqual(["postgres-57014", "/"]);
+  });
+});
+
 describe("getSentryPrivacyHooks", () => {
   it("暴露 beforeSend / beforeSendSpan / beforeBreadcrumb，且不含 beforeSendTransaction", () => {
     const hooks = getSentryPrivacyHooks();
