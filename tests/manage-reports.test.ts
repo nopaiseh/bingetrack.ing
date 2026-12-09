@@ -16,7 +16,7 @@ vi.mock("@/lib/report-error", async (importOriginal) => {
   return { ...actual, reportHandledError: vi.fn() };
 });
 vi.mock("@/lib/auth/server", () => ({ requireOwner: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const id = "11111111-1111-4111-8111-111111111111";
 const select = vi.fn();
@@ -92,7 +92,7 @@ describe("批量删除闲置资料", () => {
   });
   it("闲置资料不影响详情页，只刷新聚合数据，不清空全站缓存", async () => {
     await deleteUnused({}, form({ report: "orphan-people", confirm_count: "3" }));
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", { expire: 0 }]]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", "max"]]);
     expect(revalidatePath).not.toHaveBeenCalledWith("/", "layout");
   });
   it("删除失败时不刷新缓存", async () => {

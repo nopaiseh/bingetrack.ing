@@ -4,6 +4,7 @@ import { BackLink } from "@/components/MediaBackLink";
 import ClampedCopy from "@/components/ClampedCopy";
 import SeasonEpisodeBrowser from "@/components/SeasonEpisodeBrowser";
 import SeasonTabList from "@/components/SeasonTabList";
+import SeasonUnavailable from "@/components/SeasonUnavailable";
 import { formatRuntime, parseRuntimeParts } from "@/lib/format-runtime";
 import {
   getCachedMediaById,
@@ -11,9 +12,12 @@ import {
   getCachedSeasonNextEpisodeNumber,
   getCachedSeasonsBySeriesId,
 } from "@/lib/functions/cached-media";
+import { skipFullRouteCacheForDegrade } from "@/lib/functions/cache-degrade";
+import { MediaRepositoryError } from "@/lib/functions/media-repo";
+import { reportHandledError } from "@/lib/report-error";
 import { buildSeasonJsonLd, buildSeasonMetadata, serializeJsonLd } from "@/lib/seo/media";
 import { SEASON_EPISODE_PAGE_SIZE } from "@/lib/season-browse";
-import type { EpisodeInfo, SeasonEpisodePage } from "@/lib/types";
+import type { EpisodeInfo, Media, SeasonEpisodePage, SeasonInfo } from "@/lib/types";
 
 // 单集分页接口单次最多 100 条。结构化数据按这个上限取未筛选升序结果，页数封顶以免异常集数连续查询。
 const JSON_LD_EPISODE_PAGE_SIZE = 100;
@@ -28,17 +32,27 @@ export function generateStaticParams() {
   return [];
 }
 
-/** 并行读取电视节目与季摘要，找到目标季后生成元数据；缺失时返回未找到标题。 */
+/** 并行读取电视节目与季摘要，找到目标季后生成元数据；缺失时返回未找到标题；仓库错误时降级标题。 */
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string; seasonId: string }>;
 }): Promise<Metadata> {
   const { id, seasonId } = await params;
-  const [series, seasons] = await Promise.all([getCachedMediaById(id), getCachedSeasonsBySeriesId(id)]);
-  const season = seasons.find(/* 按季 ID 查找目标季。 */ (item) => item.id === seasonId);
-  if (!series || !season) return { title: "季度未找到" };
-  return buildSeasonMetadata(series, season);
+  try {
+    const [series, seasons] = await Promise.all([getCachedMediaById(id), getCachedSeasonsBySeriesId(id)]);
+    const season = seasons.find(/* 按季 ID 查找目标季。 */ (item) => item.id === seasonId);
+    if (!series || !season) return { title: "季度未找到" };
+    return buildSeasonMetadata(series, season);
+  } catch (error) {
+    if (error instanceof MediaRepositoryError) {
+      reportHandledError("Season metadata failed:", error);
+      // 瞬时库超时降级页不能写入 ISR（revalidate=false），否则会长期卡在错误标题。
+      await skipFullRouteCacheForDegrade();
+      return { title: "暂时无法加载" };
+    }
+    throw error;
+  }
 }
 
 /**
@@ -71,25 +85,29 @@ function compactRuntime(runtime: number): string {
   return `${minutes}分钟`;
 }
 
-/** 加载默认单集页、季摘要和相邻季，渲染无海报头部、统计，并把筛选与翻页交给客户端。 */
-export default async function SeasonPage({ params }: { params: Promise<{ id: string; seasonId: string }> }) {
-  const { id, seasonId } = await params;
-  const [series, seasonData, seasons, nextEpisodeNumber] = await Promise.all([
-    getCachedMediaById(id),
-    getCachedSeasonEpisodes(id, seasonId, 1, SEASON_EPISODE_PAGE_SIZE, "all", "asc"),
-    getCachedSeasonsBySeriesId(id),
-    getCachedSeasonNextEpisodeNumber(id, seasonId),
-  ]);
-
-  if (!series || !seasonData) notFound();
-
+/** 渲染已成功加载的季页主体。 */
+function SeasonPageBody({
+  id,
+  seasonId,
+  series,
+  seasonData,
+  seasons,
+  nextEpisodeNumber,
+  episodesForJsonLd,
+}: {
+  id: string;
+  seasonId: string;
+  series: Media;
+  seasonData: SeasonEpisodePage;
+  seasons: SeasonInfo[];
+  nextEpisodeNumber: number | null;
+  episodesForJsonLd: EpisodeInfo[];
+}) {
   const watchedPercent =
     seasonData.season.episodeCount > 0
       ? Math.round((seasonData.watchedCount / seasonData.season.episodeCount) * 100)
       : 0;
   const basePath = `/shows/${id}/seasons/${seasonId}`;
-  // 结构化数据来自静态默认页的未筛选单集。客户端改分页或筛选时不会改写这段脚本。
-  const episodesForJsonLd = await loadEpisodesForJsonLd(id, seasonId, seasonData);
   const jsonLd = buildSeasonJsonLd(series, seasonData.season, episodesForJsonLd);
 
   return (
@@ -225,5 +243,71 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
         />
       </div>
     </div>
+  );
+}
+
+type SeasonPageData = {
+  series: Media;
+  seasonData: SeasonEpisodePage;
+  seasons: SeasonInfo[];
+  nextEpisodeNumber: number | null;
+  episodesForJsonLd: EpisodeInfo[];
+};
+
+type SeasonPageLoad =
+  { ok: true; data: SeasonPageData } | { ok: false; seriesTitle: string | null; error: MediaRepositoryError };
+
+/** 加载季页所需数据；仓库错误时带回已拿到的节目标题供降级页使用。 */
+async function loadSeasonPageData(id: string, seasonId: string): Promise<SeasonPageLoad> {
+  let seriesTitle: string | null = null;
+  try {
+    // 四路并行；节目摘要先落 title，其它查询超时仍可供降级页返回链接。
+    const seriesPromise = getCachedMediaById(id).then((series) => {
+      seriesTitle = series?.title ?? null;
+      return series;
+    });
+    const [series, seasonData, seasons, nextEpisodeNumber] = await Promise.all([
+      seriesPromise,
+      getCachedSeasonEpisodes(id, seasonId, 1, SEASON_EPISODE_PAGE_SIZE, "all", "asc"),
+      getCachedSeasonsBySeriesId(id),
+      getCachedSeasonNextEpisodeNumber(id, seasonId),
+    ]);
+
+    if (!series || !seasonData) notFound();
+
+    // 结构化数据来自静态默认页的未筛选单集。客户端改分页或筛选时不会改写这段脚本。
+    const episodesForJsonLd = await loadEpisodesForJsonLd(id, seasonId, seasonData);
+    return { ok: true, data: { series, seasonData, seasons, nextEpisodeNumber, episodesForJsonLd } };
+  } catch (error) {
+    if (error instanceof MediaRepositoryError) {
+      return { ok: false, seriesTitle, error };
+    }
+    throw error;
+  }
+}
+
+/** 加载默认单集页、季摘要和相邻季；MediaRepositoryError 时渲染降级页，避免 500。 */
+export default async function SeasonPage({ params }: { params: Promise<{ id: string; seasonId: string }> }) {
+  const { id, seasonId } = await params;
+  const loaded = await loadSeasonPageData(id, seasonId);
+
+  if (!loaded.ok) {
+    reportHandledError("Season page failed:", loaded.error);
+    // 瞬时库超时降级页不能写入 ISR（revalidate=false），否则会长期卡在错误页。
+    await skipFullRouteCacheForDegrade();
+    return <SeasonUnavailable seriesId={id} seriesTitle={loaded.seriesTitle} />;
+  }
+
+  const { series, seasonData, seasons, nextEpisodeNumber, episodesForJsonLd } = loaded.data;
+  return (
+    <SeasonPageBody
+      id={id}
+      seasonId={seasonId}
+      series={series}
+      seasonData={seasonData}
+      seasons={seasons}
+      nextEpisodeNumber={nextEpisodeNumber}
+      episodesForJsonLd={episodesForJsonLd}
+    />
   );
 }

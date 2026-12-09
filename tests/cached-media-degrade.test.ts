@@ -40,6 +40,7 @@ vi.mock("@/lib/functions/media-repo", () => ({
   searchMediaServer: vi.fn(async () => ({ rows: [], total: 0 })),
   countMediaServer: vi.fn(async () => 0),
   fetchTopMediaServer: vi.fn(async () => []),
+  fetchHomeTopMediaServer: vi.fn(async () => ({ movie: [], tv_show: [], album: [], book: [] })),
   fetchMediaDistributionsServer: vi.fn(async () => ({})),
   fetchUpcomingReleasesServer: (...args: unknown[]) => upcomingServer(...args),
   getBookStats: vi.fn(async () => ({})),

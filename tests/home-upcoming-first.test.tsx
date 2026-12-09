@@ -1,16 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
 
-const { getCachedUpcomingReleasesServer, getCachedTopMediaServer } = vi.hoisted(() => ({
+const { getCachedUpcomingReleasesServer, getCachedHomeTopMediaServer } = vi.hoisted(() => ({
   getCachedUpcomingReleasesServer: vi.fn(async () => []),
-  getCachedTopMediaServer: vi.fn(async () => [
-    { id: "m1", title: "Top", date: "", release_year: "", rating: null, genres: [], languages: [], cover_url: "" },
-  ]),
+  getCachedHomeTopMediaServer: vi.fn(async () => ({
+    movie: [
+      { id: "m1", title: "Top", date: "", release_year: "", rating: null, genres: [], languages: [], cover_url: "" },
+    ],
+    tv_show: [],
+    album: [],
+    book: [],
+  })),
 }));
 
 vi.mock("@/lib/functions/cached-media", () => ({
   getCachedReleaseYearStats: vi.fn(async () => [{ release_year: 2026, movie_count: 1 }]),
-  getCachedTopMediaServer,
+  getCachedHomeTopMediaServer,
   getCachedMediaDistributionsServer: vi.fn(async () => ({ movies: {}, shows: {}, albums: {}, books: {} })),
   getCachedUpcomingReleasesServer,
   getCachedHomeContinue: vi.fn(async () => ({ watching: [], listening: [], reading: [] })),
@@ -34,7 +39,7 @@ describe("HomePage countdown date", () => {
     vi.useRealTimers();
     getCachedUpcomingReleasesServer.mockReset();
     getCachedUpcomingReleasesServer.mockResolvedValue([]);
-    getCachedTopMediaServer.mockClear();
+    getCachedHomeTopMediaServer.mockClear();
   });
 
   it("首页 ISR 为 1 小时，让倒计时天数跟新加坡日期走", () => {

@@ -33,7 +33,7 @@ const { watching, listening, getCachedHomeContinue } = vi.hoisted(() => {
 
 vi.mock("@/lib/functions/cached-media", () => ({
   getCachedReleaseYearStats: vi.fn(async () => []),
-  getCachedTopMediaServer: vi.fn(async () => []),
+  getCachedHomeTopMediaServer: vi.fn(async () => ({ movie: [], tv_show: [], album: [], book: [] })),
   getCachedMediaDistributionsServer: vi.fn(async () => ({ movies: {}, shows: {}, albums: {}, books: {} })),
   getCachedUpcomingReleasesServer: vi.fn(async () => []),
   getCachedHomeContinue,

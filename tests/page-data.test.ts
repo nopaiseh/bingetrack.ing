@@ -15,7 +15,7 @@ vi.mock("@/lib/report-error", async () => {
   };
 });
 
-const { handlePageDataError, isMissingSchemaCacheError, loadSettledSections } =
+const { handlePageDataError, isMissingSchemaCacheError, loadSettledSections, mapWithConcurrency } =
   await import("@/lib/functions/page-data");
 
 describe("isMissingSchemaCacheError", () => {
@@ -65,6 +65,25 @@ describe("页面数据加载失败", () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const error = new Error("db down");
     expect(() => handlePageDataError("home", error)).toThrow(error);
+  });
+});
+
+describe("mapWithConcurrency", () => {
+  it("限制同时运行的任务数并保持结果顺序", async () => {
+    let inflight = 0;
+    let maxInflight = 0;
+    const started: number[] = [];
+    const values = await mapWithConcurrency([1, 2, 3, 4, 5], 2, async (item, index) => {
+      started.push(index);
+      inflight += 1;
+      maxInflight = Math.max(maxInflight, inflight);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      inflight -= 1;
+      return item * 10;
+    });
+    expect(values).toEqual([10, 20, 30, 40, 50]);
+    expect(maxInflight).toBeLessThanOrEqual(2);
+    expect(started).toEqual([0, 1, 2, 3, 4]);
   });
 });
 
@@ -162,5 +181,30 @@ describe("loadSettledSections", () => {
         { label: "cards", load: async () => ["a"], fallback: [] },
       ]),
     ).rejects.toBe(boom);
+  });
+
+  it("默认并发上限约 3：五个区块不会同时起跑", async () => {
+    let inflight = 0;
+    let maxInflight = 0;
+    const section = (label: string) => ({
+      label,
+      load: async () => {
+        inflight += 1;
+        maxInflight = Math.max(maxInflight, inflight);
+        await new Promise((resolve) => setTimeout(resolve, 30));
+        inflight -= 1;
+        return label;
+      },
+      fallback: "x",
+    });
+    const values = await loadSettledSections("home", [
+      section("a"),
+      section("b"),
+      section("c"),
+      section("d"),
+      section("e"),
+    ]);
+    expect(values).toEqual(["a", "b", "c", "d", "e"]);
+    expect(maxInflight).toBeLessThanOrEqual(3);
   });
 });

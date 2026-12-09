@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import {
   affectedMediaIds,
   creditedPersonIds,
@@ -10,10 +10,11 @@ import {
   revalidatePersonItems,
   runRevalidationBatch,
   runRevalidationBatchAsync,
+  STALE_TAG_PROFILE,
 } from "@/lib/admin/revalidate-media";
 import { POSTGREST_PAGE_SIZE } from "@/lib/supabase/fetch-all-pages";
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 
 const show = "11111111-1111-4111-8111-111111111111";
 const season = "22222222-2222-4222-8222-222222222222";
@@ -91,7 +92,9 @@ function fakeDb(failing?: string, overrides: Record<string, Row[]> = {}) {
   return db as unknown as SupabaseClient & { calls: QueryCall[] };
 }
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe("按条目失效公开缓存", () => {
   it("单集变更沿季找到电视节目，并包含同系列的其他作品", async () => {
@@ -116,7 +119,7 @@ describe("按条目失效公开缓存", () => {
     const ids = await affectedMediaIds(fakeDb("media_item_series"), [show]);
     expect(ids).toBeNull();
     revalidateMediaItems(mergeAffected([sequel], ids));
-    expect(revalidateTag).toHaveBeenCalledWith("media", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media", STALE_TAG_PROFILE);
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
   it("引用资料变更沿关联表找到条目，再扩展到所属电视节目与系列成员", async () => {
@@ -130,19 +133,19 @@ describe("按条目失效公开缓存", () => {
   it("关联表查询失败时返回 null，由调用方退回全站失效", async () => {
     expect(await referenceMediaIds(fakeDb("media_credits"), "people", [person])).toBeNull();
   });
-  it("已知条目只失效各自的标签与聚合 media:lists，不再逐路径失效目录／首页／站点地图", () => {
+  it("已知条目只失效各自的标签与聚合 media:lists（SWR max），不再逐路径失效目录／首页／站点地图", () => {
     revalidateMediaItems(mergeAffected([show], [show, sequel]));
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([
-      [`media:item:${show}`, { expire: 0 }],
-      [`media:item:${sequel}`, { expire: 0 }],
-      ["media:lists", { expire: 0 }],
+      [`media:item:${show}`, STALE_TAG_PROFILE],
+      [`media:item:${sequel}`, STALE_TAG_PROFILE],
+      ["media:lists", STALE_TAG_PROFILE],
     ]);
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
   it("空受影响列表仍失效 media:lists，覆盖新建无引用资料与筛选选项缓存", () => {
     revalidateMediaItems([]);
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", { expire: 0 }]]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", STALE_TAG_PROFILE]]);
     expect(revalidatePath).not.toHaveBeenCalled();
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
   });
@@ -206,6 +209,7 @@ describe("按条目失效公开缓存", () => {
     releaseLeft();
     await left;
 
+    // 并发请求互不合并：各打一次 media:lists。
     const allTags = vi.mocked(revalidateTag).mock.calls.map((call) => call[0]);
     expect(allTags.filter((tag) => tag === "media:lists")).toHaveLength(2);
     expect(allTags.filter((tag) => tag === `person:item:${person}`)).toHaveLength(1);
@@ -216,12 +220,21 @@ describe("按条目失效公开缓存", () => {
 
   it("人物详情按 person:item:<id> 失效，忽略非法 ID，重复 ID 只失效一次", () => {
     revalidatePersonItems([person, "not-a-uuid", person]);
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([[`person:item:${person}`, { expire: 0 }]]);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([[`person:item:${person}`, STALE_TAG_PROFILE]]);
   });
 
   it("revalidatePersonItems(null) 退回 person 全站标签", () => {
     revalidatePersonItems(null);
-    expect(revalidateTag).toHaveBeenCalledExactlyOnceWith("person", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledExactlyOnceWith("person", STALE_TAG_PROFILE);
+  });
+
+  it("刚保存条目用 updateTag，关联条目与聚合标签仍 revalidateTag max", () => {
+    revalidateMediaItems([show, sequel], { readYourWritesIds: [show] });
+    expect(updateTag).toHaveBeenCalledExactlyOnceWith(`media:item:${show}`);
+    expect(vi.mocked(revalidateTag).mock.calls).toEqual([
+      [`media:item:${sequel}`, STALE_TAG_PROFILE],
+      ["media:lists", STALE_TAG_PROFILE],
+    ]);
   });
 
   it("creditedPersonIds：专辑含曲目演职员，曲目只含自身", async () => {
