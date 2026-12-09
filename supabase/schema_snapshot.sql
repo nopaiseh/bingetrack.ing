@@ -2420,6 +2420,55 @@ ALTER VIEW "public"."v_continue_listening" OWNER TO "postgres";
 
 COMMENT ON VIEW "public"."v_continue_listening" IS '在听专辑：至少一首曲目 watched，但未全部 watched。共享曲目的收听状态对包含它的每张专辑生效。';
 
+CREATE OR REPLACE VIEW "public"."v_media_cards" AS
+SELECT
+    NULL::"uuid" AS "id",
+    NULL::"public"."media_type" AS "type",
+    NULL::"text" AS "title",
+    NULL::"text" AS "cover_url",
+    NULL::"date" AS "sort_date",
+    NULL::"text" AS "release_year",
+    NULL::numeric AS "rating",
+    NULL::"text" AS "status",
+    NULL::"text"[] AS "genres",
+    NULL::"text"[] AS "languages",
+    NULL::"text"[] AS "regions",
+    NULL::"date" AS "first_air_date",
+    NULL::"date" AS "last_air_date",
+    NULL::"text"[] AS "artists";
+
+ALTER VIEW "public"."v_media_cards" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_media_cards" IS '列表／卡片瘦视图：按 movie／tv_show／album／music／book 分支，只含卡片与筛选列（影视分支 artists 恒为 null）；详情与搜索仍用 v_all_media。';
+
+
+CREATE OR REPLACE VIEW "public"."v_home_media_rankings" WITH ("security_invoker"='true') AS
+ SELECT "id",
+    "type",
+    "title",
+    "cover_url",
+    "sort_date",
+    "release_year",
+    "rating",
+    "status",
+    "genres",
+    "languages",
+    "regions",
+    "first_air_date",
+    "last_air_date",
+    "artists",
+    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+           FROM ("public"."media_credits" "mc"
+             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
+          WHERE (("mc"."media_item_id" = "c"."id") AND ("mc"."role" = 'author'::"text"))) AS "authors",
+    ("row_number"() OVER (PARTITION BY "type" ORDER BY "rating" DESC NULLS LAST, "id"))::integer AS "ranking"
+   FROM "public"."v_media_cards" "c"
+  WHERE ("type" = ANY (ARRAY['movie'::"public"."media_type", 'tv_show'::"public"."media_type", 'album'::"public"."media_type", 'book'::"public"."media_type"]));
+
+ALTER VIEW "public"."v_home_media_rankings" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_home_media_rankings" IS '首页全时段精选：v_media_cards 上按 type 分区的评分排名（ranking）+ authors；详情与搜索仍用 v_all_media。';
+
 CREATE OR REPLACE VIEW "public"."v_manage_media_order" WITH ("security_invoker"='true') AS
  SELECT "m"."id",
     "m"."type",
@@ -2477,55 +2526,6 @@ CREATE OR REPLACE VIEW "public"."v_manage_media_order" WITH ("security_invoker"=
      LEFT JOIN "public"."tracking" "tm" ON (("tm"."media_item_id" = "m"."id")));
 
 ALTER VIEW "public"."v_manage_media_order" OWNER TO "postgres";
-
-CREATE OR REPLACE VIEW "public"."v_media_cards" AS
-SELECT
-    NULL::"uuid" AS "id",
-    NULL::"public"."media_type" AS "type",
-    NULL::"text" AS "title",
-    NULL::"text" AS "cover_url",
-    NULL::"date" AS "sort_date",
-    NULL::"text" AS "release_year",
-    NULL::numeric AS "rating",
-    NULL::"text" AS "status",
-    NULL::"text"[] AS "genres",
-    NULL::"text"[] AS "languages",
-    NULL::"text"[] AS "regions",
-    NULL::"date" AS "first_air_date",
-    NULL::"date" AS "last_air_date",
-    NULL::"text"[] AS "artists";
-
-ALTER VIEW "public"."v_media_cards" OWNER TO "postgres";
-
-COMMENT ON VIEW "public"."v_media_cards" IS '列表／卡片瘦视图：按 movie／tv_show／album／music／book 分支，只含卡片与筛选列（影视分支 artists 恒为 null）；详情与搜索仍用 v_all_media。';
-
-
-CREATE OR REPLACE VIEW "public"."v_home_media_rankings" WITH ("security_invoker"='true') AS
- SELECT "id",
-    "type",
-    "title",
-    "cover_url",
-    "sort_date",
-    "release_year",
-    "rating",
-    "status",
-    "genres",
-    "languages",
-    "regions",
-    "first_air_date",
-    "last_air_date",
-    "artists",
-    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
-           FROM ("public"."media_credits" "mc"
-             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
-          WHERE (("mc"."media_item_id" = "c"."id") AND ("mc"."role" = 'author'::"text"))) AS "authors",
-    ("row_number"() OVER (PARTITION BY "type" ORDER BY "rating" DESC NULLS LAST, "id"))::integer AS "ranking"
-   FROM "public"."v_media_cards" "c"
-  WHERE ("type" = ANY (ARRAY['movie'::"public"."media_type", 'tv_show'::"public"."media_type", 'album'::"public"."media_type", 'book'::"public"."media_type"]));
-
-ALTER VIEW "public"."v_home_media_rankings" OWNER TO "postgres";
-
-COMMENT ON VIEW "public"."v_home_media_rankings" IS '首页全时段精选：v_media_cards 上按 type 分区的评分排名（ranking）+ authors；详情与搜索仍用 v_all_media。';
 
 CREATE OR REPLACE VIEW "public"."v_media_season_summaries" WITH ("security_invoker"='true') AS
  SELECT "s"."id",
