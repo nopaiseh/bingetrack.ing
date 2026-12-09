@@ -261,10 +261,13 @@ type SeasonPageLoad =
 async function loadSeasonPageData(id: string, seasonId: string): Promise<SeasonPageLoad> {
   let seriesTitle: string | null = null;
   try {
-    const series = await getCachedMediaById(id);
-    seriesTitle = series?.title ?? null;
-
-    const [seasonData, seasons, nextEpisodeNumber] = await Promise.all([
+    // 四路并行；节目摘要先落 title，其它查询超时仍可供降级页返回链接。
+    const seriesPromise = getCachedMediaById(id).then((series) => {
+      seriesTitle = series?.title ?? null;
+      return series;
+    });
+    const [series, seasonData, seasons, nextEpisodeNumber] = await Promise.all([
+      seriesPromise,
       getCachedSeasonEpisodes(id, seasonId, 1, SEASON_EPISODE_PAGE_SIZE, "all", "asc"),
       getCachedSeasonsBySeriesId(id),
       getCachedSeasonNextEpisodeNumber(id, seasonId),

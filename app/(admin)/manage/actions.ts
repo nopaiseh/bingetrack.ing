@@ -123,7 +123,10 @@ export async function saveMedia(_previous: ActionResult, form: FormData): Promis
       savedAffectedPersonIds = affectedPersonIds(data);
     }
 
-    revalidateMediaItems(mergeAffected(before, await affectedMediaIds(db, [savedId])));
+    // 刚保存条目用 updateTag（read-your-writes）；关联页／聚合标签仍 SWR。
+    revalidateMediaItems(mergeAffected(before, await affectedMediaIds(db, [savedId])), {
+      readYourWritesIds: [savedId],
+    });
     if (savedAffectedPersonIds.length > 0) revalidatePersonItems(savedAffectedPersonIds);
     if (form.get("after") === "continue") {
       refresh();

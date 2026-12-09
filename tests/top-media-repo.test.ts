@@ -101,6 +101,7 @@ describe("热门榜查询 fetchTopMediaServer", () => {
 
     const query = state.queries[0];
     expect(query.table).toBe("v_media_cards");
+    // 年度／分类精选读 v_media_cards：不选 authors（图书另行补齐）；首页视图才带 authors。
     expect(String(args(query, "select")?.[0])).not.toContain("authors");
     expect(String(args(query, "select")?.[0])).not.toContain("summary");
     expect(args(query, "eq")).toEqual(["type", "movie"]);
@@ -218,6 +219,15 @@ describe("热门榜查询 fetchTopMediaServer", () => {
           data: [cardRow(fixture.id, fixture.mediaType, fixture.title, 9.1, fixture.extras)],
         };
       }
+      if (query.table === "media_credits" && fixture.mediaType === "book") {
+        return {
+          data: (fixture.expectAuthors as string[]).map((name, index) => ({
+            media_item_id: fixture.id,
+            credit_order: index,
+            people: { name },
+          })),
+        };
+      }
       return { data: [] };
     };
 
@@ -247,6 +257,9 @@ describe("热门榜查询 fetchTopMediaServer", () => {
     ]);
     // 只按 album／book 过滤，不会查 type=music。
     expect(query.calls.some((call) => call.method === "eq" && call.args[1] === "music")).toBe(false);
+    if (fixture.mediaType === "book") {
+      expect(state.queries.some((q) => q.table === "media_credits")).toBe(true);
+    }
   });
 });
 
@@ -268,7 +281,9 @@ describe("首页合并精选 fetchHomeTopMediaServer", () => {
               ranking: 1,
             },
             {
-              ...cardRow("44444444-4444-4444-8444-444444444444", "book", "戊", 8.2),
+              ...cardRow("44444444-4444-4444-8444-444444444444", "book", "戊", 8.2, {
+                authors: ["己"],
+              }),
               ranking: 1,
             },
           ],
@@ -284,10 +299,11 @@ describe("首页合并精选 fetchHomeTopMediaServer", () => {
     expect(buckets.movie[0]).toMatchObject({ id: movieId, title: "甲" });
     expect(buckets.tv_show[0]).toMatchObject({ id: showId, title: "乙", release_year: "2020 - 2021" });
     expect(buckets.album[0]).toMatchObject({ title: "丙", artists: ["丁"] });
-    expect(buckets.book[0]).toMatchObject({ title: "戊" });
+    expect(buckets.book[0]).toMatchObject({ title: "戊", authors: ["己"] });
 
     const query = state.queries[0];
     expect(query.table).toBe("v_home_media_rankings");
+    expect(String(args(query, "select")?.[0])).toContain("authors");
     expect(args(query, "lte")).toEqual(["ranking", 10]);
   });
 

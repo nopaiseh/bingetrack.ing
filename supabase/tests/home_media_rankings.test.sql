@@ -1,6 +1,6 @@
--- pgTAP：v_home_media_rankings 存在、security_invoker、公开可读，且 ranking 按 type 分区。
+-- pgTAP：v_home_media_rankings 存在、security_invoker、公开可读，含 authors／ranking，无详情列。
 begin;
-select plan(6);
+select plan(7);
 
 select has_view('public', 'v_home_media_rankings', 'v_home_media_rankings view exists');
 
@@ -30,13 +30,24 @@ select ok(
   'v_home_media_rankings exposes ranking'
 );
 
+select ok(
+  exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'v_home_media_rankings'
+      and column_name = 'authors'
+  ),
+  'v_home_media_rankings exposes authors'
+);
+
 select is(
   (
     select count(*)::integer
     from information_schema.columns
     where table_schema = 'public'
       and table_name = 'v_home_media_rankings'
-      and column_name in ('summary', 'casts', 'directors', 'authors', 'alternate_title', 'runtime')
+      and column_name in ('summary', 'casts', 'directors', 'alternate_title', 'runtime')
   ),
   0,
   'v_home_media_rankings omits detail-only columns'

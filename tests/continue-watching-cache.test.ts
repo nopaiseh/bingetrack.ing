@@ -17,6 +17,7 @@ vi.mock("next/cache", () => ({
   },
   revalidatePath: vi.fn(),
   revalidateTag: vi.fn(),
+  updateTag: vi.fn(),
   refresh: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
@@ -35,7 +36,6 @@ vi.mock("@/lib/admin/revalidate-media", async (importOriginal) => {
   };
 });
 
-import { resetRevalidationCoalesceForTests } from "@/lib/admin/revalidate-media";
 
 const movieA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const showA = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
@@ -87,7 +87,6 @@ function episodeForm() {
 beforeEach(() => {
   vi.mocked(revalidateTag).mockClear();
   vi.mocked(getHomeContinue).mockClear();
-  resetRevalidationCoalesceForTests();
 });
 
 describe("继续看数据缓存", () => {
@@ -152,8 +151,7 @@ describe("观看写入失效继续看缓存", () => {
     expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
 
     vi.mocked(revalidateTag).mockClear();
-    resetRevalidationCoalesceForTests();
-    const shows = useDb(() => ({ data: [{ id: showA, title: "节目" }] }));
+      const shows = useDb(() => ({ data: [{ id: showA, title: "节目" }] }));
     shows.rpc.mockResolvedValue({ data: null, error: null });
     await deleteTvShows([showA]);
     expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
@@ -166,8 +164,7 @@ describe("观看写入失效继续看缓存", () => {
     expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
 
     vi.mocked(revalidateTag).mockClear();
-    resetRevalidationCoalesceForTests();
-    const removed = useDb(() => ({ data: { type: "tv_episode" } }));
+      const removed = useDb(() => ({ data: { type: "tv_episode" } }));
     removed.rpc.mockResolvedValue({ data: null, error: null });
     const form = new FormData();
     form.set("id", episodeA);

@@ -13,6 +13,30 @@ export function isExpectedValidationCode(code?: string | null): boolean {
 export const POSTGRES_57014_FINGERPRINT = "postgres-57014";
 
 /**
+ * 是否像写路径（Server Action／非 GET）：写路径 57014 保持 error，只把读路径降为 warning。
+ */
+export function isWritePathForTimeout(
+  transaction?: string | null,
+  requestUrl?: string | null,
+  method?: string | null,
+): boolean {
+  const tx = (transaction || "").trim();
+  if (/^(POST|PUT|PATCH|DELETE)\b/i.test(tx)) return true;
+  const m = (method || "").trim().toUpperCase();
+  if (m && m !== "GET" && m !== "HEAD" && m !== "OPTIONS") return true;
+  // 管理端 Server Action 常挂在 /manage 下；无方法时按路径保守视为写。
+  const raw = (requestUrl || tx).trim();
+  let path = raw.replace(/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+/i, "");
+  try {
+    if (/^https?:\/\//i.test(path)) path = new URL(path).pathname;
+  } catch {
+    // keep path
+  }
+  if (/^\/manage(?:\/|$)/i.test(path)) return true;
+  return false;
+}
+
+/**
  * 从 Sentry 事务名／请求 URL 抽出低基数路由键（去掉动态 UUID／查询串）。
  * 例：`GET /`、`GET /shows/[id]/seasons/[seasonId]`。
  */
@@ -202,9 +226,11 @@ export function reportHandledError(
   const isTimeout = isStatementTimeoutError(error) || db?.code === "57014";
   // 路由指纹由 beforeSend 按 transaction／URL 精炼；此处先给统一前缀，保证捕获选项也带上。
   const fingerprint = isTimeout ? [POSTGRES_57014_FINGERPRINT, routeKeyForFingerprint()] : undefined;
+  // 仅读路径 57014 降为 warning；写路径（管理端／非 GET）保持 error。
+  const downgradeTimeout = isTimeout && !isWritePathForTimeout();
 
   Sentry.captureException(error, {
-    level: options?.level ?? (isTimeout ? "warning" : undefined),
+    level: options?.level ?? (downgradeTimeout ? "warning" : undefined),
     ...(fingerprint ? { fingerprint } : {}),
     extra: {
       message,

@@ -26,7 +26,7 @@ vi.mock("@/lib/functions/cached-media", () => ({
 
 const skipFullRouteCacheForDegrade = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock("@/lib/functions/cache-degrade", () => ({
-  skipFullRouteCacheForDegrade: (...args: unknown[]) => skipFullRouteCacheForDegrade(...args),
+  skipFullRouteCacheForDegrade: () => skipFullRouteCacheForDegrade(),
 }));
 
 import SeasonPage, {

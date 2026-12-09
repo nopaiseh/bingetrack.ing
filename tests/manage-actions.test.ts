@@ -8,13 +8,13 @@ import {
 import { manualRevalidateCache } from "@/app/(admin)/manage/actions";
 import { requireOwner } from "@/lib/auth/server";
 import { revalidatePath, revalidateTag } from "next/cache";
-import { referenceMediaIds, resetRevalidationCoalesceForTests } from "@/lib/admin/revalidate-media";
+import { referenceMediaIds } from "@/lib/admin/revalidate-media";
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
   return { ...actual, reportHandledError: vi.fn() };
 });
 vi.mock("@/lib/auth/server", () => ({ requireOwner: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/admin/revalidate-media", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin/revalidate-media")>()),
@@ -41,7 +41,6 @@ const from = vi.fn(() => chain);
 /** 用链式替身检查动作的白名单和确认条件；真实 RLS 与级联由数据库测试验证。 */
 beforeEach(() => {
   vi.clearAllMocks();
-  resetRevalidationCoalesceForTests();
   vi.mocked(requireOwner).mockResolvedValue({ db: { from }, user: {} } as unknown as Awaited<
     ReturnType<typeof requireOwner>
   >);
@@ -179,7 +178,7 @@ describe("关联资料服务端操作", () => {
   it("manualRevalidateCache 检查站长身份并触发 revalidateTag 和 revalidatePath", async () => {
     const result = await manualRevalidateCache();
     expect(result).toEqual({ saved: true });
-    expect(revalidateTag).toHaveBeenCalledWith("media", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith("media", "max");
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
   it("manualRevalidateCache 未授权时让身份校验的重定向继续向上抛出", async () => {

@@ -11,13 +11,12 @@ import {
 import { requireOwner } from "@/lib/auth/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { resetRevalidationCoalesceForTests } from "@/lib/admin/revalidate-media";
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
   return { ...actual, reportHandledError: vi.fn() };
 });
 vi.mock("@/lib/auth/server", () => ({ requireOwner: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 const id = "11111111-1111-4111-8111-111111111111";
 const select = vi.fn();
@@ -59,8 +58,7 @@ describe("报告配置", () => {
 describe("批量删除闲置资料", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resetRevalidationCoalesceForTests();
-    vi.mocked(requireOwner).mockResolvedValue({ db: { from, rpc }, user: {} } as unknown as Awaited<
+      vi.mocked(requireOwner).mockResolvedValue({ db: { from, rpc }, user: {} } as unknown as Awaited<
       ReturnType<typeof requireOwner>
     >);
     select.mockResolvedValue({ count: 3, error: null });

@@ -360,7 +360,7 @@ describe("scrubSentrySpan", () => {
 });
 
 describe("scrubSentryEvent 57014", () => {
-  it("把 Postgres 57014 降为 warning 并按路由统一 fingerprint", () => {
+  it("读路径 Postgres 57014 降为 warning 并按路由统一 fingerprint", () => {
     const event = {
       type: undefined,
       level: "error",
@@ -374,6 +374,23 @@ describe("scrubSentryEvent 57014", () => {
     scrubSentryEvent(event);
     expect(event.level).toBe("warning");
     expect(event.fingerprint).toEqual(["postgres-57014", "/"]);
+  });
+
+  it("写路径 Postgres 57014 保持 error，仍统一 fingerprint", () => {
+    const event = {
+      type: undefined,
+      level: "error",
+      transaction: "POST /manage/media",
+      request: { method: "POST", url: "https://bingetrack.ing/manage/media" },
+      tags: { "db.code": "57014" },
+      exception: {
+        values: [{ type: "Error", value: "canceling statement due to statement timeout" }],
+      },
+    } as Event;
+
+    scrubSentryEvent(event);
+    expect(event.level).toBe("error");
+    expect(event.fingerprint).toEqual(["postgres-57014", "/manage/media"]);
   });
 });
 

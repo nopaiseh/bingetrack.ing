@@ -13,7 +13,12 @@ vi.mock("@/lib/report-error", async (importOriginal) => {
   return { ...actual, reportHandledError: vi.fn() };
 });
 vi.mock("@/lib/auth/server", () => ({ requireOwner: vi.fn() }));
-vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({
+  refresh: vi.fn(),
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  updateTag: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/admin/revalidate-media", () => ({
   affectedMediaIds: vi.fn(async (_db: unknown, ids: string[]) => ids),

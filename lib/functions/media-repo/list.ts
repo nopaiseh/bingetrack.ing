@@ -16,6 +16,7 @@ import {
   TOP_MEDIA_COLUMNS,
   WATCH_STATUSES,
   MediaRepositoryError,
+  addBookAuthors,
   addSeriesReleaseYearRanges,
   firstRelated,
 } from "./shared";
@@ -167,7 +168,7 @@ export async function fetchTopMediaServer(
 
       const { data: seriesData, error: seriesError } = await db
         .from(MEDIA_CARD_VIEW)
-        .select(TOP_MEDIA_COLUMNS)
+        .select(MEDIA_CARD_COLUMNS)
         .eq("type", "tv_show")
         .in("id", seriesIds);
 
@@ -195,7 +196,7 @@ export async function fetchTopMediaServer(
 
     let query = db
       .from(MEDIA_CARD_VIEW)
-      .select(TOP_MEDIA_COLUMNS)
+      .select(MEDIA_CARD_COLUMNS)
       .eq("type", mediaType)
       .order("rating", { ascending: false, nullsFirst: false })
       // 同分时按 ID 排序，保证榜单名次稳定。
@@ -214,7 +215,9 @@ export async function fetchTopMediaServer(
     if (!data) return [];
 
     const items = data.map(/* 将榜单瘦视图行转换为媒体卡片。 */ (item: ViewAllMediaRow) => mapViewRowToMediaCard(item));
-    return mediaType === "tv_show" ? addSeriesReleaseYearRanges(db, items) : items;
+    const withYears = mediaType === "tv_show" ? await addSeriesReleaseYearRanges(db, items) : items;
+    // v_media_cards 不暴露 authors；图书精选另行补齐（首页走 v_home_media_rankings 已含）。
+    return mediaType === "book" ? addBookAuthors(db, withYears) : withYears;
   });
 }
 

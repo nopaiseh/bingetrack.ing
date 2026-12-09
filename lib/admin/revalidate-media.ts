@@ -1,7 +1,7 @@
 import "server-only";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { isMediaId } from "@/lib/functions/media-id";
 import { MEDIA_LISTS_TAG, MEDIA_TAG, mediaItemTag, PERSON_TAG, personItemTag } from "@/lib/functions/media-cache-tags";
 import { referenceTypes, type ReferenceType } from "@/lib/admin/catalog";
@@ -14,83 +14,41 @@ import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
  * 各打一遍路径失效，避免 ISR 重建风暴拖垮 get_media_stats／v_all_media。
  *
  * 写入失效默认用 stale-while-revalidate（`revalidateTag(tag, "max")`）：下次访问先回旧页并后台重建，
- * 避免 `{ expire: 0 }` 硬过期让冷渲染堵住 Postgres。聚合标签（media／media:lists／person）
- * 再加进程内 pure leading-edge 合并：短窗口内第一次立刻打 tag，后续直接丢弃。
- * 不用 setTimeout 尾随补打：`revalidateTag` 只在请求／Server Action 活跃时生效，
- * 响应后的定时器会静默丢失效（serverless 上甚至可能不跑）。
+ * 避免 `{ expire: 0 }` 硬过期让冷渲染堵住 Postgres。
+ * 刚保存的条目详情用 `updateTag`（read-your-writes），让管理端立刻看到改动；聚合标签仍走 `"max"`。
+ * 不做进程内跨请求合并：`revalidateTag`／`updateTag` 必须在请求／Server Action 内同步调用。
  */
 
-/** Next.js 16：`max` = SWR；`{ expire: 0 }` = 硬过期（手动全站刷新）。 */
-export type TagProfile = "max" | { expire: number };
+/** Next.js 16：`max` = SWR。 */
+export type TagProfile = "max";
 
 /** 保存后公开数据默认用 SWR，避免硬过期触发阻塞式重建风暴。 */
 export const STALE_TAG_PROFILE: TagProfile = "max";
 
-/** 手动「刷新缓存」等需要立刻丢掉旧页的路径。 */
-export const HARD_TAG_PROFILE: TagProfile = { expire: 0 };
-
-/** 聚合标签合并窗口（毫秒）：突发保存只触发一次 rebuild。 */
-export const REVALIDATE_COALESCE_MS = 5_000;
-
 type BatchStore = {
+  /** 聚合／关联条目：revalidateTag(..., "max") */
   tags: Map<string, TagProfile>;
+  /** 刚写入条目：updateTag（立即过期，read-your-writes） */
+  updateTags: Set<string>;
   allMedia: boolean;
 };
 
 /** 按请求隔离的失效队列；并发请求各有独立 store，不会互相抢占或合并。 */
 const batchStorage = new AsyncLocalStorage<BatchStore>();
 
-/** 进程内聚合标签合并：同一 warm isolate 上短窗口只 flush 一次。 */
-const coalesceState = {
-  lastFlushAt: new Map<string, number>(),
-};
-
-/** 会拖垮首页／目录重建的聚合标签；条目级 person:item／media:item 不合并。 */
-function isAggregateTag(tag: string): boolean {
-  return tag === MEDIA_TAG || tag === MEDIA_LISTS_TAG || tag === PERSON_TAG;
-}
-
-/** 立即调用 Next revalidateTag（测试可断言调用参数）。 */
-function invokeRevalidateTag(tag: string, profile: TagProfile) {
-  revalidateTag(tag, profile);
-}
-
-/**
- * 聚合标签 pure leading-edge 合并：窗口内第一次立刻失效，后续直接丢弃，
- * 保证突发保存最多一次重建信号，且全部在请求生命周期内调用 revalidateTag。
- * 非聚合标签原样立即失效。
- */
-export function scheduleTagRevalidation(tag: string, profile: TagProfile, now = Date.now()) {
-  if (!isAggregateTag(tag)) {
-    invokeRevalidateTag(tag, profile);
-    return;
-  }
-
-  const last = coalesceState.lastFlushAt.get(tag) ?? 0;
-  const elapsed = now - last;
-  if (elapsed < REVALIDATE_COALESCE_MS && last !== 0) {
-    // 窗口内重复聚合标签：已打过 SWR 标记，跳过以免请求外定时器丢失效。
-    return;
-  }
-
-  coalesceState.lastFlushAt.set(tag, now);
-  invokeRevalidateTag(tag, profile);
-}
-
-/** 仅测试：清空合并状态，避免用例互相污染。 */
-export function resetRevalidationCoalesceForTests() {
-  coalesceState.lastFlushAt.clear();
-}
-
 function flushStore(store: BatchStore) {
   if (store.allMedia) {
-    // 全站硬刷新：绕过 SWR／合并，立刻丢掉旧页。
-    invokeRevalidateTag(MEDIA_TAG, HARD_TAG_PROFILE);
+    revalidateTag(MEDIA_TAG, STALE_TAG_PROFILE);
     revalidatePath("/", "layout");
     return;
   }
+  for (const tag of store.updateTags) {
+    updateTag(tag);
+  }
   for (const [tag, profile] of store.tags) {
-    scheduleTagRevalidation(tag, profile);
+    // 已对刚保存条目 updateTag 时，不再用 SWR 重复打同一 item tag。
+    if (store.updateTags.has(tag)) continue;
+    revalidateTag(tag, profile);
   }
 }
 
@@ -101,7 +59,17 @@ function queueTag(tag: string, profile: TagProfile) {
     store.tags.set(tag, profile);
     return;
   }
-  scheduleTagRevalidation(tag, profile);
+  revalidateTag(tag, profile);
+}
+
+function queueUpdateTag(tag: string) {
+  const store = batchStorage.getStore();
+  if (store) {
+    if (store.allMedia) return;
+    store.updateTags.add(tag);
+    return;
+  }
+  updateTag(tag);
 }
 
 /**
@@ -110,7 +78,7 @@ function queueTag(tag: string, profile: TagProfile) {
  */
 export function runRevalidationBatch<T>(fn: () => T): T {
   if (batchStorage.getStore()) return fn();
-  const store: BatchStore = { tags: new Map(), allMedia: false };
+  const store: BatchStore = { tags: new Map(), updateTags: new Set(), allMedia: false };
   return batchStorage.run(store, () => {
     try {
       return fn();
@@ -123,7 +91,7 @@ export function runRevalidationBatch<T>(fn: () => T): T {
 /** 异步批次：await 完所有写入后再 flush。嵌套时并入外层 store。 */
 export async function runRevalidationBatchAsync<T>(fn: () => Promise<T>): Promise<T> {
   if (batchStorage.getStore()) return fn();
-  const store: BatchStore = { tags: new Map(), allMedia: false };
+  const store: BatchStore = { tags: new Map(), updateTags: new Set(), allMedia: false };
   return batchStorage.run(store, async () => {
     try {
       return await fn();
@@ -260,13 +228,20 @@ export function mergeAffected(...groups: (string[] | null)[]): string[] | null {
  * 只失效受影响条目的详情标签与聚合标签（media:lists）。
  * 目录／首页／站点地图已挂 media:lists，不再逐路径 revalidatePath。
  * 条目未知时退回全站失效。处于 runRevalidationBatch 时入队去重，否则立即失效。
+ *
+ * @param readYourWritesIds 刚保存／需要立刻可见的条目：对这些 id 使用 updateTag，其余仍 SWR。
  */
-export function revalidateMediaItems(ids: string[] | null) {
+export function revalidateMediaItems(ids: string[] | null, options?: { readYourWritesIds?: readonly string[] }) {
   if (ids === null) {
     revalidateAllMedia();
     return;
   }
-  for (const id of new Set(ids)) queueTag(mediaItemTag(id), STALE_TAG_PROFILE);
+  const immediate = new Set((options?.readYourWritesIds ?? []).filter(isMediaId));
+  for (const id of new Set(ids)) {
+    const tag = mediaItemTag(id);
+    if (immediate.has(id)) queueUpdateTag(tag);
+    else queueTag(tag, STALE_TAG_PROFILE);
+  }
   queueTag(MEDIA_LISTS_TAG, STALE_TAG_PROFILE);
 }
 
@@ -284,14 +259,15 @@ export function revalidatePersonItems(ids: readonly string[] | null) {
   }
 }
 
-/** 使全部公开数据与页面失效；用于影响面无法界定的写入，例如批量清理。 */
+/** 使全部公开数据与页面失效；用于影响面无法界定的写入，例如批量清理。始终 SWR，不用硬过期。 */
 export function revalidateAllMedia() {
   const store = batchStorage.getStore();
   if (store) {
     store.allMedia = true;
     store.tags.clear();
+    store.updateTags.clear();
     return;
   }
-  invokeRevalidateTag(MEDIA_TAG, HARD_TAG_PROFILE);
+  revalidateTag(MEDIA_TAG, STALE_TAG_PROFILE);
   revalidatePath("/", "layout");
 }

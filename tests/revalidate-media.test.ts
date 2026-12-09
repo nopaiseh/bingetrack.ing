@@ -1,24 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import {
   affectedMediaIds,
   creditedPersonIds,
-  HARD_TAG_PROFILE,
   mergeAffected,
   referenceMediaIds,
-  resetRevalidationCoalesceForTests,
-  REVALIDATE_COALESCE_MS,
   revalidateMediaItems,
   revalidatePersonItems,
   runRevalidationBatch,
   runRevalidationBatchAsync,
-  scheduleTagRevalidation,
   STALE_TAG_PROFILE,
 } from "@/lib/admin/revalidate-media";
 import { POSTGREST_PAGE_SIZE } from "@/lib/supabase/fetch-all-pages";
 vi.mock("server-only", () => ({}));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 
 const show = "11111111-1111-4111-8111-111111111111";
 const season = "22222222-2222-4222-8222-222222222222";
@@ -98,8 +94,6 @@ function fakeDb(failing?: string, overrides: Record<string, Row[]> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resetRevalidationCoalesceForTests();
-  vi.useRealTimers();
 });
 
 describe("按条目失效公开缓存", () => {
@@ -125,7 +119,7 @@ describe("按条目失效公开缓存", () => {
     const ids = await affectedMediaIds(fakeDb("media_item_series"), [show]);
     expect(ids).toBeNull();
     revalidateMediaItems(mergeAffected([sequel], ids));
-    expect(revalidateTag).toHaveBeenCalledWith("media", HARD_TAG_PROFILE);
+    expect(revalidateTag).toHaveBeenCalledWith("media", STALE_TAG_PROFILE);
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
   it("引用资料变更沿关联表找到条目，再扩展到所属电视节目与系列成员", async () => {
@@ -215,9 +209,9 @@ describe("按条目失效公开缓存", () => {
     releaseLeft();
     await left;
 
-    // 聚合标签跨请求合并：两次 flush 落在同一短窗口时，leading 只打一次 media:lists。
+    // 并发请求互不合并：各打一次 media:lists。
     const allTags = vi.mocked(revalidateTag).mock.calls.map((call) => call[0]);
-    expect(allTags.filter((tag) => tag === "media:lists")).toHaveLength(1);
+    expect(allTags.filter((tag) => tag === "media:lists")).toHaveLength(2);
     expect(allTags.filter((tag) => tag === `person:item:${person}`)).toHaveLength(1);
     for (const id of [...leftIds, ...rightIds]) {
       expect(allTags.filter((tag) => tag === `media:item:${id}`)).toHaveLength(1);
@@ -234,26 +228,12 @@ describe("按条目失效公开缓存", () => {
     expect(revalidateTag).toHaveBeenCalledExactlyOnceWith("person", STALE_TAG_PROFILE);
   });
 
-  it("聚合标签短窗口内多次 schedule 只 leading-edge flush 一次，无尾随定时器", () => {
-    scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 1_000);
-    scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 1_500);
-    scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 2_000);
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", STALE_TAG_PROFILE]]);
-
-    // 窗口过后下一次才再打一次（仍在请求内同步调用，不用 setTimeout）。
-    scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 1_000 + REVALIDATE_COALESCE_MS);
+  it("刚保存条目用 updateTag，关联条目与聚合标签仍 revalidateTag max", () => {
+    revalidateMediaItems([show, sequel], { readYourWritesIds: [show] });
+    expect(updateTag).toHaveBeenCalledExactlyOnceWith(`media:item:${show}`);
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([
+      [`media:item:${sequel}`, STALE_TAG_PROFILE],
       ["media:lists", STALE_TAG_PROFILE],
-      ["media:lists", STALE_TAG_PROFILE],
-    ]);
-  });
-
-  it("条目级标签不参与合并，每次立即失效", () => {
-    scheduleTagRevalidation(`media:item:${show}`, STALE_TAG_PROFILE);
-    scheduleTagRevalidation(`media:item:${show}`, STALE_TAG_PROFILE);
-    expect(vi.mocked(revalidateTag).mock.calls).toEqual([
-      [`media:item:${show}`, STALE_TAG_PROFILE],
-      [`media:item:${show}`, STALE_TAG_PROFILE],
     ]);
   });
 

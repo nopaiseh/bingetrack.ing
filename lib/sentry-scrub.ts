@@ -1,6 +1,6 @@
 import type { StreamedSpanJSON } from "@sentry/core";
 import type { Breadcrumb, ErrorEvent, Event } from "@sentry/nextjs";
-import { POSTGRES_57014_FINGERPRINT, routeKeyForFingerprint } from "@/lib/report-error";
+import { isWritePathForTimeout, POSTGRES_57014_FINGERPRINT, routeKeyForFingerprint } from "@/lib/report-error";
 
 /** 一次性登录凭证和常见 OAuth 查询参数，不能进入 Sentry。 */
 const SENSITIVE_QUERY_KEYS = new Set(["token_hash", "token", "code"]);
@@ -204,14 +204,16 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
     scrubDeepRecord(event.extra as { [key: string]: unknown });
   }
 
-  // 57014：降为 warning，并按路由指纹合并，避免一次冷渲染打出多条 error issue。
+  // 57014：读路径降为 warning 并按路由指纹合并；写路径保持原 level（通常 error）。
   if (eventHasPostgres57014(event)) {
-    event.level = "warning";
-    const route = routeKeyForFingerprint(
-      typeof event.transaction === "string" ? event.transaction : null,
-      typeof event.request?.url === "string" ? event.request.url : null,
-    );
+    const transaction = typeof event.transaction === "string" ? event.transaction : null;
+    const requestUrl = typeof event.request?.url === "string" ? event.request.url : null;
+    const method = typeof event.request?.method === "string" ? event.request.method : null;
+    const route = routeKeyForFingerprint(transaction, requestUrl);
     event.fingerprint = [POSTGRES_57014_FINGERPRINT, route];
+    if (!isWritePathForTimeout(transaction, requestUrl, method)) {
+      event.level = "warning";
+    }
   }
 
   return event;
