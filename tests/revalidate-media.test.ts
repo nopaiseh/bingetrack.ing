@@ -234,13 +234,14 @@ describe("按条目失效公开缓存", () => {
     expect(revalidateTag).toHaveBeenCalledExactlyOnceWith("person", STALE_TAG_PROFILE);
   });
 
-  it("聚合标签短窗口内多次 schedule 只立即 flush 一次，窗口末再补一次", () => {
-    vi.useFakeTimers();
+  it("聚合标签短窗口内多次 schedule 只 leading-edge flush 一次，无尾随定时器", () => {
     scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 1_000);
     scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 1_500);
     scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 2_000);
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([["media:lists", STALE_TAG_PROFILE]]);
-    vi.advanceTimersByTime(REVALIDATE_COALESCE_MS);
+
+    // 窗口过后下一次才再打一次（仍在请求内同步调用，不用 setTimeout）。
+    scheduleTagRevalidation("media:lists", STALE_TAG_PROFILE, 1_000 + REVALIDATE_COALESCE_MS);
     expect(vi.mocked(revalidateTag).mock.calls).toEqual([
       ["media:lists", STALE_TAG_PROFILE],
       ["media:lists", STALE_TAG_PROFILE],

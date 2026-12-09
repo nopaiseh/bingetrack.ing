@@ -24,6 +24,11 @@ vi.mock("@/lib/functions/cached-media", () => ({
   getCachedSeasonNextEpisodeNumber: vi.fn(),
 }));
 
+const skipFullRouteCacheForDegrade = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/functions/cache-degrade", () => ({
+  skipFullRouteCacheForDegrade: (...args: unknown[]) => skipFullRouteCacheForDegrade(...args),
+}));
+
 import SeasonPage, {
   generateMetadata,
   generateStaticParams,
@@ -270,8 +275,9 @@ describe("SeasonPage", () => {
     await expect(SeasonPage({ params: Promise.resolve({ id: seriesId, seasonId }) })).rejects.toThrow("NOT_FOUND");
   });
 
-  it("MediaRepositoryError 时渲染降级页而不是抛 500", async () => {
+  it("MediaRepositoryError 时渲染降级页而不是抛 500，并退出 Full Route Cache", async () => {
     reportHandledError.mockClear();
+    skipFullRouteCacheForDegrade.mockClear();
     const boom = new MediaRepositoryError("fetch season summary", {
       code: "57014",
       message: "canceling statement due to statement timeout",
@@ -283,5 +289,22 @@ describe("SeasonPage", () => {
     expect(screen.getByRole("link", { name: /返回《城市信号》/ })).toHaveAttribute("href", `/shows/${seriesId}`);
     expect(container.querySelector("header")).not.toBeInTheDocument();
     expect(reportHandledError).toHaveBeenCalledWith("Season page failed:", boom);
+    expect(skipFullRouteCacheForDegrade).toHaveBeenCalledOnce();
+  });
+
+  it("generateMetadata 在 MediaRepositoryError 时降级标题并退出 Full Route Cache", async () => {
+    reportHandledError.mockClear();
+    skipFullRouteCacheForDegrade.mockClear();
+    const boom = new MediaRepositoryError("fetch seasons", {
+      code: "57014",
+      message: "canceling statement due to statement timeout",
+    });
+    vi.mocked(getCachedSeasonsBySeriesId).mockRejectedValue(boom);
+
+    await expect(generateMetadata({ params: Promise.resolve({ id: seriesId, seasonId }) })).resolves.toEqual({
+      title: "暂时无法加载",
+    });
+    expect(reportHandledError).toHaveBeenCalledWith("Season metadata failed:", boom);
+    expect(skipFullRouteCacheForDegrade).toHaveBeenCalledOnce();
   });
 });

@@ -12,6 +12,7 @@ import {
   getCachedSeasonNextEpisodeNumber,
   getCachedSeasonsBySeriesId,
 } from "@/lib/functions/cached-media";
+import { skipFullRouteCacheForDegrade } from "@/lib/functions/cache-degrade";
 import { MediaRepositoryError } from "@/lib/functions/media-repo";
 import { reportHandledError } from "@/lib/report-error";
 import { buildSeasonJsonLd, buildSeasonMetadata, serializeJsonLd } from "@/lib/seo/media";
@@ -46,6 +47,8 @@ export async function generateMetadata({
   } catch (error) {
     if (error instanceof MediaRepositoryError) {
       reportHandledError("Season metadata failed:", error);
+      // 瞬时库超时降级页不能写入 ISR（revalidate=false），否则会长期卡在错误标题。
+      await skipFullRouteCacheForDegrade();
       return { title: "暂时无法加载" };
     }
     throw error;
@@ -287,6 +290,8 @@ export default async function SeasonPage({ params }: { params: Promise<{ id: str
 
   if (!loaded.ok) {
     reportHandledError("Season page failed:", loaded.error);
+    // 瞬时库超时降级页不能写入 ISR（revalidate=false），否则会长期卡在错误页。
+    await skipFullRouteCacheForDegrade();
     return <SeasonUnavailable seriesId={id} seriesTitle={loaded.seriesTitle} />;
   }
 

@@ -15,7 +15,9 @@ import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
  *
  * 写入失效默认用 stale-while-revalidate（`revalidateTag(tag, "max")`）：下次访问先回旧页并后台重建，
  * 避免 `{ expire: 0 }` 硬过期让冷渲染堵住 Postgres。聚合标签（media／media:lists／person）
- * 再加进程内 leading-edge 合并：短窗口内多次保存只打一次 tag，减少重建次数。
+ * 再加进程内 pure leading-edge 合并：短窗口内第一次立刻打 tag，后续直接丢弃。
+ * 不用 setTimeout 尾随补打：`revalidateTag` 只在请求／Server Action 活跃时生效，
+ * 响应后的定时器会静默丢失效（serverless 上甚至可能不跑）。
  */
 
 /** Next.js 16：`max` = SWR；`{ expire: 0 }` = 硬过期（手动全站刷新）。 */
@@ -41,8 +43,6 @@ const batchStorage = new AsyncLocalStorage<BatchStore>();
 /** 进程内聚合标签合并：同一 warm isolate 上短窗口只 flush 一次。 */
 const coalesceState = {
   lastFlushAt: new Map<string, number>(),
-  pendingProfiles: new Map<string, TagProfile>(),
-  timers: new Map<string, ReturnType<typeof setTimeout>>(),
 };
 
 /** 会拖垮首页／目录重建的聚合标签；条目级 person:item／media:item 不合并。 */
@@ -56,8 +56,8 @@ function invokeRevalidateTag(tag: string, profile: TagProfile) {
 }
 
 /**
- * 聚合标签 leading-edge 合并：窗口内第一次立刻失效，后续只记下 profile，
- * 窗口结束再补一次（覆盖窗口内最后一次意图），保证突发保存最多约两次、通常一次重建信号。
+ * 聚合标签 pure leading-edge 合并：窗口内第一次立刻失效，后续直接丢弃，
+ * 保证突发保存最多一次重建信号，且全部在请求生命周期内调用 revalidateTag。
  * 非聚合标签原样立即失效。
  */
 export function scheduleTagRevalidation(tag: string, profile: TagProfile, now = Date.now()) {
@@ -68,40 +68,17 @@ export function scheduleTagRevalidation(tag: string, profile: TagProfile, now = 
 
   const last = coalesceState.lastFlushAt.get(tag) ?? 0;
   const elapsed = now - last;
-  if (elapsed >= REVALIDATE_COALESCE_MS || last === 0) {
-    coalesceState.lastFlushAt.set(tag, now);
-    coalesceState.pendingProfiles.delete(tag);
-    const existingTimer = coalesceState.timers.get(tag);
-    if (existingTimer) {
-      clearTimeout(existingTimer);
-      coalesceState.timers.delete(tag);
-    }
-    invokeRevalidateTag(tag, profile);
+  if (elapsed < REVALIDATE_COALESCE_MS && last !== 0) {
+    // 窗口内重复聚合标签：已打过 SWR 标记，跳过以免请求外定时器丢失效。
     return;
   }
 
-  // 窗口内：记住最新 profile，安排窗口末尾补 flush（single-flight）。
-  coalesceState.pendingProfiles.set(tag, profile);
-  if (coalesceState.timers.has(tag)) return;
-  const wait = Math.max(0, REVALIDATE_COALESCE_MS - elapsed);
-  const timer = setTimeout(() => {
-    coalesceState.timers.delete(tag);
-    const pending = coalesceState.pendingProfiles.get(tag);
-    coalesceState.pendingProfiles.delete(tag);
-    if (pending == null) return;
-    coalesceState.lastFlushAt.set(tag, Date.now());
-    invokeRevalidateTag(tag, pending);
-  }, wait);
-  // 不让定时器拖住 Node 进程退出（Server Action 结束后可结束）。
-  if (typeof timer === "object" && "unref" in timer) timer.unref();
-  coalesceState.timers.set(tag, timer);
+  coalesceState.lastFlushAt.set(tag, now);
+  invokeRevalidateTag(tag, profile);
 }
 
 /** 仅测试：清空合并状态，避免用例互相污染。 */
 export function resetRevalidationCoalesceForTests() {
-  for (const timer of coalesceState.timers.values()) clearTimeout(timer);
-  coalesceState.timers.clear();
-  coalesceState.pendingProfiles.clear();
   coalesceState.lastFlushAt.clear();
 }
 
