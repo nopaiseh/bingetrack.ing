@@ -7,7 +7,7 @@ import {
 } from "@/app/(admin)/manage/reference-actions";
 import { manualRevalidateCache } from "@/app/(admin)/manage/actions";
 import { requireOwner } from "@/lib/auth/server";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { referenceMediaIds } from "@/lib/admin/revalidate-media";
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
@@ -175,15 +175,16 @@ describe("关联资料服务端操作", () => {
     expect(chain.insert).toHaveBeenCalledWith({ name: "英语" });
     expect(result).toEqual({ saved: true });
   });
-  it("manualRevalidateCache 检查站长身份并触发 revalidateTag 和 revalidatePath", async () => {
+  it("manualRevalidateCache 检查站长身份并对 media 调用 updateTag（即时失效，非 SWR）", async () => {
     const result = await manualRevalidateCache();
     expect(result).toEqual({ saved: true });
-    expect(revalidateTag).toHaveBeenCalledWith("media", "max");
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(updateTag).toHaveBeenCalledExactlyOnceWith("media");
+    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
   it("manualRevalidateCache 未授权时让身份校验的重定向继续向上抛出", async () => {
     vi.mocked(requireOwner).mockRejectedValue(new Error("NEXT_REDIRECT"));
     await expect(manualRevalidateCache()).rejects.toThrow("NEXT_REDIRECT");
-    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });

@@ -316,4 +316,33 @@ describe("首页合并精选 fetchHomeTopMediaServer", () => {
       log.mockRestore();
     }
   });
+
+  it("无作者图书：首页视图与 /api/top-media 路径均返回空数组（非 null）", async () => {
+    const bookId = "66666666-6666-4666-8666-666666666666";
+
+    state.handle = (query) => {
+      if (query.table === "v_home_media_rankings") {
+        // 与视图 COALESCE(..., '{}') 一致：无作者为 []，不是 null。
+        return {
+          data: [{ ...cardRow(bookId, "book", "无作者书", 7, { authors: [] }), ranking: 1 }],
+        };
+      }
+      if (query.table === "v_media_cards") {
+        return { data: [cardRow(bookId, "book", "无作者书", 7)] };
+      }
+      if (query.table === "media_credits") {
+        return { data: [] };
+      }
+      return { data: [] };
+    };
+
+    const home = await fetchHomeTopMediaServer(10);
+    expect(home.book[0]?.authors).toEqual([]);
+    expect(home.book[0]?.authors).not.toBeNull();
+
+    state.queries = [];
+    const top = await fetchTopMediaServer("book", null, 10);
+    expect(top[0]?.authors).toEqual([]);
+    expect(top[0]?.authors).not.toBeNull();
+  });
 });

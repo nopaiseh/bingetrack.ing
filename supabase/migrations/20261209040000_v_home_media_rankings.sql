@@ -21,12 +21,15 @@ select
   c.first_air_date,
   c.last_air_date,
   c.artists,
-  (
-    select array_agg(p.name order by mc.credit_order)
-    from public.media_credits mc
-    join public.people p on p.id = mc.person_id
-    where mc.media_item_id = c.id
-      and mc.role = 'author'
+  coalesce(
+    (
+      select array_agg(p.name order by mc.credit_order)
+      from public.media_credits mc
+      join public.people p on p.id = mc.person_id
+      where mc.media_item_id = c.id
+        and mc.role = 'author'
+    ),
+    '{}'::text[]
   ) as authors,
   row_number() over (
     partition by c.type

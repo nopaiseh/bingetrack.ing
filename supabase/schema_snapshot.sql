@@ -2457,10 +2457,10 @@ CREATE OR REPLACE VIEW "public"."v_home_media_rankings" WITH ("security_invoker"
     "first_air_date",
     "last_air_date",
     "artists",
-    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+    COALESCE(( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
            FROM ("public"."media_credits" "mc"
              JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
-          WHERE (("mc"."media_item_id" = "c"."id") AND ("mc"."role" = 'author'::"text"))) AS "authors",
+          WHERE (("mc"."media_item_id" = "c"."id") AND ("mc"."role" = 'author'::"text"))), '{}'::"text"[]) AS "authors",
     ("row_number"() OVER (PARTITION BY "type" ORDER BY "rating" DESC NULLS LAST, "id"))::integer AS "ranking"
    FROM "public"."v_media_cards" "c"
   WHERE ("type" = ANY (ARRAY['movie'::"public"."media_type", 'tv_show'::"public"."media_type", 'album'::"public"."media_type", 'book'::"public"."media_type"]));

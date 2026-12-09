@@ -16,6 +16,7 @@ import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
  * 写入失效默认用 stale-while-revalidate（`revalidateTag(tag, "max")`）：下次访问先回旧页并后台重建，
  * 避免 `{ expire: 0 }` 硬过期让冷渲染堵住 Postgres。
  * 刚保存的条目详情用 `updateTag`（read-your-writes），让管理端立刻看到改动；聚合标签仍走 `"max"`。
+ * `updateTag`／`readYourWritesIds` 只能在 Server Action 内使用（Next 限制）；路由 Handler 等勿调用。
  * 不做进程内跨请求合并：`revalidateTag`／`updateTag` 必须在请求／Server Action 内同步调用。
  */
 
@@ -229,7 +230,8 @@ export function mergeAffected(...groups: (string[] | null)[]): string[] | null {
  * 目录／首页／站点地图已挂 media:lists，不再逐路径 revalidatePath。
  * 条目未知时退回全站失效。处于 runRevalidationBatch 时入队去重，否则立即失效。
  *
- * @param readYourWritesIds 刚保存／需要立刻可见的条目：对这些 id 使用 updateTag，其余仍 SWR。
+ * @param readYourWritesIds 刚保存／需要立刻可见的条目：对这些 id 使用 updateTag
+ *   （仅限 Server Action 内），其余仍 SWR。
  */
 export function revalidateMediaItems(ids: string[] | null, options?: { readYourWritesIds?: readonly string[] }) {
   if (ids === null) {

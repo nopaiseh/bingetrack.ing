@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
 import { requireOwner } from "@/lib/auth/server";
 import { parseMediaForm } from "@/lib/admin/media-form";
 import { isMediaId } from "@/lib/functions/media-id";
@@ -9,11 +9,11 @@ import {
   affectedMediaIds,
   creditedPersonIds,
   mergeAffected,
-  revalidateAllMedia,
   revalidateMediaItems,
   revalidatePersonItems,
   runRevalidationBatchAsync,
 } from "@/lib/admin/revalidate-media";
+import { MEDIA_TAG } from "@/lib/functions/media-cache-tags";
 import { deleteMusicTree, SaveMusicMediaError, saveMusicMedia } from "@/lib/admin/save-music-media";
 import { SaveBookMediaError, saveBookMedia } from "@/lib/admin/save-book-media";
 import { affectedPersonIds, buildCreditsPayload, savedMediaId } from "@/lib/admin/credits-payload";
@@ -181,9 +181,10 @@ export async function manualRevalidateCache(): Promise<ActionResult> {
   // 身份校验放在 try 之外，会话过期时的重定向不能被当成普通错误吞掉。
   await requireOwner();
   try {
-    await runRevalidationBatchAsync(async () => {
-      revalidateAllMedia();
-    });
+    // SQL／运维直改后的唯一刷新入口：必须 updateTag（read-your-writes），
+    // 不能走 revalidateAllMedia 的 SWR（"max"），否则首次访问仍会拿到旧数据。
+    // updateTag 仅可在 Server Action 内调用。
+    updateTag(MEDIA_TAG);
     return { saved: true };
   } catch (error) {
     reportHandledError("manage manualRevalidateCache failed:", error);

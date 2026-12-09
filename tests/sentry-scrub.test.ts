@@ -393,6 +393,24 @@ describe("scrubSentryEvent 57014", () => {
     expect(event.level).toBe("error");
     expect(event.fingerprint).toEqual(["postgres-57014", "/manage/media"]);
   });
+
+  it("读路径显式 warning／info 不被 57014 降级覆盖", () => {
+    for (const level of ["warning", "info"] as const) {
+      const event = {
+        type: undefined,
+        level,
+        transaction: "GET /",
+        tags: { "db.code": "57014" },
+        exception: {
+          values: [{ type: "MediaRepositoryError", value: "statement timeout" }],
+        },
+      } as Event;
+
+      scrubSentryEvent(event);
+      expect(event.level).toBe(level);
+      expect(event.fingerprint).toEqual(["postgres-57014", "/"]);
+    }
+  });
 });
 
 describe("getSentryPrivacyHooks", () => {
