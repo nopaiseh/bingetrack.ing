@@ -4620,16 +4620,16 @@ GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_continue_
 GRANT SELECT ON TABLE "public"."v_continue_listening" TO "anon";
 GRANT SELECT ON TABLE "public"."v_continue_listening" TO "authenticated";
 
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_cards" TO "service_role";
+GRANT SELECT ON TABLE "public"."v_media_cards" TO "anon";
+GRANT SELECT ON TABLE "public"."v_media_cards" TO "authenticated";
+
 GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_home_media_rankings" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_home_media_rankings" TO "anon";
 GRANT SELECT ON TABLE "public"."v_home_media_rankings" TO "authenticated";
 
 GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_manage_media_order" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_manage_media_order" TO "authenticated";
-
-GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_cards" TO "service_role";
-GRANT SELECT ON TABLE "public"."v_media_cards" TO "anon";
-GRANT SELECT ON TABLE "public"."v_media_cards" TO "authenticated";
 
 GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_season_summaries" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_media_season_summaries" TO "anon";
