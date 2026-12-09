@@ -275,6 +275,7 @@ ALTER FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits"
 
 COMMENT ON FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) IS '站长按角色作用域差量保存演职表：作用域外角色不动；按 (media,person,role) 比对，保留行 id。返回受影响 person_id。';
 
+
 CREATE OR REPLACE FUNCTION "public"."admin_save_album_with_tracks"("p_album" "jsonb", "p_tracks" "jsonb") RETURNS "jsonb"
     LANGUAGE "plpgsql"
     SET "search_path" TO ''
@@ -812,6 +813,7 @@ $$;
 ALTER FUNCTION "public"."credit_roles_code_immutable"() OWNER TO "postgres";
 
 COMMENT ON FUNCTION "public"."credit_roles_code_immutable"() IS '拒绝 UPDATE OF credit_roles.code；FK 无 ON UPDATE CASCADE，改 code 本会撞外键，本触发器给出明确错误。';
+
 
 CREATE OR REPLACE FUNCTION "public"."enforce_tracking_status_for_media_type"() RETURNS "trigger"
     LANGUAGE "plpgsql"
@@ -2172,6 +2174,7 @@ ALTER TABLE "public"."media_credits" OWNER TO "postgres";
 
 COMMENT ON COLUMN "public"."media_credits"."id" IS '演职条目独立主键；admin_replace_credits 差量保存时保持不变。业务唯一性见 media_credits_media_person_role_key。';
 
+
 CREATE TABLE IF NOT EXISTS "public"."media_genres" (
     "media_item_id" "uuid" NOT NULL,
     "genre_id" "uuid" NOT NULL
@@ -2417,54 +2420,6 @@ ALTER VIEW "public"."v_continue_listening" OWNER TO "postgres";
 
 COMMENT ON VIEW "public"."v_continue_listening" IS '在听专辑：至少一首曲目 watched，但未全部 watched。共享曲目的收听状态对包含它的每张专辑生效。';
 
-CREATE OR REPLACE VIEW "public"."v_media_cards" AS
-SELECT
-    NULL::"uuid" AS "id",
-    NULL::"public"."media_type" AS "type",
-    NULL::"text" AS "title",
-    NULL::"text" AS "cover_url",
-    NULL::"date" AS "sort_date",
-    NULL::"text" AS "release_year",
-    NULL::numeric AS "rating",
-    NULL::"text" AS "status",
-    NULL::"text"[] AS "genres",
-    NULL::"text"[] AS "languages",
-    NULL::"text"[] AS "regions",
-    NULL::"date" AS "first_air_date",
-    NULL::"date" AS "last_air_date",
-    NULL::"text"[] AS "artists";
-
-ALTER VIEW "public"."v_media_cards" OWNER TO "postgres";
-
-COMMENT ON VIEW "public"."v_media_cards" IS '列表／卡片瘦视图：按 movie／tv_show／album／music／book 分支，只含卡片与筛选列（影视分支 artists 恒为 null）；详情与搜索仍用 v_all_media。';
-
-CREATE OR REPLACE VIEW "public"."v_home_media_rankings" WITH ("security_invoker"='true') AS
- SELECT "id",
-    "type",
-    "title",
-    "cover_url",
-    "sort_date",
-    "release_year",
-    "rating",
-    "status",
-    "genres",
-    "languages",
-    "regions",
-    "first_air_date",
-    "last_air_date",
-    "artists",
-    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
-           FROM ("public"."media_credits" "mc"
-             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
-          WHERE (("mc"."media_item_id" = "c"."id") AND ("mc"."role" = 'author'::"text"))) AS "authors",
-    ("row_number"() OVER (PARTITION BY "type" ORDER BY "rating" DESC NULLS LAST, "id"))::integer AS "ranking"
-   FROM "public"."v_media_cards" "c"
-  WHERE ("type" = ANY (ARRAY['movie'::"public"."media_type", 'tv_show'::"public"."media_type", 'album'::"public"."media_type", 'book'::"public"."media_type"]));
-
-ALTER VIEW "public"."v_home_media_rankings" OWNER TO "postgres";
-
-COMMENT ON VIEW "public"."v_home_media_rankings" IS '首页全时段精选：v_media_cards 上按 type 分区的评分排名（ranking）+ authors；详情与搜索仍用 v_all_media。';
-
 CREATE OR REPLACE VIEW "public"."v_manage_media_order" WITH ("security_invoker"='true') AS
  SELECT "m"."id",
     "m"."type",
@@ -2522,6 +2477,55 @@ CREATE OR REPLACE VIEW "public"."v_manage_media_order" WITH ("security_invoker"=
      LEFT JOIN "public"."tracking" "tm" ON (("tm"."media_item_id" = "m"."id")));
 
 ALTER VIEW "public"."v_manage_media_order" OWNER TO "postgres";
+
+CREATE OR REPLACE VIEW "public"."v_media_cards" AS
+SELECT
+    NULL::"uuid" AS "id",
+    NULL::"public"."media_type" AS "type",
+    NULL::"text" AS "title",
+    NULL::"text" AS "cover_url",
+    NULL::"date" AS "sort_date",
+    NULL::"text" AS "release_year",
+    NULL::numeric AS "rating",
+    NULL::"text" AS "status",
+    NULL::"text"[] AS "genres",
+    NULL::"text"[] AS "languages",
+    NULL::"text"[] AS "regions",
+    NULL::"date" AS "first_air_date",
+    NULL::"date" AS "last_air_date",
+    NULL::"text"[] AS "artists";
+
+ALTER VIEW "public"."v_media_cards" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_media_cards" IS '列表／卡片瘦视图：按 movie／tv_show／album／music／book 分支，只含卡片与筛选列（影视分支 artists 恒为 null）；详情与搜索仍用 v_all_media。';
+
+
+CREATE OR REPLACE VIEW "public"."v_home_media_rankings" WITH ("security_invoker"='true') AS
+ SELECT "id",
+    "type",
+    "title",
+    "cover_url",
+    "sort_date",
+    "release_year",
+    "rating",
+    "status",
+    "genres",
+    "languages",
+    "regions",
+    "first_air_date",
+    "last_air_date",
+    "artists",
+    ( SELECT "array_agg"("p"."name" ORDER BY "mc"."credit_order") AS "array_agg"
+           FROM ("public"."media_credits" "mc"
+             JOIN "public"."people" "p" ON (("p"."id" = "mc"."person_id")))
+          WHERE (("mc"."media_item_id" = "c"."id") AND ("mc"."role" = 'author'::"text"))) AS "authors",
+    ("row_number"() OVER (PARTITION BY "type" ORDER BY "rating" DESC NULLS LAST, "id"))::integer AS "ranking"
+   FROM "public"."v_media_cards" "c"
+  WHERE ("type" = ANY (ARRAY['movie'::"public"."media_type", 'tv_show'::"public"."media_type", 'album'::"public"."media_type", 'book'::"public"."media_type"]));
+
+ALTER VIEW "public"."v_home_media_rankings" OWNER TO "postgres";
+
+COMMENT ON VIEW "public"."v_home_media_rankings" IS '首页全时段精选：v_media_cards 上按 type 分区的评分排名（ranking）+ authors；详情与搜索仍用 v_all_media。';
 
 CREATE OR REPLACE VIEW "public"."v_media_season_summaries" WITH ("security_invoker"='true') AS
  SELECT "s"."id",
@@ -4411,53 +4415,47 @@ GRANT USAGE ON SCHEMA "public" TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."admin_delete_media"("p_id" "uuid", "p_confirm_title" "text") FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."admin_delete_media"("p_id" "uuid", "p_confirm_title" "text") TO "authenticated";
-GRANT ALL ON FUNCTION "public"."admin_delete_media"("p_id" "uuid", "p_confirm_title" "text") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) TO "service_role";
 GRANT ALL ON FUNCTION "public"."admin_replace_credits"("p_media_id" "uuid", "p_credits" "jsonb", "p_roles" "text"[]) TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."admin_save_album_with_tracks"("p_album" "jsonb", "p_tracks" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."admin_save_album_with_tracks"("p_album" "jsonb", "p_tracks" "jsonb") TO "service_role";
 GRANT ALL ON FUNCTION "public"."admin_save_album_with_tracks"("p_album" "jsonb", "p_tracks" "jsonb") TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."admin_save_media"("p_data" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."admin_save_media"("p_data" "jsonb") TO "service_role";
 GRANT ALL ON FUNCTION "public"."admin_save_media"("p_data" "jsonb") TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") TO "service_role";
 GRANT ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."album_average_rating"("p_album_id" "uuid") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."credit_roles_code_immutable"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."credit_roles_code_immutable"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."enforce_tracking_status_for_media_type"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."enforce_tracking_status_for_media_type"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."find_book_by_title_and_authors"("p_title" "text", "p_author_names" "text"[], "p_exclude_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."find_book_by_title_and_authors"("p_title" "text", "p_author_names" "text"[], "p_exclude_id" "uuid") TO "service_role";
 GRANT ALL ON FUNCTION "public"."find_book_by_title_and_authors"("p_title" "text", "p_author_names" "text"[], "p_exclude_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."find_book_by_title_and_authors"("p_title" "text", "p_author_names" "text"[], "p_exclude_id" "uuid") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."find_music_by_title_and_artists"("p_type" "public"."media_type", "p_title" "text", "p_artist_names" "text"[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."find_music_by_title_and_artists"("p_type" "public"."media_type", "p_title" "text", "p_artist_names" "text"[]) TO "service_role";
 GRANT ALL ON FUNCTION "public"."find_music_by_title_and_artists"("p_type" "public"."media_type", "p_title" "text", "p_artist_names" "text"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."find_music_by_title_and_artists"("p_type" "public"."media_type", "p_title" "text", "p_artist_names" "text"[]) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_media_distribution_counts"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."get_media_distribution_counts"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."get_media_distribution_counts"() TO "anon";
 GRANT ALL ON FUNCTION "public"."get_media_distribution_counts"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_media_distribution_counts"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_media_stats"("p_media_type" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."get_media_stats"("p_media_type" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."get_media_stats"("p_media_type" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."get_media_stats"("p_media_type" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_media_stats"("p_media_type" "text") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_person_works"("p_person_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."get_person_works"("p_person_id" "uuid") TO "service_role";
 GRANT ALL ON FUNCTION "public"."get_person_works"("p_person_id" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."get_person_works"("p_person_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_person_works"("p_person_id" "uuid") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_season_episode_page"("p_series_id" "uuid", "p_season_id" "uuid", "p_status" "text", "p_order" "text", "p_limit" integer, "p_offset" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."get_season_episode_page"("p_series_id" "uuid", "p_season_id" "uuid", "p_status" "text", "p_order" "text", "p_limit" integer, "p_offset" integer) TO "anon";
@@ -4465,9 +4463,9 @@ GRANT ALL ON FUNCTION "public"."get_season_episode_page"("p_series_id" "uuid", "
 GRANT ALL ON FUNCTION "public"."get_season_episode_page"("p_series_id" "uuid", "p_season_id" "uuid", "p_status" "text", "p_order" "text", "p_limit" integer, "p_offset" integer) TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_song_detail"("p_song_id" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."get_song_detail"("p_song_id" "uuid") TO "service_role";
 GRANT ALL ON FUNCTION "public"."get_song_detail"("p_song_id" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "public"."get_song_detail"("p_song_id" "uuid") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."get_song_detail"("p_song_id" "uuid") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."get_top_tv_shows_by_year"("p_year" integer, "p_limit" integer) FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."get_top_tv_shows_by_year"("p_year" integer, "p_limit" integer) TO "anon";
@@ -4476,71 +4474,60 @@ GRANT ALL ON FUNCTION "public"."get_top_tv_shows_by_year"("p_year" integer, "p_l
 
 REVOKE ALL ON FUNCTION "public"."is_site_owner"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."is_site_owner"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."is_site_owner"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."manage_delete_unused"("p_kind" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manage_delete_unused"("p_kind" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."manage_delete_unused"("p_kind" "text") TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."manage_merge_people"("p_keep" "uuid", "p_remove" "uuid"[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manage_merge_people"("p_keep" "uuid", "p_remove" "uuid"[]) TO "service_role";
 GRANT ALL ON FUNCTION "public"."manage_merge_people"("p_keep" "uuid", "p_remove" "uuid"[]) TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."manage_name_issue_credit_item_id"("p_media" "uuid", "p_person" "uuid", "p_character" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manage_name_issue_credit_item_id"("p_media" "uuid", "p_person" "uuid", "p_character" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."manage_name_issue_credit_item_id"("p_media" "uuid", "p_person" "uuid", "p_character" "text") TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."manage_name_issue_people_item_id"("p_person" "uuid") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manage_name_issue_people_item_id"("p_person" "uuid") TO "service_role";
 GRANT ALL ON FUNCTION "public"."manage_name_issue_people_item_id"("p_person" "uuid") TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."manage_name_issues"("p_name" "text", "p_character" boolean) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manage_name_issues"("p_name" "text", "p_character" boolean) TO "service_role";
 GRANT ALL ON FUNCTION "public"."manage_name_issues"("p_name" "text", "p_character" boolean) TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."manage_name_key"("p_name" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manage_name_key"("p_name" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."manage_name_key"("p_name" "text") TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."manage_save_media"("p_data" "jsonb") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manage_save_media"("p_data" "jsonb") TO "service_role";
 GRANT ALL ON FUNCTION "public"."manage_save_media"("p_data" "jsonb") TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."media_credits_enforce_allowed_types"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."media_credits_enforce_allowed_types"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."media_credits_enforce_character"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."media_credits_enforce_character"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."name_issue_confirmations_sync_keys"() FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."name_issue_confirmations_sync_keys"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."normalize_book_isbn"("p_raw" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."normalize_book_isbn"("p_raw" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."normalize_book_isbn"("p_raw" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."normalize_book_isbn"("p_raw" "text") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."normalize_media_title"("p_title" "text") FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."normalize_media_title"("p_title" "text") TO "service_role";
 GRANT ALL ON FUNCTION "public"."normalize_media_title"("p_title" "text") TO "anon";
 GRANT ALL ON FUNCTION "public"."normalize_media_title"("p_title" "text") TO "authenticated";
+GRANT ALL ON FUNCTION "public"."normalize_media_title"("p_title" "text") TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."rls_auto_enable"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."rls_auto_enable"() TO "service_role";
 
-GRANT ALL ON TABLE "public"."v_all_media" TO "service_role";
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_all_media" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_all_media" TO "anon";
 GRANT SELECT ON TABLE "public"."v_all_media" TO "authenticated";
 
 REVOKE ALL ON FUNCTION "public"."search_media"("p_query" "text", "p_types" "text"[], "p_series_only" boolean, "p_credit_roles" "text"[]) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."search_media"("p_query" "text", "p_types" "text"[], "p_series_only" boolean, "p_credit_roles" "text"[]) TO "service_role";
 GRANT ALL ON FUNCTION "public"."search_media"("p_query" "text", "p_types" "text"[], "p_series_only" boolean, "p_credit_roles" "text"[]) TO "anon";
 GRANT ALL ON FUNCTION "public"."search_media"("p_query" "text", "p_types" "text"[], "p_series_only" boolean, "p_credit_roles" "text"[]) TO "authenticated";
+GRANT ALL ON FUNCTION "public"."search_media"("p_query" "text", "p_types" "text"[], "p_series_only" boolean, "p_credit_roles" "text"[]) TO "service_role";
 
 GRANT ALL ON TABLE "public"."album_tracks" TO "service_role";
 GRANT SELECT ON TABLE "public"."album_tracks" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."album_tracks" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."books" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."books" TO "service_role";
 GRANT SELECT ON TABLE "public"."books" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."books" TO "authenticated";
 
@@ -4592,10 +4579,10 @@ GRANT ALL ON TABLE "public"."music_albums" TO "service_role";
 GRANT SELECT ON TABLE "public"."music_albums" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."music_albums" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."name_issue_confirmations" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."name_issue_confirmations" TO "service_role";
 GRANT SELECT,INSERT,DELETE ON TABLE "public"."name_issue_confirmations" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."ownership" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."ownership" TO "service_role";
 GRANT SELECT ON TABLE "public"."ownership" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."ownership" TO "authenticated";
 
@@ -4603,14 +4590,14 @@ GRANT ALL ON TABLE "public"."people" TO "service_role";
 GRANT SELECT ON TABLE "public"."people" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."people" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."people_distinct_pairs" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."people_distinct_pairs" TO "service_role";
 GRANT SELECT,INSERT,DELETE ON TABLE "public"."people_distinct_pairs" TO "authenticated";
 
 GRANT ALL ON TABLE "public"."regions" TO "service_role";
 GRANT SELECT ON TABLE "public"."regions" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."regions" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."release_year_stats" TO "service_role";
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."release_year_stats" TO "service_role";
 GRANT SELECT ON TABLE "public"."release_year_stats" TO "anon";
 GRANT SELECT ON TABLE "public"."release_year_stats" TO "authenticated";
 
@@ -4629,70 +4616,69 @@ GRANT ALL ON TABLE "public"."tv_seasons" TO "service_role";
 GRANT SELECT ON TABLE "public"."tv_seasons" TO "anon";
 GRANT SELECT,INSERT,DELETE,UPDATE ON TABLE "public"."tv_seasons" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_continue_listening" TO "service_role";
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_continue_listening" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_continue_listening" TO "anon";
 GRANT SELECT ON TABLE "public"."v_continue_listening" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_media_cards" TO "service_role";
-GRANT SELECT ON TABLE "public"."v_media_cards" TO "anon";
-GRANT SELECT ON TABLE "public"."v_media_cards" TO "authenticated";
-
-GRANT ALL ON TABLE "public"."v_home_media_rankings" TO "service_role";
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_home_media_rankings" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_home_media_rankings" TO "anon";
 GRANT SELECT ON TABLE "public"."v_home_media_rankings" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_manage_media_order" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_manage_media_order" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_manage_media_order" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_media_season_summaries" TO "service_role";
+GRANT SELECT,REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_cards" TO "service_role";
+GRANT SELECT ON TABLE "public"."v_media_cards" TO "anon";
+GRANT SELECT ON TABLE "public"."v_media_cards" TO "authenticated";
+
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_season_summaries" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_media_season_summaries" TO "anon";
 GRANT SELECT ON TABLE "public"."v_media_season_summaries" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_media_series_years" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_media_series_years" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_media_series_years" TO "anon";
 GRANT SELECT ON TABLE "public"."v_media_series_years" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_media_context" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_media_context" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_media_context" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_credit_order" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_credit_order" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_credit_order" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_incomplete_media" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_incomplete_media" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_incomplete_media" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_missing_alias" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_missing_alias" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_missing_alias" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_missing_character" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_missing_character" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_missing_character" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_orphan_people" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_orphan_people" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_orphan_people" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_similar_people" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_similar_people" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_similar_people" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_suspicious_names" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_suspicious_names" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_suspicious_names" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_tracking_conflicts" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_tracking_conflicts" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_tracking_conflicts" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_tv_structure" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_tv_structure" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_tv_structure" TO "authenticated";
 
-GRANT ALL ON TABLE "public"."v_report_unused_references" TO "service_role";
+GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLE "public"."v_report_unused_references" TO "service_role";
 GRANT SELECT ON TABLE "public"."v_report_unused_references" TO "authenticated";
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON SEQUENCES TO "service_role";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT UPDATE ON SEQUENCES TO "service_role";
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON FUNCTIONS TO "service_role";
 
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "postgres";
-ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
+ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT REFERENCES,TRIGGER,TRUNCATE,MAINTAIN ON TABLES TO "service_role";
 
 CREATE EVENT TRIGGER "ensure_rls" ON "ddl_command_end"
          WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
