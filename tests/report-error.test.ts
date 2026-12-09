@@ -169,7 +169,7 @@ describe("reportHandledError", () => {
     expect(Sentry.captureException).toHaveBeenCalledOnce();
     const [, options] = vi.mocked(Sentry.captureException).mock.calls[0]!;
     expect(options).toMatchObject({
-      level: "warning",
+      // 57014 的 warning 降级留给 beforeSend（有请求 method／URL）；此处只打 fingerprint。
       fingerprint: ["postgres-57014", "unknown"],
       extra: {
         message: "Media API request failed:",
@@ -192,6 +192,7 @@ describe("reportHandledError", () => {
         },
       },
     });
+    expect(options).not.toHaveProperty("level", "warning");
     // 不上报请求体或用户字段；message 在 extra／context，不进高基数 tag
     const tags = (options as { tags?: Record<string, string> } | undefined)?.tags ?? {};
     expect(JSON.stringify(tags)).not.toContain("canceling statement");

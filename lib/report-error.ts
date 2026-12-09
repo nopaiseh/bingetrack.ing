@@ -225,12 +225,12 @@ export function reportHandledError(
 
   const isTimeout = isStatementTimeoutError(error) || db?.code === "57014";
   // 路由指纹由 beforeSend 按 transaction／URL 精炼；此处先给统一前缀，保证捕获选项也带上。
+  // 57014 的 warning 降级只在 beforeSend（能读到 method／URL）里做；此处不默认降级，
+  // 否则写路径（saveMedia 等）会在无请求上下文时被误标为 warning。
   const fingerprint = isTimeout ? [POSTGRES_57014_FINGERPRINT, routeKeyForFingerprint()] : undefined;
-  // 仅读路径 57014 降为 warning；写路径（管理端／非 GET）保持 error。
-  const downgradeTimeout = isTimeout && !isWritePathForTimeout();
 
   Sentry.captureException(error, {
-    level: options?.level ?? (downgradeTimeout ? "warning" : undefined),
+    level: options?.level,
     ...(fingerprint ? { fingerprint } : {}),
     extra: {
       message,

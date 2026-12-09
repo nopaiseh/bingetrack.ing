@@ -2533,8 +2533,8 @@ CREATE OR REPLACE VIEW "public"."v_media_season_summaries" WITH ("security_invok
     "sm"."cover_url",
     ("count"("e"."id"))::integer AS "episode_count",
     ("count"("e"."id") FILTER (WHERE ("t"."status" = 'watched'::"public"."tracking_status")))::integer AS "watched_episode_count",
-    (EXTRACT("year" FROM "min"("em"."release_date")))::integer AS "first_year",
-    (EXTRACT("year" FROM "max"("em"."release_date")))::integer AS "last_year"
+    (EXTRACT(year FROM "min"("em"."release_date")))::integer AS "first_year",
+    (EXTRACT(year FROM "max"("em"."release_date")))::integer AS "last_year"
    FROM (((("public"."tv_seasons" "s"
      LEFT JOIN "public"."media_items" "sm" ON (("sm"."id" = "s"."id")))
      LEFT JOIN "public"."tv_episodes" "e" ON (("e"."season_id" = "s"."id")))
@@ -2546,8 +2546,8 @@ ALTER VIEW "public"."v_media_season_summaries" OWNER TO "postgres";
 
 CREATE OR REPLACE VIEW "public"."v_media_series_years" WITH ("security_invoker"='true') AS
  SELECT "s"."series_id",
-    (EXTRACT("year" FROM "min"("m"."release_date")))::integer AS "first_year",
-    (EXTRACT("year" FROM "max"("m"."release_date")))::integer AS "last_year"
+    (EXTRACT(year FROM "min"("m"."release_date")))::integer AS "first_year",
+    (EXTRACT(year FROM "max"("m"."release_date")))::integer AS "last_year"
    FROM (("public"."tv_seasons" "s"
      JOIN "public"."tv_episodes" "e" ON (("e"."season_id" = "s"."id")))
      JOIN "public"."media_items" "m" ON (("m"."id" = "e"."id")))
@@ -3096,7 +3096,7 @@ CREATE OR REPLACE VIEW "public"."release_year_stats" WITH ("security_invoker"='t
             "seasons"."id" AS "season_id",
             "episodes"."id" AS "episode_id",
             "episode_media"."release_date",
-            (EXTRACT("year" FROM "episode_media"."release_date"))::integer AS "release_year",
+            (EXTRACT(year FROM "episode_media"."release_date"))::integer AS "release_year",
             COALESCE("episode_media"."runtime", (0)::numeric) AS "runtime",
             COALESCE(("episode_tracking"."status" = 'watched'::"public"."tracking_status"), false) AS "is_watched",
             "episode_tracking"."rating"
@@ -3221,7 +3221,7 @@ CREATE OR REPLACE VIEW "public"."release_year_stats" WITH ("security_invoker"='t
              JOIN "series_seasons_all_agg" "ss" ON (("ss"."series_id" = "s"."series_id")))
         ), "movie_base" AS (
          SELECT "m"."id",
-            (EXTRACT("year" FROM "m"."release_date"))::integer AS "release_year",
+            (EXTRACT(year FROM "m"."release_date"))::integer AS "release_year",
             'movie'::"text" AS "media_type",
                 CASE
                     WHEN ("t"."status" = 'watched'::"public"."tracking_status") THEN 'watched'::"text"
@@ -3283,7 +3283,7 @@ CREATE OR REPLACE VIEW "public"."release_year_stats" WITH ("security_invoker"='t
            FROM "movie_base"
         ), "album_base" AS (
          SELECT "m"."id",
-            (EXTRACT("year" FROM "m"."release_date"))::integer AS "release_year",
+            (EXTRACT(year FROM "m"."release_date"))::integer AS "release_year",
             'album'::"text" AS "media_type",
                 CASE
                     WHEN (("count"("at"."song_id") > 0) AND ("count"("t"."media_item_id") FILTER (WHERE ("t"."status" = 'watched'::"public"."tracking_status")) = "count"("at"."song_id"))) THEN 'watched'::"text"
@@ -3343,7 +3343,7 @@ CREATE OR REPLACE VIEW "public"."release_year_stats" WITH ("security_invoker"='t
            FROM "album_base"
         ), "book_base" AS (
          SELECT "m"."id",
-            (EXTRACT("year" FROM "m"."release_date"))::integer AS "release_year",
+            (EXTRACT(year FROM "m"."release_date"))::integer AS "release_year",
             'book'::"text" AS "media_type",
                 CASE
                     WHEN ("t"."status" = 'watched'::"public"."tracking_status") THEN 'watched'::"text"
@@ -3401,7 +3401,7 @@ CREATE OR REPLACE VIEW "public"."release_year_stats" WITH ("security_invoker"='t
            FROM "book_base"
         ), "track_base" AS (
          SELECT "m"."id",
-            (EXTRACT("year" FROM COALESCE("m"."release_date", "album_dates"."earliest_album_release")))::integer AS "release_year",
+            (EXTRACT(year FROM COALESCE("m"."release_date", "album_dates"."earliest_album_release")))::integer AS "release_year",
             'music'::"text" AS "media_type",
                 CASE
                     WHEN ("t"."status" = 'watched'::"public"."tracking_status") THEN 'watched'::"text"
@@ -3612,7 +3612,7 @@ CREATE OR REPLACE VIEW "public"."v_all_media" WITH ("security_invoker"='true') A
     "m"."summary",
     "m"."cover_url",
     "m"."release_date" AS "sort_date",
-    (EXTRACT("year" FROM "m"."release_date"))::"text" AS "release_year",
+    (EXTRACT(year FROM "m"."release_date"))::"text" AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
     ("m"."runtime")::integer AS "runtime",
     ( SELECT ("t1"."status")::"text" AS "status"
@@ -3667,9 +3667,9 @@ UNION ALL
     COALESCE("max"("episode_media"."release_date") FILTER (WHERE ("episode_media"."release_date" <= CURRENT_DATE)), "min"("episode_media"."release_date")) AS "sort_date",
         CASE
             WHEN ("min"("episode_media"."release_date") IS NULL) THEN NULL::"text"
-            WHEN ("max"("episode_media"."release_date") > CURRENT_DATE) THEN ((EXTRACT("year" FROM "min"("episode_media"."release_date")))::"text" || ' - Present'::"text")
-            WHEN (EXTRACT("year" FROM "min"("episode_media"."release_date")) = EXTRACT("year" FROM "max"("episode_media"."release_date"))) THEN (EXTRACT("year" FROM "min"("episode_media"."release_date")))::"text"
-            ELSE (((EXTRACT("year" FROM "min"("episode_media"."release_date")))::"text" || ' - '::"text") || (EXTRACT("year" FROM "max"("episode_media"."release_date")))::"text")
+            WHEN ("max"("episode_media"."release_date") > CURRENT_DATE) THEN ((EXTRACT(year FROM "min"("episode_media"."release_date")))::"text" || ' - Present'::"text")
+            WHEN (EXTRACT(year FROM "min"("episode_media"."release_date")) = EXTRACT(year FROM "max"("episode_media"."release_date"))) THEN (EXTRACT(year FROM "min"("episode_media"."release_date")))::"text"
+            ELSE (((EXTRACT(year FROM "min"("episode_media"."release_date")))::"text" || ' - '::"text") || (EXTRACT(year FROM "max"("episode_media"."release_date")))::"text")
         END AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
     ( SELECT ("sum"("ep_media"."runtime"))::integer AS "sum"
@@ -3732,7 +3732,7 @@ UNION ALL
     "album_item"."summary",
     "album_item"."cover_url",
     "album_item"."release_date" AS "sort_date",
-    (EXTRACT("year" FROM "album_item"."release_date"))::"text" AS "release_year",
+    (EXTRACT(year FROM "album_item"."release_date"))::"text" AS "release_year",
     "public"."album_average_rating"("album_item"."id") AS "rating",
     NULL::integer AS "runtime",
         CASE
@@ -3795,7 +3795,7 @@ UNION ALL
           ORDER BY "ai"."release_date", "at"."disc_number", "at"."track_number"
          LIMIT 1)) AS "cover_url",
     COALESCE("m"."release_date", "album_dates"."earliest_album_release") AS "sort_date",
-    (EXTRACT("year" FROM COALESCE("m"."release_date", "album_dates"."earliest_album_release")))::"text" AS "release_year",
+    (EXTRACT(year FROM COALESCE("m"."release_date", "album_dates"."earliest_album_release")))::"text" AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
     ("m"."runtime")::integer AS "runtime",
     ( SELECT ("t1"."status")::"text" AS "status"
@@ -3852,7 +3852,7 @@ UNION ALL
     "m"."summary",
     "m"."cover_url",
     "m"."release_date" AS "sort_date",
-    (EXTRACT("year" FROM "m"."release_date"))::"text" AS "release_year",
+    (EXTRACT(year FROM "m"."release_date"))::"text" AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
     NULL::integer AS "runtime",
     ( SELECT ("t1"."status")::"text" AS "status"
@@ -3906,7 +3906,7 @@ CREATE OR REPLACE VIEW "public"."v_media_cards" WITH ("security_invoker"='true')
     "m"."title",
     "m"."cover_url",
     "m"."release_date" AS "sort_date",
-    (EXTRACT("year" FROM "m"."release_date"))::"text" AS "release_year",
+    (EXTRACT(year FROM "m"."release_date"))::"text" AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
     ( SELECT ("t1"."status")::"text" AS "status"
            FROM "public"."tracking" "t1"
@@ -3939,9 +3939,9 @@ UNION ALL
     COALESCE("max"("episode_media"."release_date") FILTER (WHERE ("episode_media"."release_date" <= CURRENT_DATE)), "min"("episode_media"."release_date")) AS "sort_date",
         CASE
             WHEN ("min"("episode_media"."release_date") IS NULL) THEN NULL::"text"
-            WHEN ("max"("episode_media"."release_date") > CURRENT_DATE) THEN ((EXTRACT("year" FROM "min"("episode_media"."release_date")))::"text" || ' - Present'::"text")
-            WHEN (EXTRACT("year" FROM "min"("episode_media"."release_date")) = EXTRACT("year" FROM "max"("episode_media"."release_date"))) THEN (EXTRACT("year" FROM "min"("episode_media"."release_date")))::"text"
-            ELSE (((EXTRACT("year" FROM "min"("episode_media"."release_date")))::"text" || ' - '::"text") || (EXTRACT("year" FROM "max"("episode_media"."release_date")))::"text")
+            WHEN ("max"("episode_media"."release_date") > CURRENT_DATE) THEN ((EXTRACT(year FROM "min"("episode_media"."release_date")))::"text" || ' - Present'::"text")
+            WHEN (EXTRACT(year FROM "min"("episode_media"."release_date")) = EXTRACT(year FROM "max"("episode_media"."release_date"))) THEN (EXTRACT(year FROM "min"("episode_media"."release_date")))::"text"
+            ELSE (((EXTRACT(year FROM "min"("episode_media"."release_date")))::"text" || ' - '::"text") || (EXTRACT(year FROM "max"("episode_media"."release_date")))::"text")
         END AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
         CASE
@@ -3978,7 +3978,7 @@ UNION ALL
     "album_item"."title",
     "album_item"."cover_url",
     "album_item"."release_date" AS "sort_date",
-    (EXTRACT("year" FROM "album_item"."release_date"))::"text" AS "release_year",
+    (EXTRACT(year FROM "album_item"."release_date"))::"text" AS "release_year",
     "public"."album_average_rating"("album_item"."id") AS "rating",
         CASE
             WHEN (("count"("mu"."song_id") > 0) AND ("count"("t"."media_item_id") FILTER (WHERE ("t"."status" = 'watched'::"public"."tracking_status")) = "count"("mu"."song_id"))) THEN 'watched'::"text"
@@ -4022,7 +4022,7 @@ UNION ALL
           ORDER BY "ai"."release_date", "at"."disc_number", "at"."track_number"
          LIMIT 1)) AS "cover_url",
     COALESCE("m"."release_date", "album_dates"."earliest_album_release") AS "sort_date",
-    (EXTRACT("year" FROM COALESCE("m"."release_date", "album_dates"."earliest_album_release")))::"text" AS "release_year",
+    (EXTRACT(year FROM COALESCE("m"."release_date", "album_dates"."earliest_album_release")))::"text" AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
     ( SELECT ("t1"."status")::"text" AS "status"
            FROM "public"."tracking" "t1"
@@ -4060,7 +4060,7 @@ UNION ALL
     "m"."title",
     "m"."cover_url",
     "m"."release_date" AS "sort_date",
-    (EXTRACT("year" FROM "m"."release_date"))::"text" AS "release_year",
+    (EXTRACT(year FROM "m"."release_date"))::"text" AS "release_year",
     "round"("avg"("t"."rating"), 1) AS "rating",
     ( SELECT ("t1"."status")::"text" AS "status"
            FROM "public"."tracking" "t1"

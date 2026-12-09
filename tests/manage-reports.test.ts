@@ -58,7 +58,7 @@ describe("报告配置", () => {
 describe("批量删除闲置资料", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-      vi.mocked(requireOwner).mockResolvedValue({ db: { from, rpc }, user: {} } as unknown as Awaited<
+    vi.mocked(requireOwner).mockResolvedValue({ db: { from, rpc }, user: {} } as unknown as Awaited<
       ReturnType<typeof requireOwner>
     >);
     select.mockResolvedValue({ count: 3, error: null });

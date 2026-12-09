@@ -376,10 +376,11 @@ describe("scrubSentryEvent 57014", () => {
     expect(event.fingerprint).toEqual(["postgres-57014", "/"]);
   });
 
-  it("写路径 Postgres 57014 保持 error，仍统一 fingerprint", () => {
+  it("写路径 Postgres 57014 保持／恢复为 error，仍统一 fingerprint", () => {
     const event = {
       type: undefined,
-      level: "error",
+      // 模拟 reportHandledError 误设 warning 后进入 beforeSend 的情况。
+      level: "warning",
       transaction: "POST /manage/media",
       request: { method: "POST", url: "https://bingetrack.ing/manage/media" },
       tags: { "db.code": "57014" },

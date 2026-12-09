@@ -204,14 +204,17 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
     scrubDeepRecord(event.extra as { [key: string]: unknown });
   }
 
-  // 57014：读路径降为 warning 并按路由指纹合并；写路径保持原 level（通常 error）。
+  // 57014：统一 fingerprint；仅读路径降为 warning。写路径强制保持／恢复为 error
+  // （避免 reportHandledError 在无请求上下文时误设 warning 后原样穿过）。
   if (eventHasPostgres57014(event)) {
     const transaction = typeof event.transaction === "string" ? event.transaction : null;
     const requestUrl = typeof event.request?.url === "string" ? event.request.url : null;
     const method = typeof event.request?.method === "string" ? event.request.method : null;
     const route = routeKeyForFingerprint(transaction, requestUrl);
     event.fingerprint = [POSTGRES_57014_FINGERPRINT, route];
-    if (!isWritePathForTimeout(transaction, requestUrl, method)) {
+    if (isWritePathForTimeout(transaction, requestUrl, method)) {
+      event.level = "error";
+    } else {
       event.level = "warning";
     }
   }
