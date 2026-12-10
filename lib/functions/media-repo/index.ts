@@ -13,6 +13,7 @@ export {
 export {
   getSitemapMediaEntries,
   fetchTopMediaServer,
+  fetchHomeTopMediaServer,
   fetchUpcomingReleasesServer,
   fetchMediaDistributionsServer,
   searchMediaServer,
@@ -23,4 +24,5 @@ export {
   getBookStats,
   getAlbumStats,
 } from "./list";
+export type { HomeTopMediaBuckets } from "./list";
 export { fetchMovieRowsServer, pickNextInSeries, pickTopRated, pickGenreRows } from "./movie-rows";

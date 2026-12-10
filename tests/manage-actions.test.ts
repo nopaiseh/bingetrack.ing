@@ -7,14 +7,14 @@ import {
 } from "@/app/(admin)/manage/reference-actions";
 import { manualRevalidateCache } from "@/app/(admin)/manage/actions";
 import { requireOwner } from "@/lib/auth/server";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { referenceMediaIds } from "@/lib/admin/revalidate-media";
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
   return { ...actual, reportHandledError: vi.fn() };
 });
 vi.mock("@/lib/auth/server", () => ({ requireOwner: vi.fn() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), updateTag: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/admin/revalidate-media", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/admin/revalidate-media")>()),
@@ -101,29 +101,29 @@ describe("关联资料服务端操作", () => {
     expect(vi.mocked(referenceMediaIds).mock.invocationCallOrder[0]).toBeLessThan(
       chain.delete.mock.invocationCallOrder[0],
     );
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, { expire: 0 });
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
-    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, "max");
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
+    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, "max");
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
     expect(revalidatePath).not.toHaveBeenCalledWith("/", "layout");
   });
   it("删除非人物资料不失效 person:item", async () => {
     chain.select.mockResolvedValue({ data: [{ id }], error: null });
     await deleteReference({}, form({ kind: "genres", id, confirm_name: "剧情" }));
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, "max");
     expect(revalidateTag).not.toHaveBeenCalledWith(`person:item:${id}`, expect.anything());
   });
   it("保存资料只失效引用它的条目与聚合数据，不清空全站缓存", async () => {
     chain.single.mockResolvedValue({ data: { id }, error: null });
     await saveReference({}, form({ kind: "genres", id, name: "剧情" }));
     expect(referenceMediaIds).toHaveBeenCalledWith(expect.anything(), "genres", [id]);
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${linked}`, "max");
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
   });
   it("保存人物时额外失效 person:item", async () => {
     chain.single.mockResolvedValue({ data: { id }, error: null });
     await saveReference({}, form({ kind: "people", id, name: "Jane" }));
-    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`person:item:${id}`, "max");
   });
   it("系列顺序必须是范围内整数", async () => {
     expect(await saveCollectionMember({}, form({ series_id: id, media_item_id: id, position: "1.5" }))).toHaveProperty(
@@ -140,8 +140,8 @@ describe("关联资料服务端操作", () => {
   it("调整系列成员只失效受影响条目与聚合数据，不清空全站缓存", async () => {
     chain.select.mockResolvedValue({ data: [{ media_item_id: id }], error: null });
     await saveCollectionMember({}, form({ series_id: id, media_item_id: id, intent: "remove" }));
-    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${id}`, { expire: 0 });
-    expect(revalidateTag).toHaveBeenCalledWith("media:lists", { expire: 0 });
+    expect(revalidateTag).toHaveBeenCalledWith(`media:item:${id}`, "max");
+    expect(revalidateTag).toHaveBeenCalledWith("media:lists", "max");
     expect(revalidateTag).not.toHaveBeenCalledWith("media", expect.anything());
     expect(revalidatePath).not.toHaveBeenCalled();
   });
@@ -175,15 +175,16 @@ describe("关联资料服务端操作", () => {
     expect(chain.insert).toHaveBeenCalledWith({ name: "英语" });
     expect(result).toEqual({ saved: true });
   });
-  it("manualRevalidateCache 检查站长身份并触发 revalidateTag 和 revalidatePath", async () => {
+  it("manualRevalidateCache 检查站长身份并对 media 调用 updateTag（即时失效，非 SWR）", async () => {
     const result = await manualRevalidateCache();
     expect(result).toEqual({ saved: true });
-    expect(revalidateTag).toHaveBeenCalledWith("media", { expire: 0 });
-    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(updateTag).toHaveBeenCalledExactlyOnceWith("media");
+    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
   });
   it("manualRevalidateCache 未授权时让身份校验的重定向继续向上抛出", async () => {
     vi.mocked(requireOwner).mockRejectedValue(new Error("NEXT_REDIRECT"));
     await expect(manualRevalidateCache()).rejects.toThrow("NEXT_REDIRECT");
-    expect(revalidateTag).not.toHaveBeenCalled();
+    expect(updateTag).not.toHaveBeenCalled();
   });
 });

@@ -29,29 +29,30 @@
 
 定义在 `lib/functions/cached-media.ts` 和 `lib/functions/search-options.ts`（系列降级见 `lib/functions/cache-degrade.ts`）。`revalidate: false` 表示不定时重建，只靠后台写入时的 `revalidateTag` 失效。
 
-| 数据                             | key                                                                      | 有效期     | 标签                                  |
-| -------------------------------- | ------------------------------------------------------------------------ | ---------- | ------------------------------------- |
-| 影视／图书条目详情               | `public-media-detail-v4` + ID                                            | 仅标签失效 | `media`、`media:item:<id>`            |
-| 专辑详情                         | `public-album-detail-v3` + ID                                            | 仅标签失效 | `media`、`media:item:<id>`            |
-| 歌曲详情                         | `public-song-detail-v1` + ID                                             | 仅标签失效 | `media`、`media:item:<id>`            |
-| 人物详情                         | `public-person-detail-v2` + ID                                           | 仅标签失效 | `media`、`person`、`person:item:<id>` |
-| 电视节目的季摘要                 | `public-media-seasons-v3` + ID                                           | 仅标签失效 | `media`、`media:item:<id>`            |
-| 单集分页与季统计                 | `public-season-episodes-v2` + 节目 ID／季 ID／页码／每页条数／状态／排序 | 仅标签失效 | `media`、`media:item:<节目 ID>`       |
-| 下一集                           | `public-season-next-episode-v1` + 节目 ID／季 ID                         | 仅标签失效 | `media`、`media:item:<节目 ID>`       |
-| 搜索首屏                         | `public-media-search-v3` + 查询串                                        | 1 小时     | `media`、`media:lists`                |
-| 榜单                             | `public-media-top-v4` + 类型／年份／条数（固定 10；类型含 album／book）  | 仅标签失效 | `media`、`media:lists`                |
-| 即将上映                         | `public-media-upcoming-v2`                                               | 24 小时    | `media`、`media:lists`                |
-| 分布统计                         | `public-media-distributions-v2`                                          | 仅标签失效 | `media`、`media:lists`                |
-| 年度统计                         | `public-media-release-year-stats-v2`                                     | 仅标签失效 | `media`、`media:lists`                |
-| 首页继续（在看／在听／在读）     | `public-media-home-continue-v2`                                          | 仅标签失效 | `media`、`media:lists`                |
-| 首页在读（单独入口）             | `public-media-currently-reading-v1`                                      | 仅标签失效 | `media`、`media:lists`                |
-| 电影目录统计                     | `public-movie-stats-v1`                                                  | 24 小时    | `media`、`media:lists`                |
-| 电影目录三行（继续／高分／类型） | `public-movie-rows-v1`                                                   | 24 小时    | `media`、`media:lists`                |
-| 电视节目目录统计                 | `public-show-stats-v1`                                                   | 24 小时    | `media`、`media:lists`                |
-| 图书目录统计                     | `public-book-stats-v1`                                                   | 仅标签失效 | `media`、`media:lists`                |
-| 专辑目录统计                     | `public-album-stats-v1`                                                  | 仅标签失效 | `media`、`media:lists`                |
-| 站点地图媒体路径                 | `public-sitemap-media-v1`                                                | 仅标签失效 | `media`、`media:lists`                |
-| 搜索筛选选项                     | `search-options-v2`                                                      | 仅标签失效 | `media`、`media:lists`                |
+| 数据                             | key                                                                                         | 有效期     | 标签                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------- |
+| 影视／图书条目详情               | `public-media-detail-v4` + ID                                                               | 仅标签失效 | `media`、`media:item:<id>`            |
+| 专辑详情                         | `public-album-detail-v3` + ID                                                               | 仅标签失效 | `media`、`media:item:<id>`            |
+| 歌曲详情                         | `public-song-detail-v1` + ID                                                                | 仅标签失效 | `media`、`media:item:<id>`            |
+| 人物详情                         | `public-person-detail-v2` + ID                                                              | 仅标签失效 | `media`、`person`、`person:item:<id>` |
+| 电视节目的季摘要                 | `public-media-seasons-v3` + ID                                                              | 仅标签失效 | `media`、`media:item:<id>`            |
+| 单集分页与季统计                 | `public-season-episodes-v2` + 节目 ID／季 ID／页码／每页条数／状态／排序                    | 仅标签失效 | `media`、`media:item:<节目 ID>`       |
+| 下一集                           | `public-season-next-episode-v1` + 节目 ID／季 ID                                            | 仅标签失效 | `media`、`media:item:<节目 ID>`       |
+| 搜索首屏                         | `public-media-search-v3` + 查询串                                                           | 1 小时     | `media`、`media:lists`                |
+| 榜单                             | `public-media-top-v5` + 类型／年份／条数（固定 10；类型含 album／book；读 `v_media_cards`） | 仅标签失效 | `media`、`media:lists`                |
+| 首页四类精选                     | `public-media-home-top-v1` + 条数（读 `v_home_media_rankings` 一次取齐）                    | 仅标签失效 | `media`、`media:lists`                |
+| 即将上映                         | `public-media-upcoming-v2`                                                                  | 24 小时    | `media`、`media:lists`                |
+| 分布统计                         | `public-media-distributions-v2`                                                             | 仅标签失效 | `media`、`media:lists`                |
+| 年度统计                         | `public-media-release-year-stats-v2`                                                        | 仅标签失效 | `media`、`media:lists`                |
+| 首页继续（在看／在听／在读）     | `public-media-home-continue-v2`                                                             | 仅标签失效 | `media`、`media:lists`                |
+| 首页在读（单独入口）             | `public-media-currently-reading-v1`                                                         | 仅标签失效 | `media`、`media:lists`                |
+| 电影目录统计                     | `public-movie-stats-v1`                                                                     | 24 小时    | `media`、`media:lists`                |
+| 电影目录三行（继续／高分／类型） | `public-movie-rows-v1`                                                                      | 24 小时    | `media`、`media:lists`                |
+| 电视节目目录统计                 | `public-show-stats-v1`                                                                      | 24 小时    | `media`、`media:lists`                |
+| 图书目录统计                     | `public-book-stats-v1`                                                                      | 仅标签失效 | `media`、`media:lists`                |
+| 专辑目录统计                     | `public-album-stats-v1`                                                                     | 仅标签失效 | `media`、`media:lists`                |
+| 站点地图媒体路径                 | `public-sitemap-media-v1`                                                                   | 仅标签失效 | `media`、`media:lists`                |
+| 搜索筛选选项                     | `search-options-v2`                                                                         | 仅标签失效 | `media`、`media:lists`                |
 
 非法 ID 在进入数据缓存前就返回，不会写入缓存条目。电影／节目／图书详情走 `getCachedMediaById`（`public-media-detail-v4`）；专辑详情走 `getCachedAlbumDetail`（`public-album-detail-v3`）；歌曲详情走 `getCachedSongDetail`（`public-song-detail-v1`，RPC `get_song_detail`）；人物详情走 `getCachedPersonDetail`（`public-person-detail-v2`，people 行 + RPC `get_person_works`）。
 
@@ -82,14 +83,14 @@
 | 删除媒体                                                                               | 同上，删除前经 `creditedPersonIds` 查出演职员（专辑含其曲目），再 `revalidatePersonItems`；查询失败（返回 `null`）时退回 `person` 全站标签，与 `revalidateMediaItems(null)` 对称，避免漏刷人物页    |
 | 修改或删除人物；合并人物                                                               | `revalidateMediaItems`（经 `referenceMediaIds` 找关联作品）+ `revalidatePersonItems`（编辑／删除用该人物 id；合并用保留与被删双方 id）                                                              |
 | 修改或删除类型、地区、语言、系列；报告批量删除闲置资料                                 | `revalidateMediaItems`（关联作品或空列表刷新聚合）；闲置资料无详情页波及                                                                                                                            |
-| 「刷新缓存」按钮                                                                       | `revalidateAllMedia`：`media` 标签 + `revalidatePath("/", "layout")`，全站失效                                                                                                                      |
+| 「刷新缓存」按钮                                                                       | `updateTag("media")`（Server Action 内即时失效；SQL／运维直改后的唯一刷新入口，不用 SWR `"max"`）                                                                                                   |
 | 标记「不是同一人」                                                                     | 不影响公开数据，不失效                                                                                                                                                                              |
 
 人物公开详情挂 `person`（全站）与 `person:item:<id>`。保存／删除作品或编辑／删除／合并人物后会失效；删除媒体时若 `creditedPersonIds` 失败则失效 `person` 全站标签。若未走到上述路径，人物页「歌曲」区可能仍显示旧专辑封面，直到该人物标签失效或手动「刷新缓存」。
 
 读取 `media_credits`（及删除前的 `album_tracks` 扩展）时用 `.range` 翻页读完，避免 PostgREST 默认 1000 行上限静默截断演职员列表，导致人物页漏刷或专辑／编辑页 credits 不完整。
 
-电影和单集的观看写入都走上面第一行，不另建标签。保存条目时评分决定已看或想看（`manage_save_media` 写 `tracking`），批量操作直接改 `tracking.status`，删除会级联去掉观看记录。成功之后 `revalidateMediaItems` 调用 `revalidateTag("media:lists", { expire: 0 })`。首页继续与目录统计、站点地图都挂着这个标签，下一次访问不会继续用旧的 HTML／数据缓存。管理端写入（`saveMedia`／批量列表／资料／报告）包在 `runRevalidationBatchAsync`（AsyncLocalStorage 按请求隔离）里，同一请求内多次失效对同一 tag 只调用一次；并发请求互不合并。没有写进数据库的失败请求不失效。查询受影响条目失败时退回 `revalidateAllMedia`，失效 `media` 标签并 `revalidatePath("/", "layout")`。手动「刷新缓存」也走 `media` 标签。绕过网站、直接在 Supabase 里改数据（例如用 SQL 或运维脚本改 `tracking`）不会触发失效；首页继续是 `revalidate: false`，会一直用旧进度直到标签失效，请在管理台点现有的「刷新缓存」。`withRetry` 不重试 SQLSTATE 57014（仅认错误对象的 `code === "57014"`，含嵌套 cause），避免超时风暴被放大。
+电影和单集的观看写入都走上面第一行，不另建标签。保存条目时评分决定已看或想看（`manage_save_media` 写 `tracking`），批量操作直接改 `tracking.status`，删除会级联去掉观看记录。成功之后 `revalidateMediaItems` 对聚合标签调用 `revalidateTag(..., "max")`（stale-while-revalidate：下次访问先回旧页并后台重建，避免硬过期阻塞冷渲染）；刚保存条目的 `media:item:<id>` 用 `updateTag`（read-your-writes），管理端立刻看到改动。首页继续与目录统计、站点地图都挂着 `media:lists`。管理端写入（`saveMedia`／批量列表／资料／报告）包在 `runRevalidationBatchAsync`（AsyncLocalStorage 按请求隔离）里，同一请求内多次失效对同一 tag 只调用一次；并发请求互不合并（`revalidateTag`／`updateTag` 必须在请求生命周期内同步调用，不做进程内短窗口合并）。查询受影响条目失败时退回 `revalidateAllMedia`，对 `media` 同样使用 `"max"` 并 `revalidatePath("/", "layout")`。手动「刷新缓存」走 `updateTag("media")`（read-your-writes，首次访问即新数据），与保存失败回退的 SWR 路径分开。绕过网站、直接在 Supabase 里改数据（例如用 SQL 或运维脚本改 `tracking`）不会触发失效；首页继续是 `revalidate: false`，会一直用旧进度直到标签失效，请在管理台点现有的「刷新缓存」。`withRetry` 不重试 SQLSTATE 57014（仅认错误对象的 `code === "57014"`，含嵌套 cause），避免超时风暴被放大。读路径 57014 在 Sentry 降为 warning 并按路由指纹合并；写路径超时保持 error。
 
 **目录页必须调用带标签的统计缓存**：`/movies`、`/shows`、`/albums`、`/books` 在渲染时至少各调用一次 `getCachedMovieStats`／`getCachedShowStats`／`getCachedAlbumStats`／`getCachedBookStats`。页面 Full Route Cache 靠这些 `unstable_cache` 挂上 `media:lists`；若改成直接查库或绕过缓存包装，保存后的标签失效就不会刷新该目录页。
 

@@ -24,6 +24,11 @@ vi.mock("@/lib/functions/cached-media", () => ({
   getCachedSeasonNextEpisodeNumber: vi.fn(),
 }));
 
+const skipFullRouteCacheForDegrade = vi.hoisted(() => vi.fn(async () => undefined));
+vi.mock("@/lib/functions/cache-degrade", () => ({
+  skipFullRouteCacheForDegrade: () => skipFullRouteCacheForDegrade(),
+}));
+
 import SeasonPage, {
   generateMetadata,
   generateStaticParams,
@@ -35,8 +40,18 @@ import {
   getCachedSeasonNextEpisodeNumber,
   getCachedSeasonsBySeriesId,
 } from "@/lib/functions/cached-media";
+import { MediaRepositoryError } from "@/lib/functions/media-repo";
 import { SITE_URL } from "@/lib/site";
 import { expectUn } from "./helpers/un-attrs";
+
+const reportHandledError = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/report-error", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/report-error")>();
+  return {
+    ...actual,
+    reportHandledError: (...args: unknown[]) => reportHandledError(...args),
+  };
+});
 
 const seriesId = "50000000-0000-4000-8000-000000000002";
 const seasonId = "50000000-0000-4000-8000-000000000003";
@@ -258,5 +273,38 @@ describe("SeasonPage", () => {
   it("季不存在时返回未找到", async () => {
     vi.mocked(getCachedSeasonEpisodes).mockResolvedValue(null);
     await expect(SeasonPage({ params: Promise.resolve({ id: seriesId, seasonId }) })).rejects.toThrow("NOT_FOUND");
+  });
+
+  it("MediaRepositoryError 时渲染降级页而不是抛 500，并退出 Full Route Cache", async () => {
+    reportHandledError.mockClear();
+    skipFullRouteCacheForDegrade.mockClear();
+    const boom = new MediaRepositoryError("fetch season summary", {
+      code: "57014",
+      message: "canceling statement due to statement timeout",
+    });
+    vi.mocked(getCachedSeasonEpisodes).mockRejectedValue(boom);
+
+    const { container } = render(await SeasonPage({ params: Promise.resolve({ id: seriesId, seasonId }) }));
+    expect(screen.getByRole("heading", { level: 1, name: "本季数据出了点问题" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /返回《城市信号》/ })).toHaveAttribute("href", `/shows/${seriesId}`);
+    expect(container.querySelector("header")).not.toBeInTheDocument();
+    expect(reportHandledError).toHaveBeenCalledWith("Season page failed:", boom);
+    expect(skipFullRouteCacheForDegrade).toHaveBeenCalledOnce();
+  });
+
+  it("generateMetadata 在 MediaRepositoryError 时降级标题并退出 Full Route Cache", async () => {
+    reportHandledError.mockClear();
+    skipFullRouteCacheForDegrade.mockClear();
+    const boom = new MediaRepositoryError("fetch seasons", {
+      code: "57014",
+      message: "canceling statement due to statement timeout",
+    });
+    vi.mocked(getCachedSeasonsBySeriesId).mockRejectedValue(boom);
+
+    await expect(generateMetadata({ params: Promise.resolve({ id: seriesId, seasonId }) })).resolves.toEqual({
+      title: "暂时无法加载",
+    });
+    expect(reportHandledError).toHaveBeenCalledWith("Season metadata failed:", boom);
+    expect(skipFullRouteCacheForDegrade).toHaveBeenCalledOnce();
   });
 });
