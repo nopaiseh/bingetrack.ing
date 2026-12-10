@@ -8,7 +8,7 @@ const getCachedMovieRows = vi.hoisted(() => vi.fn());
 const getCachedShowStats = vi.hoisted(() => vi.fn());
 const fetchMediaCardsServer = vi.hoisted(() => vi.fn());
 const getCachedReleaseYearStats = vi.hoisted(() => vi.fn());
-const getCachedTopMediaServer = vi.hoisted(() => vi.fn());
+const getCachedHomeTopMediaServer = vi.hoisted(() => vi.fn());
 const getCachedMediaDistributionsServer = vi.hoisted(() => vi.fn());
 const getCachedUpcomingReleasesServer = vi.hoisted(() => vi.fn());
 const getCachedHomeContinue = vi.hoisted(() => vi.fn());
@@ -34,7 +34,7 @@ vi.mock("@/lib/functions/cached-media", () => ({
   getCachedMovieRows: (...args: unknown[]) => getCachedMovieRows(...args),
   getCachedShowStats: (...args: unknown[]) => getCachedShowStats(...args),
   getCachedReleaseYearStats: (...args: unknown[]) => getCachedReleaseYearStats(...args),
-  getCachedTopMediaServer: (...args: unknown[]) => getCachedTopMediaServer(...args),
+  getCachedHomeTopMediaServer: (...args: unknown[]) => getCachedHomeTopMediaServer(...args),
   getCachedMediaDistributionsServer: (...args: unknown[]) => getCachedMediaDistributionsServer(...args),
   getCachedUpcomingReleasesServer: (...args: unknown[]) => getCachedUpcomingReleasesServer(...args),
   getCachedHomeContinue: (...args: unknown[]) => getCachedHomeContinue(...args),
@@ -69,7 +69,7 @@ function rejectAll(error: unknown = runtimeOutage) {
   getCachedShowStats.mockRejectedValue(error);
   fetchMediaCardsServer.mockRejectedValue(error);
   getCachedReleaseYearStats.mockRejectedValue(error);
-  getCachedTopMediaServer.mockRejectedValue(error);
+  getCachedHomeTopMediaServer.mockRejectedValue(error);
   getCachedMediaDistributionsServer.mockRejectedValue(error);
   getCachedUpcomingReleasesServer.mockRejectedValue(error);
   getCachedHomeContinue.mockRejectedValue(error);
