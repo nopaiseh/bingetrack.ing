@@ -5,8 +5,8 @@ import type { CurrentlyReadingCard } from "@/components/CurrentlyReadingRail";
 import type { ContinueListeningItem, ContinueWatchingItem, CurrentlyReadingItem } from "@/lib/continue-watching";
 import {
   getCachedHomeContinue,
+  getCachedHomeTopMediaServer,
   getCachedReleaseYearStats,
-  getCachedTopMediaServer,
   getCachedMediaDistributionsServer,
   getCachedUpcomingReleasesServer,
 } from "@/lib/functions/cached-media";
@@ -34,6 +34,12 @@ const EMPTY_DISTRIBUTIONS = buildMediaDistributions([]);
 const EMPTY_CARDS: MediaCard[] = [];
 const EMPTY_SUMMARY: Summary[] = [];
 const EMPTY_UPCOMING: UpcomingRelease[] = [];
+const EMPTY_HOME_TOP = {
+  movie: EMPTY_CARDS,
+  tv_show: EMPTY_CARDS,
+  album: EMPTY_CARDS,
+  book: EMPTY_CARDS,
+};
 const EMPTY_CONTINUE = {
   watching: [] as ContinueWatchingCard[],
   listening: [] as ContinueListeningCard[],
@@ -76,50 +82,34 @@ function currentlyReadingCards(items: readonly CurrentlyReadingItem[]): Currentl
   }));
 }
 
-/** 并行读取年度统计、榜单、分布、即将上映和继续；单块失败时降级该块，不拖垮整页。 */
+/** 有限并发读取年度统计、合并榜单、分布、即将上映和继续；单块失败时降级该块，不拖垮整页。 */
 export default async function HomePage() {
-  const [summary, topMovies, topSeries, topAlbums, topBooks, distributions, upcoming, continueBlocks] =
-    await loadSettledSections("home", [
-      { label: "release year stats", load: () => getCachedReleaseYearStats(), fallback: EMPTY_SUMMARY },
-      {
-        label: "top movies",
-        load: async () => (await getCachedTopMediaServer("movie", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-        fallback: EMPTY_CARDS,
+  const [summary, homeTop, distributions, upcoming, continueBlocks] = await loadSettledSections("home", [
+    { label: "release year stats", load: () => getCachedReleaseYearStats(), fallback: EMPTY_SUMMARY },
+    {
+      label: "top media",
+      load: async () => (await getCachedHomeTopMediaServer(TOP_MEDIA_LIMIT)) ?? EMPTY_HOME_TOP,
+      fallback: EMPTY_HOME_TOP,
+    },
+    {
+      label: "distributions",
+      load: () => getCachedMediaDistributionsServer(),
+      fallback: EMPTY_DISTRIBUTIONS,
+    },
+    { label: "upcoming", load: () => getCachedUpcomingReleasesServer(), fallback: EMPTY_UPCOMING },
+    {
+      label: "continue",
+      load: async () => {
+        const homeContinue = await getCachedHomeContinue();
+        return {
+          watching: continueWatchingCards(homeContinue.watching),
+          listening: continueListeningCards(homeContinue.listening),
+          reading: currentlyReadingCards(homeContinue.reading ?? []),
+        };
       },
-      {
-        label: "top series",
-        load: async () => (await getCachedTopMediaServer("tv_show", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-        fallback: EMPTY_CARDS,
-      },
-      {
-        label: "top albums",
-        load: async () => (await getCachedTopMediaServer("album", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-        fallback: EMPTY_CARDS,
-      },
-      {
-        label: "top books",
-        load: async () => (await getCachedTopMediaServer("book", null, TOP_MEDIA_LIMIT)) ?? EMPTY_CARDS,
-        fallback: EMPTY_CARDS,
-      },
-      {
-        label: "distributions",
-        load: () => getCachedMediaDistributionsServer(),
-        fallback: EMPTY_DISTRIBUTIONS,
-      },
-      { label: "upcoming", load: () => getCachedUpcomingReleasesServer(), fallback: EMPTY_UPCOMING },
-      {
-        label: "continue",
-        load: async () => {
-          const homeContinue = await getCachedHomeContinue();
-          return {
-            watching: continueWatchingCards(homeContinue.watching),
-            listening: continueListeningCards(homeContinue.listening),
-            reading: currentlyReadingCards(homeContinue.reading ?? []),
-          };
-        },
-        fallback: EMPTY_CONTINUE,
-      },
-    ]);
+      fallback: EMPTY_CONTINUE,
+    },
+  ]);
 
   const now = new Date();
 
@@ -128,10 +118,10 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(buildWebsiteJsonLd()) }} />
       <HomeDashboard
         summary={summary}
-        topMovies={topMovies}
-        topSeries={topSeries}
-        topAlbums={topAlbums}
-        topBooks={topBooks}
+        topMovies={homeTop.movie}
+        topSeries={homeTop.tv_show}
+        topAlbums={homeTop.album}
+        topBooks={homeTop.book}
         distributions={distributions}
         upcoming={upcoming}
         continueWatching={continueBlocks.watching}

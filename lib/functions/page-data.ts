@@ -4,6 +4,9 @@ import { skipFullRouteCacheForDegrade } from "@/lib/functions/cache-degrade";
 /** PostgREST：关系未进 schema cache（PGRST205）或函数缺失（PGRST202）。 */
 const MISSING_SCHEMA_CACHE_CODES = new Set(["PGRST205", "PGRST202"]);
 
+/** 首页等区块并行上限：冷渲染时避免 15–25 路查询同时打满 Postgres 触发 57014。 */
+export const PAGE_SECTION_CONCURRENCY = 3;
+
 /** 判断当前是否处于 `next build` 预渲染阶段。 */
 function isBuildPhase(): boolean {
   return process.env.NEXT_PHASE === "phase-production-build";
@@ -35,15 +38,49 @@ export type PageSection<T> = {
 };
 
 /**
- * 并行加载互不依赖的区块（Promise.allSettled）。
+ * 以固定并发跑一组异步任务，保留输入顺序。
+ * 用于页面区块加载，避免 Promise.allSettled 无上限打满数据库。
+ */
+export async function mapWithConcurrency<T, R>(
+  items: readonly T[],
+  concurrency: number,
+  mapper: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  if (items.length === 0) return [];
+  const limit = Math.max(1, Math.min(concurrency, items.length));
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (true) {
+      const index = nextIndex;
+      nextIndex += 1;
+      if (index >= items.length) return;
+      results[index] = await mapper(items[index], index);
+    }
+  }
+
+  await Promise.all(Array.from({ length: limit }, () => worker()));
+  return results;
+}
+
+/**
+ * 有限并发加载互不依赖的区块（内部仍产出 allSettled 语义）。
  * - 构建期：仅 PGRST205／PGRST202 用 fallback + console.warn；其它失败重新抛出。
  * - 运行期全部失败：抛出（保留 ISR 旧页）；部分失败：失败块用 fallback 并 connection() 退出 Full Route Cache。
  */
 export async function loadSettledSections<const T extends readonly unknown[]>(
   page: string,
   sections: { [K in keyof T]: PageSection<T[K]> },
+  concurrency: number = PAGE_SECTION_CONCURRENCY,
 ): Promise<{ [K in keyof T]: T[K] }> {
-  const settled = await Promise.allSettled(sections.map((section) => section.load()));
+  const settled = await mapWithConcurrency(sections, concurrency, async (section) => {
+    try {
+      return { status: "fulfilled" as const, value: await section.load() };
+    } catch (reason) {
+      return { status: "rejected" as const, reason };
+    }
+  });
 
   if (isBuildPhase()) {
     for (const result of settled) {

@@ -12,7 +12,12 @@ vi.mock("@/lib/report-error", async (importOriginal) => {
   return { ...actual, reportHandledError: vi.fn() };
 });
 vi.mock("@/lib/auth/server", () => ({ requireOwner: vi.fn() }));
-vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({
+  refresh: vi.fn(),
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  updateTag: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/admin/revalidate-media", () => ({
   affectedMediaIds: vi.fn(async (_db: unknown, ids: string[]) => ids),
@@ -216,7 +221,7 @@ describe("saveMedia 快速新增", () => {
   it("连续录入时留在当前页：刷新数据并返回新条目，不跳转", async () => {
     const result = await saveMedia({}, episodeForm({ after: "continue" }));
     expect(result).toEqual({ saved: true, id: saved });
-    expect(revalidateMediaItems).toHaveBeenCalledWith([saved]);
+    expect(revalidateMediaItems).toHaveBeenCalledWith([saved], { readYourWritesIds: [saved] });
     expect(refresh).toHaveBeenCalledOnce();
     expect(redirect).not.toHaveBeenCalled();
   });

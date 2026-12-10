@@ -359,6 +359,60 @@ describe("scrubSentrySpan", () => {
   });
 });
 
+describe("scrubSentryEvent 57014", () => {
+  it("读路径 Postgres 57014 降为 warning 并按路由统一 fingerprint", () => {
+    const event = {
+      type: undefined,
+      level: "error",
+      transaction: "GET /",
+      tags: { "db.code": "57014" },
+      exception: {
+        values: [{ type: "MediaRepositoryError", value: "Media repository operation failed: fetch top media" }],
+      },
+    } as Event;
+
+    scrubSentryEvent(event);
+    expect(event.level).toBe("warning");
+    expect(event.fingerprint).toEqual(["postgres-57014", "/"]);
+  });
+
+  it("写路径 Postgres 57014 保持／恢复为 error，仍统一 fingerprint", () => {
+    const event = {
+      type: undefined,
+      // 模拟 reportHandledError 误设 warning 后进入 beforeSend 的情况。
+      level: "warning",
+      transaction: "POST /manage/media",
+      request: { method: "POST", url: "https://bingetrack.ing/manage/media" },
+      tags: { "db.code": "57014" },
+      exception: {
+        values: [{ type: "Error", value: "canceling statement due to statement timeout" }],
+      },
+    } as Event;
+
+    scrubSentryEvent(event);
+    expect(event.level).toBe("error");
+    expect(event.fingerprint).toEqual(["postgres-57014", "/manage/media"]);
+  });
+
+  it("读路径显式 warning／info 不被 57014 降级覆盖", () => {
+    for (const level of ["warning", "info"] as const) {
+      const event = {
+        type: undefined,
+        level,
+        transaction: "GET /",
+        tags: { "db.code": "57014" },
+        exception: {
+          values: [{ type: "MediaRepositoryError", value: "statement timeout" }],
+        },
+      } as Event;
+
+      scrubSentryEvent(event);
+      expect(event.level).toBe(level);
+      expect(event.fingerprint).toEqual(["postgres-57014", "/"]);
+    }
+  });
+});
+
 describe("getSentryPrivacyHooks", () => {
   it("暴露 beforeSend / beforeSendSpan / beforeBreadcrumb，且不含 beforeSendTransaction", () => {
     const hooks = getSentryPrivacyHooks();

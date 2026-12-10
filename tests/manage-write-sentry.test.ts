@@ -6,14 +6,19 @@ import { requireOwner } from "@/lib/auth/server";
 import { reportHandledError } from "@/lib/report-error";
 import { SaveMusicMediaError, deleteMusicTree, saveMusicMedia } from "@/lib/admin/save-music-media";
 import { SaveBookMediaError, saveBookMedia } from "@/lib/admin/save-book-media";
-import { revalidateAllMedia } from "@/lib/admin/revalidate-media";
+import { updateTag } from "next/cache";
 
 vi.mock("@/lib/report-error", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/report-error")>();
   return { ...actual, reportHandledError: vi.fn() };
 });
 vi.mock("@/lib/auth/server", () => ({ requireOwner: vi.fn() }));
-vi.mock("next/cache", () => ({ refresh: vi.fn(), revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
+vi.mock("next/cache", () => ({
+  refresh: vi.fn(),
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+  updateTag: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/admin/revalidate-media", () => ({
   affectedMediaIds: vi.fn(async (_db: unknown, ids: string[]) => ids),
@@ -153,7 +158,7 @@ describe("manage 写入动作 Sentry 上报", () => {
   });
 
   it("manualRevalidateCache：未知错误上报", async () => {
-    vi.mocked(revalidateAllMedia).mockImplementationOnce(() => {
+    vi.mocked(updateTag).mockImplementationOnce(() => {
       throw new Error("tag failed");
     });
     await manualRevalidateCache();
