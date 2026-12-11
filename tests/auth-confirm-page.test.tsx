@@ -1,7 +1,6 @@
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { resetConfirmFromHashRetentionForTests } from "@/app/auth/confirm/ConfirmFromHash";
 
 const { verifyOtp, cookieSet } = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
@@ -46,7 +45,6 @@ describe("确认页", () => {
     verifyOtp.mockReset();
     cookieSet.mockReset();
     verifyOtp.mockResolvedValue({ error: null });
-    resetConfirmFromHashRetentionForTests();
     window.history.replaceState(null, "", "/");
   });
 
@@ -164,13 +162,17 @@ describe("确认页", () => {
     Object.defineProperty(window, "location", { configurable: true, value: original });
   });
 
-  it("Strict Mode 双挂载后仍保留已清空的 hash 凭证", async () => {
+  it("Strict Mode 下只准备一份确认表单，不跳到 authError", async () => {
     window.history.replaceState(null, "", "/auth/confirm#token_hash=strict-hash&type=magiclink&next=%2Fmanage");
     await renderConfirm({}, true);
+
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Continue / 继续登录" })).toBeInTheDocument();
     });
+
+    expect(window.location.href).not.toContain("authError");
     expect(window.location.hash).toBe("");
+    expect(document.querySelectorAll("form[action='/auth/confirm']")).toHaveLength(1);
     expect(document.querySelector("input[name='token_hash']")).toHaveValue("strict-hash");
     expect(document.querySelector("input[name='type']")).toHaveValue("magiclink");
     expect(document.querySelector("input[name='next']")).toHaveValue("/manage");

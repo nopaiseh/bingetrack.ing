@@ -5,7 +5,7 @@ import {
   readConfirmHash,
   readConfirmQuery,
   safeConfirmNext,
-} from "@/lib/auth/confirm-link";
+} from "@/lib/auth/confirm-params";
 
 describe("一次性登录回跳", () => {
   it("只接受精确的 /manage，其余都落到设置页", () => {

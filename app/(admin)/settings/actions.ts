@@ -1,7 +1,7 @@
 "use server";
 
 import { generateAdminMagicLink } from "@/lib/auth/admin-session";
-import { buildAgentConfirmUrl } from "@/lib/auth/confirm-link";
+import { buildAgentConfirmUrl } from "@/lib/auth/confirm-params";
 import { requireOwner } from "@/lib/auth/server";
 import { SITE_URL } from "@/lib/site";
 

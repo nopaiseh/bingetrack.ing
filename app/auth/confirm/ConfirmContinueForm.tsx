@@ -1,4 +1,4 @@
-import type { ConfirmNext, ConfirmType } from "@/lib/auth/confirm-link";
+import type { ConfirmNext, ConfirmType } from "@/lib/auth/confirm-params";
 
 /** 确认按钮表单：凭证只进 POST body，不走查询串。 */
 export function ConfirmContinueForm({
