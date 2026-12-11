@@ -172,8 +172,10 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
+      // 故意包含 _next/static、_next/image、favicon 等：裸域上这些也 308 到 www，不在 apex 提供资源。
+      // has.value 会被 Next 包成 ^…$ 正则，`.` 必须转义，否则会误匹配 bingetrackXing 一类主机名。
       source: "/:path*",
-      has: [{ type: "host", value: "bingetrack.ing" }],
+      has: [{ type: "host", value: "bingetrack\\.ing" }],
     },
     "/manage/:path*",
     "/settings/:path*",

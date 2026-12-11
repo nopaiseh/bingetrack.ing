@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { hostnameFromHostHeader, isApexHostname, redirectApexToWww, WWW_ORIGIN } from "@/lib/apex-redirect";
 import { HSTS_HEADER_VALUE } from "@/lib/csp";
-import { proxy } from "@/proxy";
+import { config as proxyConfig, proxy } from "@/proxy";
 
 const ctx = vi.hoisted(() => ({
   getClaims: vi.fn(),
@@ -120,5 +120,28 @@ describe("proxy 裸域早退", () => {
     const response = await proxy(requestAt("https://www.bingetrack.ing/manage"));
     expect(response.status).not.toBe(308);
     expect(ctx.createServerClient).toHaveBeenCalled();
+  });
+
+  it("apex 上 /_next/static 也 308 到 www 并带完整 HSTS", async () => {
+    const response = await proxy(requestAt("https://bingetrack.ing/_next/static/x.js"));
+    expect(response.status).toBe(308);
+    expect(response.headers.get("location")).toBe(`${WWW_ORIGIN}/_next/static/x.js`);
+    expect(response.headers.get("strict-transport-security")).toBe(HSTS_HEADER_VALUE);
+    expect(ctx.createServerClient).not.toHaveBeenCalled();
+  });
+});
+
+describe("proxy matcher apex host", () => {
+  it("has.host value 转义了点号（Next 再包成 ^…$）", () => {
+    const apex = proxyConfig.matcher.find(
+      (entry): entry is { source: string; has: { type: string; value: string }[] } =>
+        typeof entry === "object" && entry !== null && "has" in entry,
+    );
+    expect(apex).toBeTruthy();
+    expect(apex!.source).toBe("/:path*");
+    expect(apex!.has).toEqual([{ type: "host", value: "bingetrack\\.ing" }]);
+    // 未转义时 RegExp(`^${value}$`) 会把 `.` 当任意字符；转义后只匹配字面点。
+    expect(new RegExp(`^${apex!.has[0]!.value}$`).test("bingetrack.ing")).toBe(true);
+    expect(new RegExp(`^${apex!.has[0]!.value}$`).test("bingetrackXing")).toBe(false);
   });
 });
