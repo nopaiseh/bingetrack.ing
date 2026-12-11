@@ -4,23 +4,29 @@ import { NextResponse } from "next/server";
 import { hasSupabaseAuthCookie, isSupabaseAuthSessionCookie } from "@/lib/auth/session-cookie";
 import { reportHandledError } from "@/lib/report-error";
 
-/** 分类计数（`count=only`）与列表请求各自的防火墙规则 ID／窗口／上限；规则本身在 Vercel 防火墙配置。 */
+/**
+ * 分类计数（`count=only`）与列表请求各自的防火墙规则 ID 与窗口；
+ * 真正限流阈值在 Vercel 防火墙控制台配置（此处 `limit` 仅作文档参考，`windowSeconds` 用于 `Retry-After`）。
+ */
 export const MEDIA_RATE_LIMITS = {
   count: { id: "media-count", windowSeconds: 60, limit: 20 },
   list: { id: "media-list", windowSeconds: 60, limit: 60 },
 } as const;
 
-/** 其余公开 API 与非生产认证入口的防火墙规则；规则未在 Vercel 控制台启用时按 not-found 放行。 */
+/**
+ * 其余公开 API 与非生产认证入口的防火墙规则 ID 与 `Retry-After` 窗口；
+ * 真正阈值须在 Vercel 防火墙控制台新建同名规则后生效（建议 60s 内：top-media 60、season-episodes 60、agent-login 10），
+ * 控制台未建规则前 SDK 返回 `not-found` 并放行。
+ */
 export const EXTRA_RATE_LIMITS = {
-  topMedia: { id: "top-media", windowSeconds: 60, limit: 60 },
-  seasonEpisodes: { id: "season-episodes", windowSeconds: 60, limit: 60 },
-  agentLogin: { id: "agent-login", windowSeconds: 60, limit: 10 },
+  topMedia: { id: "top-media", windowSeconds: 60 },
+  seasonEpisodes: { id: "season-episodes", windowSeconds: 60 },
+  agentLogin: { id: "agent-login", windowSeconds: 60 },
 } as const;
 
 export type RateLimitRule = {
   readonly id: string;
   readonly windowSeconds: number;
-  readonly limit: number;
 };
 
 const RATE_LIMIT_TIMEOUT_MS = 1000;

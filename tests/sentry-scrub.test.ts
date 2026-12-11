@@ -76,7 +76,9 @@ describe("scrubSentryEvent", () => {
           Referer: `https://www.bingetrack.ing/auth/confirm?token_hash=${SECRET}`,
           Authorization: "Bearer super-secret-jwt",
           Cookie: "sb-auth-token=secret-cookie",
+          "X-Api-Key": "secret-api-key",
           "X-Supabase-Api-Key": "secret-key",
+          "X-Vercel-Oidc-Token": "secret-oidc-token",
           "User-Agent": "vitest",
         },
       },
@@ -115,7 +117,9 @@ describe("scrubSentryEvent", () => {
     expect(event.request?.headers?.Referer).toBe("https://www.bingetrack.ing/auth/confirm");
     expect(event.request?.headers?.Authorization).toBeUndefined();
     expect(event.request?.headers?.Cookie).toBeUndefined();
+    expect(event.request?.headers?.["X-Api-Key"]).toBeUndefined();
     expect(event.request?.headers?.["X-Supabase-Api-Key"]).toBeUndefined();
+    expect(event.request?.headers?.["X-Vercel-Oidc-Token"]).toBeUndefined();
     expect(event.request?.headers?.["User-Agent"]).toBe("vitest");
     expect(event.transaction).toBe("GET /auth/confirm?type=magiclink");
     expect(event.breadcrumbs?.[0]?.data?.to).toBe("/auth/confirm?type=invite");

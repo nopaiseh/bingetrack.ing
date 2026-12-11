@@ -12,7 +12,9 @@ const SENSITIVE_HEADER_KEYS = new Set([
   "cookie",
   "set-cookie",
   "apikey",
+  "x-api-key",
   "x-supabase-api-key",
+  "x-vercel-oidc-token",
 ]);
 
 /**
