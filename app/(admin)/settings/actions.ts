@@ -1,6 +1,7 @@
 "use server";
 
 import { generateAdminMagicLink } from "@/lib/auth/admin-session";
+import { buildAgentConfirmUrl } from "@/lib/auth/confirm-link";
 import { requireOwner } from "@/lib/auth/server";
 import { SITE_URL } from "@/lib/site";
 
@@ -9,6 +10,7 @@ export type AgentLinkResult = { url?: string; error?: string };
 /**
  * 为已通过 Passkey 认证的站长生成一条用完即焚的一次性登录链接，
  * 供 Grok Bot 云端浏览器直接打开并进入 /manage。
+ * 凭证放在 URL # fragment，不会随请求发到服务器。
  */
 export async function createAgentLoginLink(): Promise<AgentLinkResult> {
   // 身份校验放在 try 之外，保证未登录时的重定向正常抛出。
@@ -29,11 +31,7 @@ export async function createAgentLoginLink(): Promise<AgentLinkResult> {
       };
     }
     const origin = new URL(SITE_URL).origin;
-    const confirmUrl = new URL("/auth/confirm", origin);
-    confirmUrl.searchParams.set("token_hash", link.hashedToken);
-    confirmUrl.searchParams.set("type", "magiclink");
-    confirmUrl.searchParams.set("next", "/manage");
-    return { url: confirmUrl.toString() };
+    return { url: buildAgentConfirmUrl(origin, link.hashedToken) };
   } catch {
     return { error: "生成一次性登录链接失败，请稍后重试。" };
   }
