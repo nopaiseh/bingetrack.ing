@@ -1,11 +1,42 @@
 "use client";
 
 import { useState } from "react";
-import { getAuthBrowser } from "@/lib/auth/browser";
 import StatusModal from "../manage/StatusModal";
-import { createAgentLoginLink } from "./actions";
+import {
+  beginPasskeyReauthentication,
+  beginPasskeyRegistration,
+  createAgentLoginLink,
+  deletePasskeyAfterReauth,
+  finishPasskeyRegistration,
+  renamePasskey,
+  type PasskeyKey,
+} from "./actions";
 
-type Key = { id: string; friendly_name?: string; created_at: string; last_used_at?: string };
+type Key = PasskeyKey;
+
+async function runBrowserRegistration(challengeId: string, options: unknown) {
+  const webauthn = await import("@/lib/auth/webauthn-browser");
+  if (!webauthn.browserSupportsWebAuthn()) throw new Error("unsupported");
+  const publicKey = webauthn.deserializeCredentialCreationOptions(options as never);
+  const { data: credential, error } = await webauthn.createCredential({ publicKey });
+  if (error || !credential) throw error ?? new Error("create");
+  return {
+    challengeId,
+    credential: webauthn.serializeCredentialCreationResponse(credential),
+  };
+}
+
+async function runBrowserAuthentication(challengeId: string, options: unknown) {
+  const webauthn = await import("@/lib/auth/webauthn-browser");
+  if (!webauthn.browserSupportsWebAuthn()) throw new Error("unsupported");
+  const publicKey = webauthn.deserializeCredentialRequestOptions(options as never);
+  const { data: credential, error } = await webauthn.getCredential({ publicKey });
+  if (error || !credential) throw error ?? new Error("get");
+  return {
+    challengeId,
+    credential: webauthn.serializeCredentialRequestResponse(credential),
+  };
+}
 
 /** 管理本人凭证；删除前重新验证并保留最后一个凭证，降低误锁账号风险。 */
 export default function PasskeySettings({ initialKeys, initialError }: { initialKeys: Key[]; initialError: string }) {
@@ -59,14 +90,16 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
     );
   }
   /** 执行凭证变更并刷新列表，任何失败都保留当前页面。 */
-  async function run(operation: () => Promise<void>) {
+  async function run(operation: () => Promise<Key[] | null>) {
     setBusy(true);
     notify("", "error");
     try {
-      await operation();
-      const { data, error } = await getAuthBrowser().auth.passkey.list();
-      if (error) throw error;
-      setKeys(data ?? []);
+      const next = await operation();
+      if (!next) {
+        notify("操作未完成，请重试；如取消了设备验证，凭证不会被更改。", "error");
+        return;
+      }
+      setKeys(next);
       notify("凭证已更新。", "success");
     } catch {
       notify("操作未完成，请重试；如取消了设备验证，凭证不会被更改。", "error");
@@ -77,8 +110,12 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
   /** 唤起操作系统创建新凭证。 */
   async function add() {
     await run(async function register() {
-      const { error } = await getAuthBrowser().auth.registerPasskey();
-      if (error) throw error;
+      const challenge = await beginPasskeyRegistration();
+      if (challenge.error || !challenge.challengeId || challenge.options == null) return null;
+      const finished = await runBrowserRegistration(challenge.challengeId, challenge.options);
+      const result = await finishPasskeyRegistration(finished);
+      if (result.error || !result.keys) return null;
+      return result.keys;
     });
   }
   /** 重新验证当前账号后删除指定凭证。 */
@@ -86,13 +123,12 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
     if (keys.length < 2 || !window.confirm(`移除「${key.friendly_name || "Passkey"}」？请确认另一个凭证可以使用。`))
       return;
     await run(async function revoke() {
-      const db = getAuthBrowser();
-      const before = await db.auth.getUser();
-      if (before.error || !before.data.user) throw new Error("未登录");
-      const verified = await db.auth.signInWithPasskey();
-      if (verified.error || verified.data.user?.id !== before.data.user.id) throw new Error("身份不匹配");
-      const { error } = await db.auth.passkey.delete({ passkeyId: key.id });
-      if (error) throw error;
+      const challenge = await beginPasskeyReauthentication();
+      if (challenge.error || !challenge.challengeId || challenge.options == null) return null;
+      const assertion = await runBrowserAuthentication(challenge.challengeId, challenge.options);
+      const result = await deletePasskeyAfterReauth({ ...assertion, passkeyId: key.id });
+      if (result.error || !result.keys) return null;
+      return result.keys;
     });
   }
   /** 用表单提供的名称更新凭证标签。 */
@@ -103,10 +139,15 @@ export default function PasskeySettings({ initialKeys, initialError }: { initial
       return;
     }
     await run(async function update() {
-      const { error } = await getAuthBrowser().auth.passkey.update({ passkeyId: String(form.get("id")), friendlyName });
-      if (error) throw error;
+      const result = await renamePasskey({
+        passkeyId: String(form.get("id")),
+        friendlyName,
+      });
+      if (result.error || !result.keys) return null;
+      return result.keys;
     });
   }
+
   return (
     <div un-space="y-6">
       <div un-flex="~ wrap" un-items="center" un-justify="between" un-gap="4">

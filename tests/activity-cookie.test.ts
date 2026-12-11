@@ -176,9 +176,11 @@ describe("活动 Cookie 签名", () => {
     expect(skipsIdleEnforcement("GET", "/auth/dev-login")).toBe(true);
     expect(skipsIdleEnforcement("POST", "/auth/agent-login")).toBe(true);
     expect(skipsIdleEnforcement("GET", "/auth/session")).toBe(true);
+    expect(skipsIdleEnforcement("POST", "/auth/passkey")).toBe(true);
     expect(skipsIdleEnforcement("GET", "/manage")).toBe(false);
     expect(skipsIdleEnforcement("GET", "/auth/activity")).toBe(false);
     expect(skipsIdleEnforcement("POST", "/auth/session")).toBe(false);
+    expect(skipsIdleEnforcement("GET", "/auth/passkey")).toBe(false);
     expect(skipsIdleEnforcement("POST", "/auth/logout")).toBe(false);
     expect(skipsIdleEnforcement("POST", "/manage")).toBe(false);
   });

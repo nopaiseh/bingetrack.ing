@@ -16,7 +16,7 @@ test("ignores PKCE verifiers and unrelated cookies", () => {
   expect(isSupabaseAuthSessionCookie("")).toBe(false);
 });
 
-test("finds a session cookie inside a document.cookie string", () => {
+test("finds a session cookie inside a Cookie header string", () => {
   expect(hasSupabaseAuthCookie("")).toBe(false);
   expect(hasSupabaseAuthCookie("theme=dark")).toBe(false);
   expect(hasSupabaseAuthCookie("sb-example-auth-token-code-verifier=abc")).toBe(false);

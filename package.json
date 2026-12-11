@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@sentry/nextjs": "11.23.0",
+    "@supabase/auth-js": "2.120.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "@vercel/firewall": "1.2.6",

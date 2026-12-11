@@ -7,6 +7,7 @@ import {
   verifyActivityCookie,
 } from "@/lib/auth/activity-cookie";
 import { isSupabaseAuthSessionCookie } from "@/lib/auth/session-cookie";
+import { withAuthSessionCookieFlags } from "@/lib/auth/session-cookie-flags";
 import { buildAdminContentSecurityPolicy, shouldApplyAdminNonceCsp } from "@/lib/csp";
 import { isMediaId } from "@/lib/functions/media-id";
 import { PUBLIC_DETAIL_PATH_PATTERN, PUBLIC_SEASON_PATH_PATTERN } from "@/lib/media-types";
@@ -143,7 +144,9 @@ export async function proxy(request: NextRequest) {
         const forwarded = values.filter((cookie) => cookie.name !== ACTIVITY_COOKIE);
         for (const { name, value } of forwarded) request.cookies.set(name, value);
         response = adminCsp ? nextWithAdminCsp(request, adminCsp) : NextResponse.next({ request });
-        for (const { name, value, options } of forwarded) response.cookies.set(name, value, options);
+        for (const { name, value, options } of forwarded) {
+          response.cookies.set(name, value, withAuthSessionCookieFlags(options));
+        }
       },
     },
   });
