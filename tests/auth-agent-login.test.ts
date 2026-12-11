@@ -252,7 +252,8 @@ describe("Agent 专属口令登录 (/auth/agent-login)", () => {
       email: "owner@example.com",
     });
     expect(result.error).toBeUndefined();
-    expect(result.url).toContain("/auth/confirm?token_hash=one-time-hash-999&type=magiclink&next=%2Fmanage");
+    expect(result.url).toContain("/auth/confirm#token_hash=one-time-hash-999&type=magiclink&next=%2Fmanage");
+    expect(result.url).not.toContain("?token_hash=");
   });
 
   it("createAgentLoginLink 在缺少密钥或生成失败时返回原来的错误", async () => {

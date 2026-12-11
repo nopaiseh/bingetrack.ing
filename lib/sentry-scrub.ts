@@ -68,21 +68,29 @@ export function mentionsHibpHost(value: unknown): boolean {
 }
 
 /**
- * 从 URL、带查询串的路径，或单独的查询串中去掉 token_hash、token 和 code；
+ * 从 URL、带查询串的路径、# fragment，或单独的查询串中去掉 token_hash、token 和 code；
  * 同时打码 HIBP range 的 SHA-1 前缀。没有这些内容时原样返回。
  */
 export function scrubSensitiveUrl(value: string): string {
   const withHibp = scrubHibpRangeUrl(value);
-  const question = withHibp.indexOf("?");
+  const hashIdx = withHibp.indexOf("#");
+  const beforeHash = hashIdx === -1 ? withHibp : withHibp.slice(0, hashIdx);
+  const rawFragment = hashIdx === -1 ? null : withHibp.slice(hashIdx + 1);
+
+  let base = beforeHash;
+  const question = base.indexOf("?");
   if (question === -1) {
-    return looksLikeBareQuery(withHibp) ? stripQuery(withHibp) : withHibp;
+    if (looksLikeBareQuery(base)) base = stripQuery(base);
+  } else {
+    const query = base.slice(question + 1);
+    const stripped = stripQuery(query);
+    base = `${base.slice(0, question)}${stripped ? `?${stripped}` : ""}`;
   }
-  const hash = withHibp.indexOf("#", question);
-  const query = hash === -1 ? withHibp.slice(question + 1) : withHibp.slice(question + 1, hash);
-  const stripped = stripQuery(query);
-  if (stripped === query) return withHibp;
-  const suffix = hash === -1 ? "" : withHibp.slice(hash);
-  return `${withHibp.slice(0, question)}${stripped ? `?${stripped}` : ""}${suffix}`;
+
+  if (rawFragment === null) return base;
+  const strippedFragment = stripQuery(rawFragment);
+  if (!strippedFragment) return base;
+  return `${base}#${strippedFragment}`;
 }
 
 function scrubQueryValue(

@@ -2,6 +2,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+vi.mock("server-only", () => ({}));
+
 const { verifyOtp, cookieSet } = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
   cookieSet: vi.fn(),

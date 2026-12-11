@@ -15,12 +15,24 @@ const HIBP_PREFIX = "A93D7";
 const HIBP_URL = `https://api.pwnedpasswords.com/range/${HIBP_PREFIX}`;
 
 describe("scrubSensitiveUrl", () => {
-  it("去掉 URL 里的 token_hash、token 和 code，保留其他参数和 hash", () => {
+  it("去掉 URL 里的 token_hash、token 和 code，保留其他参数和无关 hash", () => {
     expect(
       scrubSensitiveUrl(
         `https://www.bingetrack.ing/auth/confirm?token_hash=${SECRET}&type=magiclink&next=%2Fmanage&code=${SECRET}&token=${SECRET}#done`,
       ),
     ).toBe("https://www.bingetrack.ing/auth/confirm?type=magiclink&next=%2Fmanage#done");
+  });
+
+  it("去掉 URL fragment 里的 token_hash、token 和 code", () => {
+    expect(
+      scrubSensitiveUrl(
+        `https://www.bingetrack.ing/auth/confirm#token_hash=${SECRET}&type=magiclink&next=%2Fmanage&code=${SECRET}&token=${SECRET}`,
+      ),
+    ).toBe("https://www.bingetrack.ing/auth/confirm#type=magiclink&next=%2Fmanage");
+    expect(scrubSensitiveUrl(`/auth/confirm#token_hash=${SECRET}`)).toBe("/auth/confirm");
+    expect(scrubSensitiveUrl(`GET /auth/confirm?next=%2Fmanage#token_hash=${SECRET}&type=magiclink`)).toBe(
+      "GET /auth/confirm?next=%2Fmanage#type=magiclink",
+    );
   });
 
   it("相对路径只剩敏感参数时不再留下问号", () => {

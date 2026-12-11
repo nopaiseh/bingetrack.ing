@@ -1,47 +1,15 @@
 import "server-only";
 
-/** 后台一次性链接只接受这两种类型；其余类型一律视为无效，不调用验证。 */
-const CONFIRM_TYPES = ["magiclink", "invite"] as const;
-
-export type ConfirmType = (typeof CONFIRM_TYPES)[number];
-
-function isConfirmType(value: string): value is ConfirmType {
-  return (CONFIRM_TYPES as readonly string[]).includes(value);
-}
-
-export type ConfirmNext = "/settings" | "/manage";
-
-export type ConfirmQuery = { ok: true; tokenHash: string; type: ConfirmType; next: ConfirmNext } | { ok: false };
-
-type QueryValue = string | string[] | null | undefined;
-
-/** 与 URLSearchParams.get 一样只取第一个值，并忽略空白。 */
-function firstValue(value: QueryValue): string | null {
-  const picked = Array.isArray(value) ? value[0] : value;
-  if (typeof picked !== "string") return null;
-  const trimmed = picked.trim();
-  return trimmed ? trimmed : null;
-}
-
-/**
- * 回跳只允许精确的 /manage。其他值（包括外部地址、协议相对路径和 /settings 以外的站内路径）
- * 都落到 /settings，避免把一次性登录做成开放重定向。
- */
-export function safeConfirmNext(next: string | null): ConfirmNext {
-  return next === "/manage" ? "/manage" : "/settings";
-}
-
-/** 从查询串或表单字段读取一次性凭证。类型或 token 不合法时不返回可验证的数据。 */
-export function readConfirmQuery(input: {
-  token_hash?: QueryValue;
-  type?: QueryValue;
-  next?: QueryValue;
-}): ConfirmQuery {
-  const tokenHash = firstValue(input.token_hash);
-  const type = firstValue(input.type);
-  if (!tokenHash || !type || !isConfirmType(type)) return { ok: false };
-  return { ok: true, tokenHash, type, next: safeConfirmNext(firstValue(input.next)) };
-}
+export {
+  buildAgentConfirmUrl,
+  hasConfirmCredentials,
+  readConfirmHash,
+  readConfirmQuery,
+  safeConfirmNext,
+  type ConfirmNext,
+  type ConfirmQuery,
+  type ConfirmType,
+} from "@/lib/auth/confirm-params";
 
 type OriginRequest = {
   headers: { get(name: string): string | null };

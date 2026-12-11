@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
@@ -34,9 +35,9 @@ vi.mock("@/lib/auth/server", () => ({
 
 import ConfirmPage, { metadata } from "@/app/auth/confirm/page";
 
-async function renderConfirm(query: Record<string, string | string[]>) {
+async function renderConfirm(query: Record<string, string | string[]>, strict = false) {
   const view = await ConfirmPage({ searchParams: Promise.resolve(query) });
-  return render(view);
+  return render(strict ? <StrictMode>{view}</StrictMode> : view);
 }
 
 describe("确认页", () => {
@@ -44,6 +45,7 @@ describe("确认页", () => {
     verifyOtp.mockReset();
     cookieSet.mockReset();
     verifyOtp.mockResolvedValue({ error: null });
+    window.history.replaceState(null, "", "/");
   });
 
   it("GET 不调用 verifyOtp，也不写登录 Cookie", async () => {
@@ -99,6 +101,81 @@ describe("确认页", () => {
     expect(document.querySelector("input[name='token_hash']")).toHaveValue("test");
     expect(document.querySelector("input[name='type']")).toHaveValue("magiclink");
     expect(verifyOtp).not.toHaveBeenCalled();
-    window.history.replaceState(null, "", "/");
+  });
+
+  it("无查询串时从 hash 读取凭证、立刻清空 hash，表单仍 POST 到 /auth/confirm", async () => {
+    window.history.replaceState(null, "", "/auth/confirm#token_hash=hash-from-fragment&type=magiclink&next=%2Fmanage");
+    await renderConfirm({});
+    expect(verifyOtp).not.toHaveBeenCalled();
+
+    await waitFor(() => {
+      expect(window.location.hash).toBe("");
+      expect(screen.getByRole("button", { name: "Continue / 继续登录" })).toBeInTheDocument();
+    });
+
+    expect(window.location.pathname).toBe("/auth/confirm");
+    expect(window.location.search).toBe("");
+    const form = screen.getByRole("button", { name: "Continue / 继续登录" }).closest("form");
+    expect(form).toHaveAttribute("method", "post");
+    expect(form).toHaveAttribute("action", "/auth/confirm");
+    expect(form?.querySelector("input[name='token_hash']")).toHaveValue("hash-from-fragment");
+    expect(form?.querySelector("input[name='type']")).toHaveValue("magiclink");
+    expect(form?.querySelector("input[name='next']")).toHaveValue("/manage");
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("hash 里的绝对/协议相对 next 不会写进表单", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/auth/confirm#token_hash=hash&type=magiclink&next=https%3A%2F%2Fevil.example",
+    );
+    await renderConfirm({});
+    await waitFor(() => {
+      expect(document.querySelector("input[name='next']")).toHaveValue("/settings");
+    });
+    expect(document.body.innerHTML).not.toContain("evil.example");
+    expect(window.location.hash).toBe("");
+  });
+
+  it("无效或空 hash 会跳到登录错误页，且不验证", async () => {
+    const replace = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: {
+        ...original,
+        hash: "#token_hash=bad&type=signup",
+        pathname: "/auth/confirm",
+        search: "",
+        replace,
+      },
+    });
+
+    await renderConfirm({});
+    await waitFor(() => {
+      expect(replace).toHaveBeenCalledWith("/?authError=link");
+    });
+    expect(verifyOtp).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: "Continue / 继续登录" })).not.toBeInTheDocument();
+
+    Object.defineProperty(window, "location", { configurable: true, value: original });
+  });
+
+  it("Strict Mode 下只准备一份确认表单，不跳到 authError", async () => {
+    window.history.replaceState(null, "", "/auth/confirm#token_hash=strict-hash&type=magiclink&next=%2Fmanage");
+    await renderConfirm({}, true);
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Continue / 继续登录" })).toBeInTheDocument();
+    });
+
+    expect(window.location.href).not.toContain("authError");
+    expect(window.location.hash).toBe("");
+    expect(document.querySelectorAll("form[action='/auth/confirm']")).toHaveLength(1);
+    expect(document.querySelector("input[name='token_hash']")).toHaveValue("strict-hash");
+    expect(document.querySelector("input[name='type']")).toHaveValue("magiclink");
+    expect(document.querySelector("input[name='next']")).toHaveValue("/manage");
+    expect(verifyOtp).not.toHaveBeenCalled();
   });
 });
