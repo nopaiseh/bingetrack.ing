@@ -62,7 +62,7 @@ describe("sitemap", () => {
     expect(connection).toHaveBeenCalledTimes(1);
   });
 
-  it("构建期 57014 时退回固定页面并退出 Full Route Cache，不阻断构建", async () => {
+  it("构建期 57014 时退回固定页面并 connection() 退出 Full Route Cache，不阻断构建", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(getCachedSitemapMediaEntries).mockRejectedValue({
@@ -78,6 +78,8 @@ describe("sitemap", () => {
       `${SITE_URL}/books`,
     ]);
     expect(warn).toHaveBeenCalled();
+    expect(String(warn.mock.calls[0]?.[0])).toContain("[build-degrade]");
+    // 必须 opt out：sitemap revalidate=false，否则会把仅含固定页的空地图写入静态产物。
     expect(connection).toHaveBeenCalledTimes(1);
   });
 
