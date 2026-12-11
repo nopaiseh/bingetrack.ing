@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ACTIVITY_COOKIE, verifyActivityCookie } from "@/lib/auth/activity-cookie";
 import { clearActivityCookie } from "@/lib/auth/activity-store";
+import { withAuthSessionCookieFlags } from "@/lib/auth/session-cookie-flags";
 
 /** 每次请求创建独立认证客户端，避免在用户之间共享会话。 */
 export async function getAuthServer() {
@@ -16,7 +17,9 @@ export async function getAuthServer() {
       /** Server Component 不能写 Cookie；该场景由 Proxy 刷新。 */
       setAll(values) {
         try {
-          for (const { name, value, options } of values) jar.set(name, value, options);
+          for (const { name, value, options } of values) {
+            jar.set(name, value, withAuthSessionCookieFlags(options));
+          }
         } catch {
           // Server Component 的只读 Cookie 写入由 Proxy 接管。
         }

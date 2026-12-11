@@ -16,14 +16,6 @@ import { fetchSessionStatusWithRetry } from "@/lib/auth/session-status";
 
 const REPORT_PREFIX = "bingetrack:activity-report:v1:";
 
-/**
- * 按需加载浏览器认证客户端。
- * 仅在服务端登出请求失败时清本地可读会话；导航与空闲状态不依赖浏览器 supabase 会话。
- */
-function loadAuthBrowser() {
-  return import("./browser").then((mod) => mod.getAuthBrowser());
-}
-
 function rememberReport(userId: string, now: number) {
   try {
     localStorage.setItem(`${REPORT_PREFIX}${userId}`, String(now));
@@ -69,8 +61,9 @@ export function isSameSitePath(target: string): boolean {
 export function logoutEverywhere(target = "/") {
   const next = isSameSitePath(target) ? target : "/";
   clearIdleSession(IDLE_SESSION_KEY);
+  // HttpOnly 会话只能由服务端 signOut 清除；浏览器侧无法再写 sb- Cookie。
   void fetch("/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" })
-    .catch(() => loadAuthBrowser().then((db) => db.auth.signOut({ scope: "local" })))
+    .catch(() => undefined)
     .finally(() => {
       replaceDocument(next);
     });

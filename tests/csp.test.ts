@@ -60,6 +60,8 @@ describe("shouldApplyAdminNonceCsp", () => {
     expect(shouldApplyAdminNonceCsp("/auth/agent-login")).toBe(true);
     expect(shouldApplyAdminNonceCsp("/auth/dev-login")).toBe(true);
     expect(shouldApplyAdminNonceCsp("/auth/activity")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/session")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/passkey")).toBe(true);
   });
 
   it("前缀下未匹配路径不用 nonce CSP，以免静态 404 脚本被拦", () => {
