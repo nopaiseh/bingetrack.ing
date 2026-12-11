@@ -5,6 +5,7 @@ import {
   buildContentSecurityPolicy,
   HSTS_HEADER_VALUE,
   isAdminCspPath,
+  shouldApplyAdminNonceCsp,
   supabaseConnectOrigin,
   THEME_INIT_SCRIPT_SHA256,
 } from "@/lib/csp";
@@ -40,6 +41,34 @@ describe("isAdminCspPath", () => {
     expect(isAdminCspPath("/movies/1")).toBe(false);
     expect(isAdminCspPath("/management")).toBe(false);
     expect(isAdminCspPath("/authorize")).toBe(false);
+  });
+});
+
+describe("shouldApplyAdminNonceCsp", () => {
+  it("对已知管理／认证路由下发 nonce CSP", () => {
+    expect(shouldApplyAdminNonceCsp("/manage")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/manage/media/new")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/manage/media/50000000-0000-4000-8000-000000000001")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/manage/reports")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/manage/reports/similar-people")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/manage/references/people")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/manage/references/people/new")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/settings")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/confirm")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/logout")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/agent-login")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/dev-login")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/activity")).toBe(true);
+  });
+
+  it("前缀下未匹配路径不用 nonce CSP，以免静态 404 脚本被拦", () => {
+    expect(shouldApplyAdminNonceCsp("/manage/not-a-real-section")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/manage/media")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/manage/references")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/settings/nope")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/auth/unknown")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/search")).toBe(false);
   });
 });
 

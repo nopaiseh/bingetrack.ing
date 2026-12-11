@@ -7,7 +7,7 @@ import {
   verifyActivityCookie,
 } from "@/lib/auth/activity-cookie";
 import { isSupabaseAuthSessionCookie } from "@/lib/auth/session-cookie";
-import { buildAdminContentSecurityPolicy, isAdminCspPath } from "@/lib/csp";
+import { buildAdminContentSecurityPolicy, shouldApplyAdminNonceCsp } from "@/lib/csp";
 import { isMediaId } from "@/lib/functions/media-id";
 import { PUBLIC_DETAIL_PATH_PATTERN, PUBLIC_SEASON_PATH_PATTERN } from "@/lib/media-types";
 import { sentryIngestOrigin } from "@/lib/sentry-dsn";
@@ -130,7 +130,8 @@ export async function proxy(request: NextRequest) {
   if (confirmPost) return confirmPost;
 
   // 本请求唯一 CSP 源：nonce 与 header 只生成一次；后续刷新 Cookie 重建响应时复用同一份。
-  const adminCsp = isAdminCspPath(request.nextUrl.pathname) ? createAdminCsp() : null;
+  // 未匹配的管理区前缀走公开 CSP（静态 404）；已知路由才下发 nonce CSP。
+  const adminCsp = shouldApplyAdminNonceCsp(request.nextUrl.pathname) ? createAdminCsp() : null;
 
   let response = adminCsp ? nextWithAdminCsp(request, adminCsp) : NextResponse.next({ request });
   const db = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

@@ -28,7 +28,7 @@
 ### 安全响应头（CSP 与 HSTS）
 
 - **公开页**：`next.config.ts` 静态下发公开 CSP（`script-src` 含 `'unsafe-inline'`，另用 `script-src-attr 'none'`），以保留 ISR／CDN 缓存；生产环境同时下发 HSTS：`max-age=31536000; includeSubDomains; preload`（见 `lib/csp.ts` 的 `HSTS_HEADER_VALUE`）。
-- **管理区与认证**（`/manage`、`/settings`、`/auth`）：`proxy.ts` 按请求生成 nonce，响应使用 `'nonce-…' 'strict-dynamic'`（不含 `'unsafe-inline'`）。根布局主题脚本用固定 `sha256-…` 放行。`app/not-found.tsx` 按请求渲染，以便这些前缀下的 404 也能带上与 CSP 一致的脚本 nonce；公开路径的 404 仍走公开 CSP。
+- **管理区与认证**（已知的 `/manage`、`/settings`、`/auth` 路由）：`proxy.ts` 按请求生成 nonce，响应使用 `'nonce-…' 'strict-dynamic'`（不含 `'unsafe-inline'`）。根布局主题脚本用固定 `sha256-…` 放行。这些前缀下**未匹配**的地址落到预渲染的全局 `not-found`，不套 nonce CSP，沿用公开 CSP，避免脚本无 nonce 被 `strict-dynamic` 拦光；真实页面里 `notFound()` 仍在动态请求中渲染，可拿到 nonce。
 - **裸域 `bingetrack.ing` → `www`**：当前是 Vercel 项目域名配置里的 308 跳转，响应只有平台默认的 `Strict-Transport-Security: max-age=63072000`（无 `includeSubDomains`／`preload`）。应用代码、`vercel.json`、`next.config` headers 与 proxy **都改不到**这次跳转的响应头。若要对齐 www 的 HSTS，需在 Vercel Dashboard → Project → Settings → Domains 调整：去掉 `bingetrack.ing` 的「Redirect to www.bingetrack.ing」，改由应用（middleware／`next.config` redirects）做同跳转，这样会带上 `HSTS_HEADER_VALUE`；或等平台为域名级跳转提供自定义 HSTS。未获批准前不要改该设置。
 
 `.github/workflows/database-backup.yml` 每天导出一次生产数据库，加密后保存为构建产物，见下文「数据库备份」。
