@@ -28,5 +28,6 @@ describe("next security config wiring", () => {
       expect(hsts === undefined || hsts.value === HSTS_HEADER_VALUE).toBe(true);
     }
     expect(all.some((header) => header.key === "Content-Security-Policy")).toBe(true);
+    expect(all.find((header) => header.key === "Cross-Origin-Opener-Policy")?.value).toBe("same-origin");
   });
 });

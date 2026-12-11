@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@vercel/firewall", () => ({
+  checkRateLimit: vi.fn(),
+}));
 vi.mock("@/lib/functions/cached-media", () => ({
   getCachedTopMediaServer: vi.fn(),
 }));
@@ -9,6 +12,7 @@ vi.mock("@/lib/report-error", async (importOriginal) => {
   return { ...actual, reportHandledError: vi.fn() };
 });
 
+import { checkRateLimit } from "@vercel/firewall";
 import { GET } from "@/app/api/top-media/route";
 import { getCachedTopMediaServer } from "@/lib/functions/cached-media";
 import { reportHandledError } from "@/lib/report-error";
@@ -18,6 +22,7 @@ const get = (query: string) => GET(new Request(`https://www.bingetrack.ing/api/t
 
 describe("GET /api/top-media 热门榜接口", () => {
   beforeEach(() => {
+    vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ rateLimited: false });
     vi.mocked(getCachedTopMediaServer).mockReset().mockResolvedValue([]);
     vi.mocked(reportHandledError).mockClear();
   });
@@ -57,10 +62,21 @@ describe("GET /api/top-media 热门榜接口", () => {
     async (query) => {
       const response = await get(query);
       expect(response.status).toBe(400);
+      expect(response.headers.get("cache-control")).toBe("no-store");
       expect(await response.json()).toMatchObject({ error: expect.any(String) });
       expect(getCachedTopMediaServer).not.toHaveBeenCalled();
     },
   );
+
+  it("触发限流时返回 429 且不查询榜单", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ rateLimited: true });
+
+    const response = await get("type=movie");
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(getCachedTopMediaServer).not.toHaveBeenCalled();
+  });
 
   it("底层查询失败返回 503 并上报", async () => {
     const cause = new MediaRepositoryError("fetch top media", { message: "db down" });
@@ -68,6 +84,7 @@ describe("GET /api/top-media 热门榜接口", () => {
 
     const response = await get("type=movie");
     expect(response.status).toBe(503);
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.json()).toEqual({ error: "Unable to load top media" });
     expect(reportHandledError).toHaveBeenCalledWith("Top media API request failed:", cause);
   });

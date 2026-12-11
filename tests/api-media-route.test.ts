@@ -147,7 +147,7 @@ describe("GET /api/media", () => {
     const response = await get(query);
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: "Invalid count" });
-    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(searchMediaServer).not.toHaveBeenCalled();
     expect(countMediaCategoriesServer).not.toHaveBeenCalled();
   });
@@ -155,7 +155,7 @@ describe("GET /api/media", () => {
   it("count=only 遇到未知筛选值同样 400", async () => {
     const response = await get(`count=only&region=${encodeURIComponent("火星")}`);
     expect(response.status).toBe(400);
-    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(countMediaCategoriesServer).not.toHaveBeenCalled();
   });
 
@@ -173,7 +173,7 @@ describe("GET /api/media", () => {
 
     expect(response.status).toBe(503);
     expect(body).toEqual({ error: "Unable to load media" });
-    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(Sentry.captureException).toHaveBeenCalledOnce();
   });
 
@@ -191,7 +191,7 @@ describe("GET /api/media", () => {
 
     expect(response.status).toBe(503);
     expect(body).toEqual({ error: "Unable to load media" });
-    expect(response.headers.get("cache-control")).toBeNull();
+    expect(response.headers.get("cache-control")).toBe("no-store");
     expect(JSON.stringify(body)).not.toContain("42703");
     expect(JSON.stringify(body)).not.toContain("does not exist");
     expect(JSON.stringify(body)).not.toContain("v_all_media");

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { EXTRA_RATE_LIMITS, enforceRateLimitRule } from "@/lib/api/media-rate-limit";
 import { getCachedSeasonEpisodes, getCachedSeasonNextEpisodeNumber } from "@/lib/functions/cached-media";
 import { isMediaId } from "@/lib/functions/media-id";
 import { reportHandledError } from "@/lib/report-error";
@@ -6,8 +7,11 @@ import { readSeasonBrowseQuery, SEASON_EPISODE_PAGE_SIZE, type SeasonEpisodeList
 
 const PRIVATE_NO_STORE = { "Cache-Control": "private, no-store" };
 
-/** 按与季页相同的分页规则返回单集列表。默认季页不再读取查询串，筛选和翻页改由这里提供可缓存的数据。 */
+/** 按与季页相同的分页规则返回单集列表。默认季页不再读取查询串，筛选和翻页改由这里提供可缓存的数据；入口经 Vercel Firewall 限流。 */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; seasonId: string }> }) {
+  const limited = await enforceRateLimitRule(request, EXTRA_RATE_LIMITS.seasonEpisodes);
+  if (limited) return limited;
+
   try {
     const { id, seasonId } = await params;
     if (!isMediaId(id) || !isMediaId(seasonId)) {

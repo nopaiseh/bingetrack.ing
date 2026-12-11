@@ -41,6 +41,8 @@ export function isSameOrigin(request: OriginRequest): boolean {
     return false;
   }
   if (actual.origin === "null") return false;
+  // 生产环境强制 HTTPS 来源，防止反代头或降级请求通过同源校验。
+  if (process.env.VERCEL_ENV === "production" && actual.protocol !== "https:") return false;
 
   const allowed = new Set<string>([request.nextUrl.origin]);
   const host = header(request, "host")?.split(",")[0]?.trim();

@@ -11,7 +11,7 @@ const MEDIA_CACHE_CONTROL = "public, s-maxage=30, stale-while-revalidate=120";
  * 校验搜索参数（类型／地区／语言须为现有选项）。
  * 默认返回卡片与总数；`count=only` 时经 `buildCategoryCountQuery` 并行返回五类精确总数（不拉行、不 enrichment）。
  * 入口经 `@vercel/firewall` 限流（计数／列表分规则）；超限 429（带 Retry-After）。
- * 成功响应设 30 秒共享缓存；参数错误 400、查询失败 503，错误响应不设缓存头。
+ * 成功响应设 30 秒共享缓存；参数错误 400、查询失败 503，错误响应设 no-store。
  */
 export async function GET(request: Request) {
   const limited = await enforceMediaRateLimit(request);
@@ -43,9 +43,12 @@ export async function GET(request: Request) {
     });
   } catch (err) {
     if (err instanceof ApiValidationError) {
-      return NextResponse.json({ error: err.message }, { status: 400 });
+      return NextResponse.json({ error: err.message }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
     reportHandledError("Media API request failed:", err);
-    return NextResponse.json({ error: "Unable to load media" }, { status: 503 });
+    return NextResponse.json(
+      { error: "Unable to load media" },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
   }
 }

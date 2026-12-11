@@ -10,6 +10,19 @@ export const MEDIA_RATE_LIMITS = {
   list: { id: "media-list", windowSeconds: 60, limit: 60 },
 } as const;
 
+/** 其余公开 API 与非生产认证入口的防火墙规则；规则未在 Vercel 控制台启用时按 not-found 放行。 */
+export const EXTRA_RATE_LIMITS = {
+  topMedia: { id: "top-media", windowSeconds: 60, limit: 60 },
+  seasonEpisodes: { id: "season-episodes", windowSeconds: 60, limit: 60 },
+  agentLogin: { id: "agent-login", windowSeconds: 60, limit: 10 },
+} as const;
+
+export type RateLimitRule = {
+  readonly id: string;
+  readonly windowSeconds: number;
+  readonly limit: number;
+};
+
 const RATE_LIMIT_TIMEOUT_MS = 1000;
 const FAILURE_REPORT_INTERVAL_MS = 60_000;
 const BASE64_PREFIX = "base64-";
@@ -145,13 +158,16 @@ function reportRateLimitFailure(error: unknown) {
 }
 
 /**
- * 调用 Vercel Firewall `checkRateLimit`（1s 超时）；超限返回 429（Retry-After + no-store）。
- * SDK 抛错／超时时 fail-open 并节流上报；返回非 `not-found` 的 `error` 时同样节流上报，`not-found` 放行且不上报。放行时返回 `null`。
+ * 按指定规则调用 Vercel Firewall `checkRateLimit`（1s 超时）；超限返回 429（Retry-After + no-store）。
+ * SDK 抛错／超时时 fail-open 并节流上报；返回非 `not-found` 的 `error` 时同样节流上报，`not-found` 放行且不上报。
  */
-export async function enforceMediaRateLimit(request: Request): Promise<NextResponse | null> {
-  const rule = mediaRateLimitRule(new URL(request.url).searchParams);
+export async function enforceRateLimitRule(
+  request: Request,
+  rule: RateLimitRule,
+  options: { keyBy?: "sessionOrIp" | "ip"; extraHeaders?: HeadersInit } = {},
+): Promise<NextResponse | null> {
   try {
-    const rateLimitKey = await mediaRateLimitKey(request);
+    const rateLimitKey = options.keyBy === "ip" ? clientIpFromRequest(request) : await mediaRateLimitKey(request);
     const { rateLimited, error } = await checkRateLimit(rule.id, {
       request,
       rateLimitKey,
@@ -167,6 +183,7 @@ export async function enforceMediaRateLimit(request: Request): Promise<NextRespo
         headers: {
           "Retry-After": String(rule.windowSeconds),
           "Cache-Control": "no-store",
+          ...options.extraHeaders,
         },
       },
     );
@@ -174,4 +191,13 @@ export async function enforceMediaRateLimit(request: Request): Promise<NextRespo
     reportRateLimitFailure(error);
     return null;
   }
+}
+
+/**
+ * 调用 Vercel Firewall `checkRateLimit`（1s 超时）；超限返回 429（Retry-After + no-store）。
+ * SDK 抛错／超时时 fail-open 并节流上报；返回非 `not-found` 的 `error` 时同样节流上报，`not-found` 放行且不上报。放行时返回 `null`。
+ */
+export async function enforceMediaRateLimit(request: Request): Promise<NextResponse | null> {
+  const rule = mediaRateLimitRule(new URL(request.url).searchParams);
+  return enforceRateLimitRule(request, rule);
 }

@@ -115,3 +115,10 @@ test("parseCountMode accepts only or absent", () => {
   assert.throws(() => parseCountMode(new URLSearchParams({ count: "true" })), ApiValidationError);
   assert.throws(() => parseCountMode(new URLSearchParams({ count: "" })), ApiValidationError);
 });
+
+test("rejects invalid integers without reflecting raw input", () => {
+  assert.throws(
+    () => parseMediaSearchParams(new URLSearchParams({ limit: "<script>alert(1)</script>" })),
+    (err: unknown) => err instanceof ApiValidationError && err.message === "Invalid integer",
+  );
+});

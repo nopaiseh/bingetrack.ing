@@ -23,7 +23,7 @@ const SORTS = new Set(["date_asc", "date_desc", "rating_asc", "rating_desc"]);
 function parseBoundedInteger(value: string | null, fallback: number, min: number, max: number) {
   if (value === null) return fallback;
   const parsed = Number(value);
-  if (!Number.isSafeInteger(parsed)) throw new ApiValidationError(`Invalid integer: ${value}`);
+  if (!Number.isSafeInteger(parsed)) throw new ApiValidationError("Invalid integer");
   return Math.min(max, Math.max(min, parsed));
 }
 

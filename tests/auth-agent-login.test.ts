@@ -1,9 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { generateLink, verifyOtp } = vi.hoisted(() => ({
+const { generateLink, verifyOtp, checkRateLimit } = vi.hoisted(() => ({
   generateLink: vi.fn(),
   verifyOtp: vi.fn(),
+  checkRateLimit: vi.fn(),
+}));
+
+vi.mock("@vercel/firewall", () => ({
+  checkRateLimit,
 }));
 
 vi.mock("@supabase/supabase-js", () => ({
@@ -59,6 +64,7 @@ describe("Agent 专属口令登录 (/auth/agent-login)", () => {
     vi.unstubAllEnvs();
     generateLink.mockReset();
     verifyOtp.mockReset();
+    checkRateLimit.mockReset().mockResolvedValue({ rateLimited: false });
   });
 
   afterEach(() => {
@@ -78,6 +84,38 @@ describe("Agent 专属口令登录 (/auth/agent-login)", () => {
     expect(getRes.status).toBe(404);
     expect(postRes.status).toBe(404);
     expect(blankRes.status).toBe(404);
+    expect(generateLink).not.toHaveBeenCalled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("Vercel 生产环境即使设置了 AGENT_LOGIN_TOKEN 也始终返回 404", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("AGENT_LOGIN_TOKEN", TOKEN);
+    enableOwnerConfig();
+    mockSession();
+
+    const getRes = await GET(agentRequest("/auth/agent-login"));
+    const postRes = await POST(bearerPost(TOKEN));
+
+    expect(getRes.status).toBe(404);
+    expect(postRes.status).toBe(404);
+    expect(checkRateLimit).not.toHaveBeenCalled();
+    expect(generateLink).not.toHaveBeenCalled();
+    expect(verifyOtp).not.toHaveBeenCalled();
+  });
+
+  it("触发限流时 POST 返回 429 且不校验或签发会话", async () => {
+    vi.stubEnv("AGENT_LOGIN_TOKEN", TOKEN);
+    enableOwnerConfig();
+    mockSession();
+    checkRateLimit.mockResolvedValueOnce({ rateLimited: true });
+
+    const res = await POST(bearerPost(TOKEN));
+
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("referrer-policy")).toBe("no-referrer");
     expect(generateLink).not.toHaveBeenCalled();
     expect(verifyOtp).not.toHaveBeenCalled();
   });
