@@ -15,8 +15,6 @@ import { replaceDocument } from "@/lib/auth/location";
 import { fetchSessionStatusWithRetry } from "@/lib/auth/session-status";
 
 const REPORT_PREFIX = "bingetrack:activity-report:v1:";
-/** 本标签页是否已经按「当前浏览器会话」武装过空闲计时。刷新保留；新标签页或登出后清除。 */
-const IDLE_TAB_ARMED = "bingetrack:idle-tab-armed:v1";
 
 /**
  * 按需加载浏览器认证客户端。
@@ -42,30 +40,6 @@ function lastReportAt(userId: string, memory: number) {
     /* 只用本页记录。 */
   }
   return memory;
-}
-
-function isIdleTabArmed() {
-  try {
-    return sessionStorage.getItem(IDLE_TAB_ARMED) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function markIdleTabArmed() {
-  try {
-    sessionStorage.setItem(IDLE_TAB_ARMED, "1");
-  } catch {
-    /* 忽略。 */
-  }
-}
-
-function clearIdleTabArmed() {
-  try {
-    sessionStorage.removeItem(IDLE_TAB_ARMED);
-  } catch {
-    /* 忽略。 */
-  }
 }
 
 export type ActivityReport = "throttled" | "ok" | "unauthorized";
@@ -95,7 +69,6 @@ export function isSameSitePath(target: string): boolean {
 export function logoutEverywhere(target = "/") {
   const next = isSameSitePath(target) ? target : "/";
   clearIdleSession(IDLE_SESSION_KEY);
-  clearIdleTabArmed();
   void fetch("/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" })
     .catch(() => loadAuthBrowser().then((db) => db.auth.signOut({ scope: "local" })))
     .finally(() => {
@@ -117,14 +90,16 @@ export async function reportIdleActivity(userId: string, memoryAt: number, now =
   return "ok";
 }
 
-async function probeActivity(): Promise<"ok" | "unauthorized"> {
+/** 只有明确的 2xx 才算探测成功；网络错误与 403/503 不能用来重置本地空闲时钟。 */
+async function probeActivity(): Promise<"ok" | "unauthorized" | "failed"> {
   try {
     const response = await fetch("/auth/activity", { method: "POST", credentials: "same-origin", cache: "no-store" });
     if (response.status === 401) return "unauthorized";
+    if (response.ok) return "ok";
   } catch {
-    /* 网络失败时先按仍已登录处理，后续上报会再试。 */
+    /* 网络失败。 */
   }
-  return "ok";
+  return "failed";
 }
 
 /** 在根布局订阅会话。管理区不挂导航栏，所以空闲计时不能放在 Navbar 里。 */
@@ -132,6 +107,7 @@ export function useIdleSession() {
   useEffect(() => {
     let cancelled = false;
     let started = false;
+    let armGeneration = 0;
     let stopIdle: (() => void) | undefined;
     const memory = { at: 0 };
 
@@ -153,37 +129,41 @@ export function useIdleSession() {
       if (cancelled) return;
       if (started && !fromSignInEvent) return;
 
+      const generation = ++armGeneration;
+
       if (fromSignInEvent) {
         stopIdle?.();
         stopIdle = undefined;
         started = false;
-        markIdleTabArmed();
       } else {
-        const status = await fetchSessionStatusWithRetry(() => cancelled);
-        if (cancelled) return;
+        const status = await fetchSessionStatusWithRetry(() => cancelled || generation !== armGeneration);
+        if (cancelled || generation !== armGeneration) return;
         if (!status) return;
-        if (!status.signedIn) return;
+        if (!status.signedIn) {
+          // 表单 POST 登出不会走 logoutEverywhere；确认未登录后清掉本地截止，避免同标签再登录沿用旧期限。
+          clearIdleSession(IDLE_SESSION_KEY);
+          return;
+        }
 
-        if (!isIdleTabArmed()) {
-          // 本标签页首次确认已登录：魔法链接 / 开发登录整页跳转后不会带 last_sign_in_at，
-          // 必须清掉上一份会话留下的本地截止时间，否则会沿用旧空闲期限。
-          resetIdleSession(IDLE_SESSION_KEY);
-          markIdleTabArmed();
-        } else {
-          const stored = readIdleActivityAt(IDLE_SESSION_KEY);
-          if (stored !== null && Date.now() - stored >= IDLE_TIMEOUT) {
-            const probe = await probeActivity();
-            if (cancelled) return;
-            if (probe === "unauthorized") {
-              expire();
-              return;
-            }
+        const stored = readIdleActivityAt(IDLE_SESSION_KEY);
+        if (stored !== null && Date.now() - stored >= IDLE_TIMEOUT) {
+          const probe = await probeActivity();
+          if (cancelled || generation !== armGeneration) return;
+          if (probe === "unauthorized") {
+            expire();
+            return;
+          }
+          if (probe === "ok") {
+            // 服务端仍承认会话（例如刚换了魔法链接），才清掉过期的本地截止。
             resetIdleSession(IDLE_SESSION_KEY);
           }
+          // probe failed：保留过期时间，下面的 watchIdleSession 会立刻判定过期并登出。
         }
       }
 
-      if (cancelled || started) return;
+      if (cancelled || generation !== armGeneration) return;
+      if (started && !fromSignInEvent) return;
+      stopIdle?.();
       started = true;
       stopIdle = watchIdleSession(IDLE_SESSION_KEY, expire, undefined, report);
     };
@@ -199,6 +179,7 @@ export function useIdleSession() {
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      armGeneration += 1;
       window.removeEventListener(SIGNED_IN_EVENT, onSignedIn);
       document.removeEventListener("visibilitychange", onVisible);
       stopIdle?.();

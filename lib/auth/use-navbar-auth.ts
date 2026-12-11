@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { IDLE_SESSION_KEY, resetIdleSession, signalIdleLogout } from "./idle";
+import { IDLE_SESSION_KEY, clearIdleSession, resetIdleSession, signalIdleLogout } from "./idle";
 import { fetchSessionStatus, fetchSessionStatusWithRetry } from "./session-status";
 import { SIGNED_IN_EVENT, logoutEverywhere } from "./use-idle-session";
 
@@ -58,31 +58,39 @@ async function postPasskeyActivity(db: AuthBrowser) {
 /** 在全站导航同步会话并校验管理入口。空闲计时不在这里。 */
 export function useNavbarAuth() {
   const router = useRouter();
+  const authRevision = useRef(0);
   const [signedIn, setSignedIn] = useState(false);
   const [owner, setOwner] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function refreshAuthState() {
-    const status = await fetchSessionStatus();
-    if (!status) return null;
+  function applySessionStatus(status: { signedIn: boolean; owner: boolean }, revision: number) {
+    if (revision !== authRevision.current) return false;
     setSignedIn(status.signedIn);
     setOwner(status.owner);
+    if (!status.signedIn) clearIdleSession(IDLE_SESSION_KEY);
+    return true;
+  }
+
+  async function refreshAuthState() {
+    const revision = ++authRevision.current;
+    const status = await fetchSessionStatus();
+    if (!status) return null;
+    if (!applySessionStatus(status, revision)) return null;
     return status;
   }
 
   useEffect(() => {
     let cancelled = false;
+    const revision = ++authRevision.current;
     const queryError = new URLSearchParams(window.location.search).get("authError");
     if (queryError)
       queueMicrotask(() => {
         if (!cancelled) setError(authErrorMessage(queryError));
       });
-    void fetchSessionStatusWithRetry(() => cancelled).then((status) => {
-      if (!cancelled && status) {
-        setSignedIn(status.signedIn);
-        setOwner(status.owner);
-      }
+    void fetchSessionStatusWithRetry(() => cancelled || revision !== authRevision.current).then((status) => {
+      if (cancelled || !status) return;
+      applySessionStatus(status, revision);
     });
     return () => {
       cancelled = true;

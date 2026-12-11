@@ -260,3 +260,41 @@ test("活动上报非 401 失败时仍同步导航栏并发出登录信号，不
   expect(replaceDocument).not.toHaveBeenCalled();
   window.removeEventListener(SIGNED_IN_EVENT, signedIn);
 });
+
+test("挂载时较慢的未登录摘要不会覆盖随后的 Passkey 刷新", async () => {
+  const user = userEvent.setup();
+  let resolveMount: ((value: Response) => void) | undefined;
+  const mountSession = new Promise<Response>((resolve) => {
+    resolveMount = resolve;
+  });
+  let sessionCalls = 0;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) {
+      sessionCalls += 1;
+      if (sessionCalls === 1) return mountSession;
+      return sessionResponse(true, true);
+    }
+    if (String(input).includes("/auth/activity")) return new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
+  });
+  getAuthBrowser.mockReturnValue({
+    auth: {
+      refreshSession: vi.fn(async () => ({ data: { session: {} }, error: null })),
+      signInWithPasskey: vi.fn(async () => ({
+        data: { user: { id: "owner-1" }, session: { access_token: "new" } },
+        error: null,
+      })),
+      signOut: vi.fn(),
+    },
+  });
+
+  render(<Navbar />);
+  expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument();
+  const click = user.click(screen.getByRole("button", { name: "登录" }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/manage"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
+  resolveMount?.(sessionResponse(false));
+  await click;
+  await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: "登录" })).not.toBeInTheDocument();
+});
