@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { redirectApexToWww } from "@/lib/apex-redirect";
 import {
   ACTIVITY_COOKIE,
   clearedActivityCookieOptions,
@@ -124,6 +125,10 @@ async function expireIdleSession(
 
 /** 拒绝非法节目或季 ID；只为认证及管理路径刷新会话，并在这些路径上核对空闲期限。公开页面保持原有 CDN 缓存行为。 */
 export async function proxy(request: NextRequest) {
+  // 裸域跳转必须最先、最便宜：不鉴权、不生成 CSP nonce，且在响应上自带完整 HSTS。
+  const apexRedirect = redirectApexToWww(request);
+  if (apexRedirect) return apexRedirect;
+
   const rejected = rejectMalformedDetail(request);
   if (rejected) return rejected;
 
@@ -166,8 +171,15 @@ export async function proxy(request: NextRequest) {
 }
 
 // 详情路由只匹配不是 UUID 的节目或季 ID。合法详情页不经过 proxy，继续直接命中 ISR 缓存；matcher 须为静态字面量，不能引用常量。
+// 裸域用 host 条件匹配全部路径（含 `/`），www／预览不受影响，避免扩大 www 上的鉴权开销。
 export const config = {
   matcher: [
+    {
+      // 故意包含 _next/static、_next/image、favicon 等：裸域上这些也 308 到 www，不在 apex 提供资源。
+      // has.value 会被 Next 包成 ^…$ 正则，`.` 必须转义，否则会误匹配 bingetrackXing 一类主机名。
+      source: "/:path*",
+      has: [{ type: "host", value: "bingetrack\\.ing" }],
+    },
     "/manage/:path*",
     "/settings/:path*",
     "/auth/:path*",
