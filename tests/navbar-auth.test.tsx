@@ -119,6 +119,26 @@ test("会话摘要显示已登录站长时看到管理和退出", async () => {
   expect(createPasskeyCeremonyClient).not.toHaveBeenCalled();
 });
 
+test("Passkey 返回用户但缺少令牌时不进入管理区", async () => {
+  const user = userEvent.setup();
+  createPasskeyCeremonyClient.mockReturnValue({
+    auth: {
+      signInWithPasskey: vi.fn(async () => ({
+        data: { user: { id: "owner-1" }, session: null },
+        error: null,
+      })),
+    },
+  });
+
+  render(<Navbar />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "登录" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("未完成 Passkey 验证，请重试或使用已绑定凭证的设备。");
+  expect(replace).not.toHaveBeenCalled();
+  expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("/auth/passkey"))).toBe(false);
+});
+
 test("Passkey 成功后把令牌交给 /auth/passkey，再上报活动并查询 /auth/session，然后进入管理区", async () => {
   const user = userEvent.setup();
   let sessionCalls = 0;

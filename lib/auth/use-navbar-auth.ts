@@ -117,25 +117,27 @@ export function useNavbarAuth() {
         return;
       }
       const session = data.session;
-      if (data.user && session?.access_token && session.refresh_token) {
-        resetIdleSession(IDLE_SESSION_KEY);
-        const activity = await establishPasskeySession(session.access_token, session.refresh_token);
-        if (!activity.ok) {
-          setError(ACTIVITY_FAILURE);
-          if (activity.status === 401) {
-            signalIdleLogout(IDLE_SESSION_KEY);
-            logoutEverywhere("/?authError=activity");
-            return;
-          }
-          // 非 401（如 503）：会话 Cookie 可能已在，但活动 Cookie 没写上。仍同步导航栏并启动空闲计时，不进管理区。
-          window.dispatchEvent(new Event(SIGNED_IN_EVENT));
-          await refreshAuthState();
+      if (!data.user || !session?.access_token || !session.refresh_token) {
+        setError("未完成 Passkey 验证，请重试或使用已绑定凭证的设备。");
+        return;
+      }
+      resetIdleSession(IDLE_SESSION_KEY);
+      const activity = await establishPasskeySession(session.access_token, session.refresh_token);
+      if (!activity.ok) {
+        setError(ACTIVITY_FAILURE);
+        if (activity.status === 401) {
+          signalIdleLogout(IDLE_SESSION_KEY);
+          logoutEverywhere("/?authError=activity");
           return;
         }
-        // 软导航不会重挂根布局。已经挂上的 IdleSession 靠这个信号才开始计时。
+        // 非 401（如 503）：会话 Cookie 可能已在，但活动 Cookie 没写上。仍同步导航栏并启动空闲计时，不进管理区。
         window.dispatchEvent(new Event(SIGNED_IN_EVENT));
         await refreshAuthState();
+        return;
       }
+      // 软导航不会重挂根布局。已经挂上的 IdleSession 靠这个信号才开始计时。
+      window.dispatchEvent(new Event(SIGNED_IN_EVENT));
+      await refreshAuthState();
       router.replace("/manage");
       router.refresh();
     } catch {
