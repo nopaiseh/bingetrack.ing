@@ -1,3 +1,5 @@
+import { isTrustedSmokeHost } from "./smoke-trusted-host.mjs";
+
 const deploymentUrl = process.env.DEPLOYMENT_URL;
 const protectionBypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
 
@@ -17,13 +19,11 @@ const checks = [
   { path: "/api/media?q=matrix&limit=1", expectedContentType: "application/json" },
 ];
 
-// 保护绕过密钥只发给本项目的正式域名和 Vercel 部署域名，DEPLOYMENT_URL 配错或跳转到外站时不会把它带出去。
-const TRUSTED_HOST = /^(?:www\.)?bingetrack\.ing$|\.vercel\.app$/;
 const MAX_REDIRECTS = 5;
 
 /** 仅对受信任的 HTTPS 地址附带保护绕过请求头。 */
 function bypassHeaders(url) {
-  return protectionBypassSecret && url.protocol === "https:" && TRUSTED_HOST.test(url.hostname)
+  return protectionBypassSecret && url.protocol === "https:" && isTrustedSmokeHost(url.hostname)
     ? { "x-vercel-protection-bypass": protectionBypassSecret }
     : undefined;
 }

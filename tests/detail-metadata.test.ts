@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Media } from "@/lib/types";
 
+const connection = vi.hoisted(() => vi.fn(async () => undefined));
+
+vi.mock("next/server", () => ({
+  connection: () => connection(),
+}));
+
 vi.mock("@/lib/functions/cached-media", () => ({
   getCachedMediaById: vi.fn(),
   getCachedAlbumDetail: vi.fn(),
@@ -101,6 +107,7 @@ describe("图书详情 loadBookMeta", () => {
 
   it("构建期 schema cache 缺失时降级为空元数据", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    connection.mockClear();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(getCachedMediaById).mockResolvedValue(media({ type: "books", title: "构建书" }));
     mockBooksQuery({
@@ -111,5 +118,6 @@ describe("图书详情 loadBookMeta", () => {
     const page = await BookDetailPage({ params: Promise.resolve({ id }) });
     expect(page).toBeTruthy();
     expect(warn).toHaveBeenCalled();
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 });

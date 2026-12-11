@@ -38,7 +38,7 @@ async function loadBookMeta(id: string): Promise<{ publisher: string | null; pag
       pageCount: data.page_count != null ? Number(data.page_count) : null,
     };
   } catch (error) {
-    handlePageDataError("book meta", error);
+    await handlePageDataError("book meta", error);
     return { publisher: null, pageCount: null };
   }
 }

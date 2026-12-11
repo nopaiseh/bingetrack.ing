@@ -15,8 +15,13 @@ vi.mock("@/lib/report-error", async () => {
   };
 });
 
-const { handlePageDataError, isMissingSchemaCacheError, loadSettledSections, mapWithConcurrency } =
-  await import("@/lib/functions/page-data");
+const {
+  handlePageDataError,
+  isBuildTimePageDataError,
+  isMissingSchemaCacheError,
+  loadSettledSections,
+  mapWithConcurrency,
+} = await import("@/lib/functions/page-data");
 
 describe("isMissingSchemaCacheError", () => {
   it("识别假夹具上的 PGRST205／PGRST202（含 MediaRepositoryError.cause）", () => {
@@ -37,6 +42,51 @@ describe("isMissingSchemaCacheError", () => {
   });
 });
 
+describe("isBuildTimePageDataError", () => {
+  it("白名单：57014、08xxx／53xxx／57P0x、PGRST000–003／202／205、无 code 的 HTTP 0／429／5xx、传输层", () => {
+    expect(isBuildTimePageDataError({ code: "PGRST205", message: "missing" })).toBe(true);
+    expect(isBuildTimePageDataError({ code: "PGRST000", message: "connection" })).toBe(true);
+    expect(isBuildTimePageDataError({ code: "57014", message: "canceling statement due to statement timeout" })).toBe(
+      true,
+    );
+    expect(isBuildTimePageDataError({ code: "08006", message: "connection_failure" })).toBe(true);
+    expect(isBuildTimePageDataError({ code: "53100", message: "disk_full" })).toBe(true);
+    expect(isBuildTimePageDataError({ code: "57P03", message: "cannot_connect_now" })).toBe(true);
+    expect(isBuildTimePageDataError({ httpStatus: 0, message: "fetch incomplete" })).toBe(true);
+    expect(isBuildTimePageDataError({ httpStatus: 503, message: "unavailable" })).toBe(true);
+    expect(isBuildTimePageDataError({ httpStatus: 429, message: "rate limited" })).toBe(true);
+    expect(isBuildTimePageDataError(Object.assign(new Error("fetch failed"), { code: "ECONNREFUSED" }))).toBe(true);
+    expect(isBuildTimePageDataError(new TypeError("fetch failed"))).toBe(true);
+  });
+
+  it("MediaRepositoryError 仅当 cause 命中白名单时降级", () => {
+    expect(
+      isBuildTimePageDataError(
+        new MediaRepositoryError("fetch home top media", { code: "08006", message: "connection_failure" }),
+      ),
+    ).toBe(true);
+    expect(
+      isBuildTimePageDataError(new MediaRepositoryError("fetch home top media", { code: "XX000", message: "boom" })),
+    ).toBe(false);
+    expect(isBuildTimePageDataError(new MediaRepositoryError("fetch home top media", new Error("bug")))).toBe(false);
+  });
+
+  it("非白名单（含 42703／XX000+HTTP 500）与裸 network 文案不降级", () => {
+    expect(isBuildTimePageDataError({ code: "42703", message: 'column "nope" does not exist' })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "23505", message: "unique_violation" })).toBe(false);
+    // PostgREST 常把内部错误映射成 500；有明确 SQLSTATE 时 5xx 不能绕过 code 白名单。
+    expect(isBuildTimePageDataError({ code: "XX000", message: "internal error", httpStatus: 500 })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "42P17", message: "infinite recursion", httpStatus: 500 })).toBe(false);
+    expect(
+      isBuildTimePageDataError(
+        new MediaRepositoryError("fetch media list", { code: "XX000", message: "boom", httpStatus: 500 }),
+      ),
+    ).toBe(false);
+    expect(isBuildTimePageDataError(new Error("programming bug"))).toBe(false);
+    expect(isBuildTimePageDataError(new Error("network unreachable somehow"))).toBe(false);
+  });
+});
+
 describe("页面数据加载失败", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -45,26 +95,61 @@ describe("页面数据加载失败", () => {
     reportHandledError.mockClear();
   });
 
-  it("运行期重新抛出，让 ISR 继续提供上一次成功的页面", () => {
+  it("运行期重新抛出，让 ISR 继续提供上一次成功的页面", async () => {
     const error = new Error("db down");
-    expect(() => handlePageDataError("home", error)).toThrow(error);
+    await expect(handlePageDataError("home", error)).rejects.toBe(error);
+    expect(connection).not.toHaveBeenCalled();
   });
 
-  it("构建期对 PGRST205 只 warn 并降级，不阻断构建", () => {
+  it("构建期对 PGRST205 只 warn 并降级，不阻断构建", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const error = { code: "PGRST205", message: "Could not find the table 'public.v_media_cards' in the schema cache" };
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => handlePageDataError("sitemap", error)).not.toThrow();
+    await expect(handlePageDataError("sitemap", error)).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledWith(
-      "Missing schema object while fetching sitemap during build, falling back to empty content:",
+      "[build-degrade] Database error while fetching sitemap during build, falling back to empty content:",
       error,
     );
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 
-  it("构建期其它错误仍抛出，不吞掉", () => {
+  it("构建期对 57014 只 warn 并降级，不阻断构建", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    const error = new Error("db down");
-    expect(() => handlePageDataError("home", error)).toThrow(error);
+    const error = { code: "57014", message: "canceling statement due to statement timeout" };
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(handlePageDataError("home", error)).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      "[build-degrade] Database error while fetching home during build, falling back to empty content:",
+      error,
+    );
+    expect(connection).toHaveBeenCalledTimes(1);
+  });
+
+  it("构建期对白名单连接错误只 warn 并降级，不阻断构建", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const error = new MediaRepositoryError("fetch home top media", {
+      code: "08006",
+      message: "connection_failure",
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await expect(handlePageDataError("home", error)).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalled();
+    expect(String(warn.mock.calls[0]?.[0])).toContain("[build-degrade]");
+    expect(connection).toHaveBeenCalledTimes(1);
+  });
+
+  it("构建期 42703 仍抛出，不吞掉编程缺陷", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const error = { code: "42703", message: 'column "missing_col" does not exist' };
+    await expect(handlePageDataError("home", error)).rejects.toBe(error);
+    expect(connection).not.toHaveBeenCalled();
+  });
+
+  it("构建期非数据库错误仍抛出，不吞掉", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const error = new Error("programming bug");
+    await expect(handlePageDataError("home", error)).rejects.toBe(error);
+    expect(connection).not.toHaveBeenCalled();
   });
 });
 
@@ -146,7 +231,7 @@ describe("loadSettledSections", () => {
     expect(connection).not.toHaveBeenCalled();
   });
 
-  it("构建期 PGRST205 单块失败时用 fallback + warn，不抛出、不 connection", async () => {
+  it("构建期 PGRST205 单块失败时用 fallback + warn，并 connection 退出 Full Route Cache", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const missing = { code: "PGRST205", message: "Could not find the table" };
@@ -161,14 +246,80 @@ describe("loadSettledSections", () => {
       { label: "cards", load: async () => ["a"], fallback: [] },
     ]);
     expect(values).toEqual([null, ["a"]]);
-    expect(connection).not.toHaveBeenCalled();
+    expect(connection).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalled();
+    expect(String(warn.mock.calls[0]?.[0])).toContain("[build-degrade]");
+    warn.mockRestore();
+  });
+
+  it("构建期 57014 全部失败时用 fallback + warn，并 connection 退出 Full Route Cache", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const timeout = { code: "57014", message: "canceling statement due to statement timeout" };
+    const values = await loadSettledSections("home", [
+      {
+        label: "release year stats",
+        load: async () => {
+          throw new MediaRepositoryError("fetch release year stats", timeout);
+        },
+        fallback: [],
+      },
+      {
+        label: "top media",
+        load: async () => {
+          throw new MediaRepositoryError("fetch home top media", timeout);
+        },
+        fallback: { movie: [], tv_show: [], album: [], book: [] },
+      },
+    ]);
+    expect(values).toEqual([[], { movie: [], tv_show: [], album: [], book: [] }]);
+    expect(connection).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalled();
+    expect(String(warn.mock.calls[0]?.[0])).toContain("[build-degrade]");
+    warn.mockRestore();
+  });
+
+  it("构建期连接类库错误单块失败时降级，并 connection 退出 Full Route Cache", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const boom = { code: "08006", message: "connection_failure" };
+    const values = await loadSettledSections("series page", [
+      {
+        label: "stats",
+        load: async () => {
+          throw boom;
+        },
+        fallback: null,
+      },
+      { label: "cards", load: async () => ["a"], fallback: [] },
+    ]);
+    expect(values).toEqual([null, ["a"]]);
+    expect(connection).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });
 
-  it("构建期非 schema-cache 错误仍抛出", async () => {
+  it("构建期 42703 仍抛出，不降级", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    const boom = new Error("outage");
+    const boom = { code: "42703", message: 'column "missing_col" does not exist' };
+    await expect(
+      loadSettledSections("series page", [
+        {
+          label: "stats",
+          load: async () => {
+            throw boom;
+          },
+          fallback: null,
+        },
+        { label: "cards", load: async () => ["a"], fallback: [] },
+      ]),
+    ).rejects.toBe(boom);
+    expect(connection).not.toHaveBeenCalled();
+  });
+
+  it("构建期非数据库错误仍抛出", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const boom = new Error("programming bug");
     await expect(
       loadSettledSections("series page", [
         {
