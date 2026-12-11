@@ -37,11 +37,17 @@ export function isMissingSchemaCacheError(error: unknown): boolean {
   return code != null && MISSING_SCHEMA_CACHE_CODES.has(code);
 }
 
-/** 是否为 SQLSTATE（恰好 5 位）或 PostgREST（PGRST…）错误码；不含 Node 传输码。 */
+/**
+ * 是否为 SQLSTATE（恰好 5 位）或 PostgREST（PGRST…）错误码。
+ * 排除 Node／libc errno（ECONNREFUSED 及 EPERM／EINTR／E2BIG 等 5 字符 E* 码），
+ * 避免把传输 cause 误判成非白名单库侧码而阻断降级。
+ */
 function isDbOrPostgrestCode(code: string): boolean {
   const trimmed = code.trim();
   if (!trimmed) return false;
   if (TRANSPORT_ERROR_CODES.has(trimmed.toUpperCase())) return false;
+  // Node errno：E + 字母／数字（EPERM、E2BIG、ETIMEDOUT…）；不是 SQLSTATE。
+  if (/^E[A-Z0-9]+$/i.test(trimmed)) return false;
   if (/^PGRST\d+$/i.test(trimmed)) return true;
   return /^[0-9A-Z]{5}$/i.test(trimmed);
 }

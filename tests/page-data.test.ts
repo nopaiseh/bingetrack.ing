@@ -131,6 +131,25 @@ describe("isBuildTimePageDataError", () => {
         cause: Object.assign(new Error("connect"), { code: "ECONNREFUSED" }),
       }),
     ).toBe(true);
+    // 5 字符 Node errno（EPERM／EINTR／E2BIG）不是 SQLSTATE；不应阻断传输降级。
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: Object.assign(new Error("operation not permitted"), { code: "EPERM" }),
+      }),
+    ).toBe(true);
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: Object.assign(new Error("interrupted"), { code: "EINTR" }),
+      }),
+    ).toBe(true);
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: Object.assign(new Error("arg list too long"), { code: "E2BIG" }),
+      }),
+    ).toBe(true);
     // 链上已有库侧 code（哪怕也在白名单）时仍按 code 判定，不再走「仅传输」捷径；
     // 白名单码仍可降级，非白名单码必须失败（见上一用例）。
     expect(
