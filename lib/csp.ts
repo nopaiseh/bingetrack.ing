@@ -21,7 +21,7 @@ export function supabaseConnectOrigin(supabaseUrl: string | undefined, isDevelop
  */
 export const THEME_INIT_SCRIPT_SHA256 = "xsLYYf2DqdRoXLkC8g8LV5HDbSoY2nKnU6RitzsDqbM=";
 
-/** /manage、/settings、/auth 走按请求 nonce 的严格 CSP；公开页仍用静态策略以保留 ISR。 */
+/** /manage、/settings、/auth 前缀：会话刷新与私有缓存；nonce CSP 另见 shouldApplyAdminNonceCsp。 */
 export function isAdminCspPath(pathname: string): boolean {
   return (
     pathname === "/manage" ||
@@ -31,6 +31,37 @@ export function isAdminCspPath(pathname: string): boolean {
     pathname === "/auth" ||
     pathname.startsWith("/auth/")
   );
+}
+
+/** 认证区确有 page／route 的路径（含 confirm 的 verify POST）；多出来的段会落到静态 404。 */
+const AUTH_NONCE_CSP_PATHS = new Set([
+  "/auth/confirm",
+  "/auth/confirm/verify",
+  "/auth/logout",
+  "/auth/agent-login",
+  "/auth/dev-login",
+  "/auth/activity",
+]);
+
+/**
+ * 仅对确有路由处理器的管理／认证路径下发 nonce CSP。
+ * 前缀下未匹配的地址会落到预渲染的全局 not-found；若仍带 nonce+strict-dynamic，脚本无 nonce 会被全部拦截。
+ * 对这些 404 保留 next.config 的公开 CSP。真实页面里 notFound() 仍在动态请求中渲染，可拿到 nonce。
+ */
+export function shouldApplyAdminNonceCsp(pathname: string): boolean {
+  if (pathname === "/manage") return true;
+  if (pathname.startsWith("/manage/")) {
+    const parts = pathname.split("/").filter(Boolean);
+    // /manage/media/:id|/new、/manage/reports、/manage/reports/:report、
+    // /manage/references/:kind、/manage/references/:kind/:id
+    if (parts[1] === "media") return parts.length === 3;
+    if (parts[1] === "reports") return parts.length === 2 || parts.length === 3;
+    if (parts[1] === "references") return parts.length === 3 || parts.length === 4;
+    return false;
+  }
+  if (pathname === "/settings") return true;
+  if (pathname.startsWith("/settings/")) return false;
+  return AUTH_NONCE_CSP_PATHS.has(pathname);
 }
 
 type CspOptions = {

@@ -7,7 +7,7 @@ import {
   verifyActivityCookie,
 } from "@/lib/auth/activity-cookie";
 import { isSupabaseAuthSessionCookie } from "@/lib/auth/session-cookie";
-import { buildAdminContentSecurityPolicy, isAdminCspPath } from "@/lib/csp";
+import { buildAdminContentSecurityPolicy, shouldApplyAdminNonceCsp } from "@/lib/csp";
 import { isMediaId } from "@/lib/functions/media-id";
 import { PUBLIC_DETAIL_PATH_PATTERN, PUBLIC_SEASON_PATH_PATTERN } from "@/lib/media-types";
 import { sentryIngestOrigin } from "@/lib/sentry-dsn";
@@ -15,18 +15,41 @@ import { sentryIngestOrigin } from "@/lib/sentry-dsn";
 const DETAIL_PATH = PUBLIC_DETAIL_PATH_PATTERN;
 const SEASON_PATH = PUBLIC_SEASON_PATH_PATTERN;
 
+type AdminCsp = {
+  nonce: string;
+  header: string;
+};
+
 /** 生成 CSP nonce，并写成 Next 能从请求 CSP 头解析的形态。 */
 function createCspNonce(): string {
   return Buffer.from(crypto.randomUUID()).toString("base64");
 }
 
-/** 管理区请求：把 nonce CSP 挂到下游请求（供 Next 给内联脚本打 nonce）和响应头。 */
-function nextWithAdminCsp(request: NextRequest, nonce: string, csp: string): NextResponse {
+/** 本请求唯一的管理区 CSP：nonce 与 header 成对生成，经 x-nonce 传给下游。 */
+function createAdminCsp(): AdminCsp {
+  const nonce = createCspNonce();
+  return {
+    nonce,
+    header: buildAdminContentSecurityPolicy({
+      nonce,
+      isDevelopment: process.env.NODE_ENV === "development",
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      sentryOrigin: sentryIngestOrigin(),
+    }),
+  };
+}
+
+/**
+ * 管理区请求：把同一份 nonce CSP 挂到下游请求与响应。
+ * 请求头里的 CSP 供 Next 解析 nonce；x-nonce 供应用读取，与 CSP 中的 nonce 一致。
+ * 响应头只在这里写一次 CSP，避免与末尾再次 set 不一致。
+ */
+function nextWithAdminCsp(request: NextRequest, adminCsp: AdminCsp): NextResponse {
   const headers = new Headers(request.headers);
-  headers.set("x-nonce", nonce);
-  headers.set("Content-Security-Policy", csp);
+  headers.set("x-nonce", adminCsp.nonce);
+  headers.set("Content-Security-Policy", adminCsp.header);
   const response = NextResponse.next({ request: { headers } });
-  response.headers.set("Content-Security-Policy", csp);
+  response.headers.set("Content-Security-Policy", adminCsp.header);
   return response;
 }
 
@@ -106,19 +129,11 @@ export async function proxy(request: NextRequest) {
   const confirmPost = rewriteConfirmPost(request);
   if (confirmPost) return confirmPost;
 
-  const adminCsp = isAdminCspPath(request.nextUrl.pathname);
-  const nonce = adminCsp ? createCspNonce() : null;
-  const csp =
-    nonce === null
-      ? null
-      : buildAdminContentSecurityPolicy({
-          nonce,
-          isDevelopment: process.env.NODE_ENV === "development",
-          supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
-          sentryOrigin: sentryIngestOrigin(),
-        });
+  // 本请求唯一 CSP 源：nonce 与 header 只生成一次；后续刷新 Cookie 重建响应时复用同一份。
+  // 未匹配的管理区前缀走公开 CSP（静态 404）；已知路由才下发 nonce CSP。
+  const adminCsp = shouldApplyAdminNonceCsp(request.nextUrl.pathname) ? createAdminCsp() : null;
 
-  let response = nonce && csp ? nextWithAdminCsp(request, nonce, csp) : NextResponse.next({ request });
+  let response = adminCsp ? nextWithAdminCsp(request, adminCsp) : NextResponse.next({ request });
   const db = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
       /** 把请求 Cookie 提供给 Supabase。 */
@@ -127,7 +142,7 @@ export async function proxy(request: NextRequest) {
       setAll(values) {
         const forwarded = values.filter((cookie) => cookie.name !== ACTIVITY_COOKIE);
         for (const { name, value } of forwarded) request.cookies.set(name, value);
-        response = nonce && csp ? nextWithAdminCsp(request, nonce, csp) : NextResponse.next({ request });
+        response = adminCsp ? nextWithAdminCsp(request, adminCsp) : NextResponse.next({ request });
         for (const { name, value, options } of forwarded) response.cookies.set(name, value, options);
       },
     },
@@ -143,7 +158,6 @@ export async function proxy(request: NextRequest) {
     }
   }
   response.headers.set("Cache-Control", "private, no-store");
-  if (csp) response.headers.set("Content-Security-Policy", csp);
   if (request.nextUrl.pathname === "/auth/confirm") response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }

@@ -14,13 +14,15 @@ describe("smoke trusted host", () => {
     expect(isTrustedSmokeHost("evil.vercel.app")).toBe(false);
     expect(isTrustedSmokeHost("bingetracking-git-main-other-team.vercel.app")).toBe(false);
     expect(isTrustedSmokeHost("nopaiseh-team.vercel.app")).toBe(false);
+    expect(isTrustedSmokeHost("Evil-nopaiseh-team.vercel.app")).toBe(false);
+    expect(isTrustedSmokeHost("under_score-nopaiseh-team.vercel.app")).toBe(false);
     expect(isTrustedSmokeHost("attacker.com")).toBe(false);
     expect(isTrustedSmokeHost("bingetrack.ing.evil.com")).toBe(false);
     expect(isTrustedSmokeHost("www.bingetrack.ing.evil.com")).toBe(false);
   });
 
-  it("整段锚定：不能只靠后缀部分匹配", () => {
-    expect(TRUSTED_HOST.source).toContain("-nopaiseh-team\\.vercel\\.app)$");
+  it("整段锚定：不能只靠后缀部分匹配，且 Vercel 段仅 [a-z0-9-]+", () => {
+    expect(TRUSTED_HOST.source).toContain("[a-z0-9-]+-nopaiseh-team\\.vercel\\.app)$");
     expect(TRUSTED_HOST.source.startsWith("^(?:")).toBe(true);
     expect(TRUSTED_HOST.test("prefixbingetrack.ing")).toBe(false);
     expect(TRUSTED_HOST.test("x-nopaiseh-team.vercel.app.evil")).toBe(false);
