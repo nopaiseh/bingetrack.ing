@@ -7,10 +7,8 @@ import IdleSession from "@/components/IdleSession";
 import { ACTIVITY_REPORT_INTERVAL, IDLE_SESSION_KEY, IDLE_TIMEOUT } from "@/lib/auth/idle";
 import { SIGNED_IN_EVENT, isSameSitePath, logoutEverywhere, reportIdleActivity } from "@/lib/auth/use-idle-session";
 
-const getAuthBrowser = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/auth/browser", () => ({ getAuthBrowser }));
 vi.mock("@/lib/auth/location", () => ({
   replaceDocument: (url: string) => replace(url),
 }));
@@ -39,7 +37,6 @@ function signedInSession() {
 }
 
 beforeEach(() => {
-  getAuthBrowser.mockReset();
   fetchMock.mockReset();
   replace.mockReset();
   localStorage.clear();
@@ -71,10 +68,13 @@ test("空闲计时挂在根布局，且不静态引入 supabase 或 session-cook
     .split("\n")
     .filter((line) => /^\s*import\s/.test(line))
     .join("\n");
-  expect(imports).not.toMatch(/browser|@supabase\/|session-cookie/);
+  expect(imports).not.toMatch(/browser|@supabase\/|session-cookie|passkey-ceremony/);
   expect(component).not.toMatch(/@supabase\/|lib\/auth\/browser|document\.cookie/);
   expect(hook).toMatch(/fetchSessionStatus|\/auth\/session/);
-  expect(hook).not.toMatch(/document\.cookie|hasSupabaseAuthCookie|onAuthStateChange/);
+  expect(hook).not.toMatch(
+    /document\.cookie|hasSupabaseAuthCookie|onAuthStateChange|getAuthBrowser|createBrowserClient/,
+  );
+  expect(hook).not.toMatch(/import\(\s*["']\.\/browser["']\s*\)/);
   expect(component).toMatch(/\/auth\/session/);
 });
 
@@ -88,7 +88,6 @@ test("匿名访客不开始空闲计时，也不上报活动", async () => {
     "/auth/session",
     expect.objectContaining({ method: "GET", credentials: "same-origin" }),
   );
-  expect(getAuthBrowser).not.toHaveBeenCalled();
   expect(fetchMock).not.toHaveBeenCalledWith("/auth/activity", expect.anything());
 });
 
@@ -110,7 +109,6 @@ test("管理页卸掉导航后仍会在 30 分钟后经服务端登出", async (
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(getAuthBrowser).not.toHaveBeenCalled();
   expect(fetchMock).not.toHaveBeenCalledWith("/auth/activity", expect.anything());
 
   await act(async () => {
@@ -355,8 +353,6 @@ test("/auth/session 短暂失败后会重试并武装空闲计时", async () => 
 test("登出请求失败时仍清理本地会话并离开页面", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-  const signOut = vi.fn(async () => ({ error: null }));
-  getAuthBrowser.mockReturnValue({ auth: { signOut } });
   let sessionAsked = false;
   fetchMock.mockImplementation(async (input) => {
     if (String(input).includes("/auth/session")) {
@@ -376,23 +372,20 @@ test("登出请求失败时仍清理本地会话并离开页面", async () => {
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
   expect(replace).toHaveBeenCalledWith("/");
 });
 
 test("指定站内地址登出，请求失败时仍清本地会话", async () => {
-  const signOut = vi.fn(async () => ({ error: null }));
-  getAuthBrowser.mockReturnValue({ auth: { signOut } });
   fetchMock.mockRejectedValue(new Error("offline"));
   logoutEverywhere("/?authError=activity");
   await act(async () => {
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(signOut).toHaveBeenCalledWith({ scope: "local" });
+  expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
   expect(replace).toHaveBeenCalledWith("/?authError=activity");
 
-  signOut.mockClear();
   replace.mockClear();
   logoutEverywhere("//evil.example");
   await act(async () => {

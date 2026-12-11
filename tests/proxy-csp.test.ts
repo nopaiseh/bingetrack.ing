@@ -90,6 +90,16 @@ describe("proxy 管理区 CSP", () => {
     expect(typeof response.headers.getSetCookie).toBe("function");
   });
 
+  it("会话 Cookie 刷新强制 HttpOnly、Secure、SameSite=Lax", async () => {
+    const response = await proxy(adminRequest("/manage", signed(Date.now())));
+    const setCookies = response.headers.getSetCookie?.() ?? [];
+    const session = setCookies.find((value) => value.startsWith("sb-ref-auth-token="));
+    expect(session).toBeTruthy();
+    expect(session!.toLowerCase()).toContain("httponly");
+    expect(session!.toLowerCase()).toContain("secure");
+    expect(session!.toLowerCase()).toMatch(/samesite=lax/);
+  });
+
   it("非法详情 404 不附带管理区 nonce CSP", async () => {
     const response = await proxy(new NextRequest("https://www.bingetrack.ing/movies/not-a-uuid"));
     expect(response.status).toBe(404);

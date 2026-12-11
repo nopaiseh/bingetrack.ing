@@ -185,5 +185,7 @@ export function skipsIdleEnforcement(method: string, pathname: string) {
   if (method === "POST" && pathname === "/auth/agent-login") return true;
   // 会话摘要只反映 JWT，不延长活动；空闲是否失效由 /auth/activity 与管理区路径处理。
   if (method === "GET" && pathname === "/auth/session") return true;
+  // Passkey 登录刚写入会话与首枚活动 Cookie；此处若空闲登出会清掉刚建的会话。
+  if (method === "POST" && pathname === "/auth/passkey") return true;
   return false;
 }

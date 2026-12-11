@@ -7,8 +7,8 @@ export function isSupabaseAuthSessionCookie(name: string) {
 }
 
 /**
- * 在 Cookie 头（或历史遗留的 `document.cookie` 串）里查找会话 Cookie。
- * 导航栏与空闲计时不再用它判断登录；限流等服务端路径仍可用来探测是否带有会话。
+ * 在服务端 Cookie 头里查找会话 Cookie。
+ * 浏览器不再读取 sb- 会话 Cookie；限流等服务端路径仍可用来探测是否带有会话。
  */
 export function hasSupabaseAuthCookie(cookieHeader: string) {
   if (!cookieHeader) return false;

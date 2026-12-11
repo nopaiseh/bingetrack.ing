@@ -44,6 +44,17 @@ test("登录后导航栏与 /auth/session 同步，退出后恢复", async ({ pa
     })
     .toEqual({ signedIn: true, owner: true });
 
+  // HttpOnly 会话 Cookie 对 document.cookie 不可见；Playwright cookie 存储仍能看到属性。
+  const cookies = await page.context().cookies();
+  const sessionCookies = cookies.filter((cookie) => /^sb-.+-auth-token(?:\.\d+)?$/.test(cookie.name));
+  expect(sessionCookies.length).toBeGreaterThan(0);
+  for (const cookie of sessionCookies) {
+    expect(cookie.httpOnly, cookie.name).toBe(true);
+    expect(cookie.sameSite, cookie.name).toBe("Lax");
+  }
+  const readable = await page.evaluate(() => document.cookie);
+  expect(readable).not.toMatch(/sb-[^=]+-auth-token/);
+
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "主要导航" });
   await expect(nav.getByRole("button", { name: "退出" })).toBeVisible();

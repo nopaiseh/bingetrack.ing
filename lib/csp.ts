@@ -41,6 +41,8 @@ const AUTH_NONCE_CSP_PATHS = new Set([
   "/auth/agent-login",
   "/auth/dev-login",
   "/auth/activity",
+  "/auth/session",
+  "/auth/passkey",
 ]);
 
 /**
