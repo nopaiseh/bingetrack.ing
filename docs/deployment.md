@@ -29,7 +29,13 @@
 
 - **公开页**：`next.config.ts` 静态下发公开 CSP（`script-src` 含 `'unsafe-inline'`，另用 `script-src-attr 'none'`），以保留 ISR／CDN 缓存；生产环境同时下发 HSTS：`max-age=31536000; includeSubDomains; preload`（见 `lib/csp.ts` 的 `HSTS_HEADER_VALUE`）。
 - **管理区与认证**（已知的 `/manage`、`/settings`、`/auth` 路由）：`proxy.ts` 按请求生成 nonce，响应使用 `'nonce-…' 'strict-dynamic'`（不含 `'unsafe-inline'`）。根布局主题脚本用固定 `sha256-…` 放行。这些前缀下**未匹配**的地址落到预渲染的全局 `not-found`，不套 nonce CSP，沿用公开 CSP，避免脚本无 nonce 被 `strict-dynamic` 拦光；真实页面里 `notFound()` 仍在动态请求中渲染，可拿到 nonce。
-- **裸域 `bingetrack.ing` → `www`**：当前是 Vercel 项目域名配置里的 308 跳转，响应只有平台默认的 `Strict-Transport-Security: max-age=63072000`（无 `includeSubDomains`／`preload`）。应用代码、`vercel.json`、`next.config` headers 与 proxy **都改不到**这次跳转的响应头。若要对齐 www 的 HSTS，需在 Vercel Dashboard → Project → Settings → Domains 调整：去掉 `bingetrack.ing` 的「Redirect to www.bingetrack.ing」，改由应用（middleware／`next.config` redirects）做同跳转，这样会带上 `HSTS_HEADER_VALUE`；或等平台为域名级跳转提供自定义 HSTS。未获批准前不要改该设置。
+- **裸域 `bingetrack.ing` → `www`**：应用级 apex→www 跳转已就位（`proxy.ts` 最早分支 + `lib/apex-redirect.ts`：主机恰为 `bingetrack.ing` 时 308 到 `https://www.bingetrack.ing` 同 path／query，响应带 `HSTS_HEADER_VALUE`；matcher 用 `has: host=bingetrack.ing` 覆盖含 `/` 的全部路径，不增加 www 鉴权开销）。选择 proxy 而非 `next.config` `redirects`，是为了在跳转响应上**显式**设置完整 HSTS（配置层 redirects 不一定能把 `headers()` 挂到 308 上）。在 Vercel Domains 仍保留「Redirect to www」时，平台会先拦下裸域请求，应用看不到 apex，行为与现在一致、不会坏。**待本变更部署到生产后**，由所有者在 Vercel Dashboard → Project → Settings → Domains 去掉 `bingetrack.ing` 的「Redirect to www.bingetrack.ing」（**顺序重要**：先部署应用跳转，再撤平台跳转）。撤掉后验证：
+
+  ```sh
+  curl -sI https://bingetrack.ing/ | grep -Ei '^(HTTP/|location:|strict-transport-security:)'
+  # 期望：308；Location: https://www.bingetrack.ing/；
+  # Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  ```
 
 `.github/workflows/database-backup.yml` 每天导出一次生产数据库，加密后保存为构建产物，见下文「数据库备份」。
 
