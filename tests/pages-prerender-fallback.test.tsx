@@ -56,10 +56,18 @@ import SeriesPage from "@/app/shows/page";
 import MoviesPage from "@/app/movies/page";
 import HomePage from "@/app/page";
 
-/** 构建期仅对缺视图／缺函数（PGRST205／202）降级；运行期仍作失败。 */
+/** 构建期对缺 schema／语句超时／通用库错误降级；运行期仍作失败。 */
 const schemaMissing = {
   code: "PGRST205",
   message: "Could not find the table 'public.v_media_cards' in the schema cache",
+};
+const statementTimeout = {
+  code: "57014",
+  message: "canceling statement due to statement timeout",
+};
+const genericDbError = {
+  code: "08006",
+  message: "connection_failure",
 };
 const runtimeOutage = new Error("Supabase outage");
 
@@ -73,6 +81,27 @@ function rejectAll(error: unknown = runtimeOutage) {
   getCachedMediaDistributionsServer.mockRejectedValue(error);
   getCachedUpcomingReleasesServer.mockRejectedValue(error);
   getCachedHomeContinue.mockRejectedValue(error);
+}
+
+async function expectDegradedHomePage(warnSpy: ReturnType<typeof vi.spyOn>) {
+  const pageJsx = await HomePage();
+  const { getByTestId, container } = render(pageJsx);
+  const jsonLd = JSON.parse(container.querySelector('script[type="application/ld+json"]')?.textContent ?? "");
+  expect(jsonLd["@type"]).toBe("WebSite");
+  expect(jsonLd.potentialAction.target.urlTemplate).toContain("/search?q={search_term_string}");
+  const dashboardEl = getByTestId("home-dashboard");
+  const props = JSON.parse(dashboardEl.getAttribute("data-props") || "{}");
+  expect(props.summary).toEqual([]);
+  expect(props.topMovies).toEqual([]);
+  expect(props.topSeries).toEqual([]);
+  expect(props.topAlbums).toEqual([]);
+  expect(props.topBooks).toEqual([]);
+  expect(props.upcoming).toEqual([]);
+  expect(props.continueWatching).toEqual([]);
+  expect(props.continueListening).toEqual([]);
+  expect(props.distributions).toBeDefined();
+  expect(warnSpy).toHaveBeenCalled();
+  expect(connection).toHaveBeenCalled();
 }
 
 describe("Prerender graceful fallbacks", () => {
@@ -98,6 +127,7 @@ describe("Prerender graceful fallbacks", () => {
       expect(props.want).toEqual([]);
       expect(props.stats).toBeNull();
       expect(warnSpy).toHaveBeenCalled();
+      expect(connection).toHaveBeenCalled();
     } finally {
       warnSpy.mockRestore();
     }
@@ -115,6 +145,7 @@ describe("Prerender graceful fallbacks", () => {
       expect(props.movieRows).toEqual({ next: [], top: [], genres: [] });
       expect(props.stats).toBeNull();
       expect(warnSpy).toHaveBeenCalled();
+      expect(connection).toHaveBeenCalled();
     } finally {
       warnSpy.mockRestore();
     }
@@ -123,22 +154,39 @@ describe("Prerender graceful fallbacks", () => {
   it("HomePage 在 schema cache 缺失时不抛出异常并返回降级内容", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const pageJsx = await HomePage();
-      const { getByTestId, container } = render(pageJsx);
-      const jsonLd = JSON.parse(container.querySelector('script[type="application/ld+json"]')?.textContent ?? "");
-      expect(jsonLd["@type"]).toBe("WebSite");
-      expect(jsonLd.potentialAction.target.urlTemplate).toContain("/search?q={search_term_string}");
-      const dashboardEl = getByTestId("home-dashboard");
-      const props = JSON.parse(dashboardEl.getAttribute("data-props") || "{}");
-      expect(props.summary).toEqual([]);
-      expect(props.topMovies).toEqual([]);
-      expect(props.topSeries).toEqual([]);
-      expect(props.topAlbums).toEqual([]);
-      expect(props.topBooks).toEqual([]);
-      expect(props.upcoming).toEqual([]);
-      expect(props.continueWatching).toEqual([]);
-      expect(props.continueListening).toEqual([]);
-      expect(props.distributions).toBeDefined();
+      await expectDegradedHomePage(warnSpy);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it("HomePage 在 Postgres 57014 时不抛出异常并返回降级内容", async () => {
+    rejectAll(statementTimeout);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expectDegradedHomePage(warnSpy);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it("HomePage 在通用数据库错误时不抛出异常并返回降级内容", async () => {
+    rejectAll(genericDbError);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expectDegradedHomePage(warnSpy);
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  it("MoviesPage／SeriesPage 在 57014 时同样降级而不阻断构建", async () => {
+    rejectAll(statementTimeout);
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await expect(MoviesPage()).resolves.toBeTruthy();
+      await expect(SeriesPage()).resolves.toBeTruthy();
+      expect(connection).toHaveBeenCalled();
       expect(warnSpy).toHaveBeenCalled();
     } finally {
       warnSpy.mockRestore();

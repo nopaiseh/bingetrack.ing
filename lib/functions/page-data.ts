@@ -1,5 +1,7 @@
 import { findDbErrorFields, reportHandledError } from "@/lib/report-error";
 import { skipFullRouteCacheForDegrade } from "@/lib/functions/cache-degrade";
+import { MediaRepositoryError } from "@/lib/functions/media-repo/shared";
+import { isStatementTimeoutError } from "@/lib/functions/retry";
 
 /** PostgREST：关系未进 schema cache（PGRST205）或函数缺失（PGRST202）。 */
 const MISSING_SCHEMA_CACHE_CODES = new Set(["PGRST205", "PGRST202"]);
@@ -21,14 +23,46 @@ export function isMissingSchemaCacheError(error: unknown): boolean {
   return code != null && MISSING_SCHEMA_CACHE_CODES.has(code);
 }
 
+/** 识别库不可达／传输层失败（构建期 Supabase 连不上时常见）。 */
+function isUnreachableDbError(error: unknown, depth = 0): boolean {
+  if (!error || depth > 4) return false;
+  if (typeof error === "string") {
+    return /fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET|EAI_AGAIN|socket hang up|network/i.test(error);
+  }
+  if (typeof error !== "object") return false;
+
+  const err = error as { code?: unknown; message?: unknown; cause?: unknown; error?: unknown };
+  const code = typeof err.code === "string" ? err.code : "";
+  if (/^(ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET|EAI_AGAIN)$/i.test(code)) return true;
+  const message = typeof err.message === "string" ? err.message : "";
+  if (/fetch failed|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|ECONNRESET|socket hang up|network/i.test(message)) {
+    return true;
+  }
+  if (err.cause && isUnreachableDbError(err.cause, depth + 1)) return true;
+  if (err.error && isUnreachableDbError(err.error, depth + 1)) return true;
+  return false;
+}
+
+/**
+ * 构建期可降级的页面数据错误：缺 schema、语句超时、带库侧字段的错误、
+ * 仓库包装错误，以及库不可达的网络错误。其它未知错误仍上抛，避免吞掉编程缺陷。
+ */
+export function isBuildTimePageDataError(error: unknown): boolean {
+  if (isMissingSchemaCacheError(error)) return true;
+  if (isStatementTimeoutError(error)) return true;
+  if (findDbErrorFields(error) != null) return true;
+  if (error instanceof MediaRepositoryError) return true;
+  return isUnreachableDbError(error);
+}
+
 /**
  * 页面数据加载失败时的统一处理：
- * - 构建期仅对 PGRST205／PGRST202（缺视图／缺函数）降级为空数据并 console.warn，避免应用先于迁移部署时阻断构建；
- * - 其它错误一律重新抛出（构建期也不吞）；运行期抛出，由 ISR／onRequestError 处理。
+ * - 构建期对数据库／schema／超时／不可达错误降级为空数据并 console.warn，避免预渲染阻断构建；
+ * - 其它错误一律重新抛出；运行期抛出，由 ISR／onRequestError 处理。
  */
 export function handlePageDataError(page: string, error: unknown): void {
-  if (!isBuildPhase() || !isMissingSchemaCacheError(error)) throw error;
-  console.warn(`Missing schema object while fetching ${page} during build, falling back to empty content:`, error);
+  if (!isBuildPhase() || !isBuildTimePageDataError(error)) throw error;
+  console.warn(`Database error while fetching ${page} during build, falling back to empty content:`, error);
 }
 
 export type PageSection<T> = {
@@ -66,7 +100,8 @@ export async function mapWithConcurrency<T, R>(
 
 /**
  * 有限并发加载互不依赖的区块（内部仍产出 allSettled 语义）。
- * - 构建期：仅 PGRST205／PGRST202 用 fallback + console.warn；其它失败重新抛出。
+ * - 构建期：数据库／schema／超时／不可达失败用 fallback + console.warn，并 connection() 退出 Full Route Cache；
+ *   非数据库类错误仍重新抛出。
  * - 运行期全部失败：抛出（保留 ISR 旧页）；部分失败：失败块用 fallback 并 connection() 退出 Full Route Cache。
  */
 export async function loadSettledSections<const T extends readonly unknown[]>(
@@ -84,7 +119,7 @@ export async function loadSettledSections<const T extends readonly unknown[]>(
 
   if (isBuildPhase()) {
     for (const result of settled) {
-      if (result.status === "rejected" && !isMissingSchemaCacheError(result.reason)) {
+      if (result.status === "rejected" && !isBuildTimePageDataError(result.reason)) {
         throw result.reason;
       }
     }
@@ -96,7 +131,8 @@ export async function loadSettledSections<const T extends readonly unknown[]>(
     const first = settled[0];
     const reason = first.status === "rejected" ? first.reason : new Error(`Failed to fetch ${page}`);
     if (isBuildPhase()) {
-      console.warn(`Missing schema object while fetching ${page} during build, falling back to empty content:`, reason);
+      console.warn(`Database error while fetching ${page} during build, falling back to empty content:`, reason);
+      await skipFullRouteCacheForDegrade();
       return sections.map((section) => section.fallback) as { [K in keyof T]: T[K] };
     }
     reportHandledError(`Failed to fetch ${page}:`, reason);
@@ -110,7 +146,7 @@ export async function loadSettledSections<const T extends readonly unknown[]>(
     anyFailed = true;
     if (isBuildPhase()) {
       console.warn(
-        `Missing schema object while fetching ${page} ${section.label} during build, falling back to empty content:`,
+        `Database error while fetching ${page} ${section.label} during build, falling back to empty content:`,
         result.reason,
       );
     } else {
@@ -119,7 +155,7 @@ export async function loadSettledSections<const T extends readonly unknown[]>(
     return section.fallback;
   });
 
-  if (anyFailed && !isBuildPhase()) {
+  if (anyFailed) {
     await skipFullRouteCacheForDegrade();
   }
 

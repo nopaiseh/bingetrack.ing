@@ -54,6 +54,24 @@ describe("sitemap", () => {
     expect(warn).toHaveBeenCalled();
   });
 
+  it("构建期 57014 时退回固定页面，不阻断构建", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.mocked(getCachedSitemapMediaEntries).mockRejectedValue({
+      code: "57014",
+      message: "canceling statement due to statement timeout",
+    });
+    const urls = (await sitemap()).map(/* 只比较地址。 */ (entry) => entry.url);
+    expect(urls).toEqual([
+      `${SITE_URL}`,
+      `${SITE_URL}/movies`,
+      `${SITE_URL}/shows`,
+      `${SITE_URL}/albums`,
+      `${SITE_URL}/books`,
+    ]);
+    expect(warn).toHaveBeenCalled();
+  });
+
   it("运行期媒体查询失败时重新抛出，避免永久缓存空站点地图", async () => {
     vi.mocked(getCachedSitemapMediaEntries).mockRejectedValue(new Error("db"));
     await expect(sitemap()).rejects.toThrow("db");
