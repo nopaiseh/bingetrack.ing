@@ -1,5 +1,7 @@
+import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import { resetConfirmFromHashRetentionForTests } from "@/app/auth/confirm/ConfirmFromHash";
 
 const { verifyOtp, cookieSet } = vi.hoisted(() => ({
   verifyOtp: vi.fn(),
@@ -34,9 +36,9 @@ vi.mock("@/lib/auth/server", () => ({
 
 import ConfirmPage, { metadata } from "@/app/auth/confirm/page";
 
-async function renderConfirm(query: Record<string, string | string[]>) {
+async function renderConfirm(query: Record<string, string | string[]>, strict = false) {
   const view = await ConfirmPage({ searchParams: Promise.resolve(query) });
-  return render(view);
+  return render(strict ? <StrictMode>{view}</StrictMode> : view);
 }
 
 describe("确认页", () => {
@@ -44,6 +46,7 @@ describe("确认页", () => {
     verifyOtp.mockReset();
     cookieSet.mockReset();
     verifyOtp.mockResolvedValue({ error: null });
+    resetConfirmFromHashRetentionForTests();
     window.history.replaceState(null, "", "/");
   });
 
@@ -159,5 +162,18 @@ describe("确认页", () => {
     expect(screen.queryByRole("button", { name: "Continue / 继续登录" })).not.toBeInTheDocument();
 
     Object.defineProperty(window, "location", { configurable: true, value: original });
+  });
+
+  it("Strict Mode 双挂载后仍保留已清空的 hash 凭证", async () => {
+    window.history.replaceState(null, "", "/auth/confirm#token_hash=strict-hash&type=magiclink&next=%2Fmanage");
+    await renderConfirm({}, true);
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Continue / 继续登录" })).toBeInTheDocument();
+    });
+    expect(window.location.hash).toBe("");
+    expect(document.querySelector("input[name='token_hash']")).toHaveValue("strict-hash");
+    expect(document.querySelector("input[name='type']")).toHaveValue("magiclink");
+    expect(document.querySelector("input[name='next']")).toHaveValue("/manage");
+    expect(verifyOtp).not.toHaveBeenCalled();
   });
 });
