@@ -4,11 +4,30 @@ import { NextResponse } from "next/server";
 import { hasSupabaseAuthCookie, isSupabaseAuthSessionCookie } from "@/lib/auth/session-cookie";
 import { reportHandledError } from "@/lib/report-error";
 
-/** 分类计数（`count=only`）与列表请求各自的防火墙规则 ID／窗口／上限；规则本身在 Vercel 防火墙配置。 */
+/**
+ * 分类计数（`count=only`）与列表请求各自的防火墙规则 ID 与窗口；
+ * 真正限流阈值在 Vercel 防火墙控制台配置（此处 `limit` 仅作文档参考，`windowSeconds` 用于 `Retry-After`）。
+ */
 export const MEDIA_RATE_LIMITS = {
   count: { id: "media-count", windowSeconds: 60, limit: 20 },
   list: { id: "media-list", windowSeconds: 60, limit: 60 },
 } as const;
+
+/**
+ * 其余公开 API 与非生产认证入口的防火墙规则 ID 与 `Retry-After` 窗口；
+ * 真正阈值须在 Vercel 防火墙控制台新建同名规则后生效（建议 60s 内：top-media 60、season-episodes 60、agent-login 10），
+ * 控制台未建规则前 SDK 返回 `not-found` 并放行。
+ */
+export const EXTRA_RATE_LIMITS = {
+  topMedia: { id: "top-media", windowSeconds: 60 },
+  seasonEpisodes: { id: "season-episodes", windowSeconds: 60 },
+  agentLogin: { id: "agent-login", windowSeconds: 60 },
+} as const;
+
+export type RateLimitRule = {
+  readonly id: string;
+  readonly windowSeconds: number;
+};
 
 const RATE_LIMIT_TIMEOUT_MS = 1000;
 const FAILURE_REPORT_INTERVAL_MS = 60_000;
@@ -145,13 +164,16 @@ function reportRateLimitFailure(error: unknown) {
 }
 
 /**
- * 调用 Vercel Firewall `checkRateLimit`（1s 超时）；超限返回 429（Retry-After + no-store）。
- * SDK 抛错／超时时 fail-open 并节流上报；返回非 `not-found` 的 `error` 时同样节流上报，`not-found` 放行且不上报。放行时返回 `null`。
+ * 按指定规则调用 Vercel Firewall `checkRateLimit`（1s 超时）；超限返回 429（Retry-After + no-store）。
+ * SDK 抛错／超时时 fail-open 并节流上报；返回非 `not-found` 的 `error` 时同样节流上报，`not-found` 放行且不上报。
  */
-export async function enforceMediaRateLimit(request: Request): Promise<NextResponse | null> {
-  const rule = mediaRateLimitRule(new URL(request.url).searchParams);
+export async function enforceRateLimitRule(
+  request: Request,
+  rule: RateLimitRule,
+  options: { keyBy?: "sessionOrIp" | "ip"; extraHeaders?: HeadersInit } = {},
+): Promise<NextResponse | null> {
   try {
-    const rateLimitKey = await mediaRateLimitKey(request);
+    const rateLimitKey = options.keyBy === "ip" ? clientIpFromRequest(request) : await mediaRateLimitKey(request);
     const { rateLimited, error } = await checkRateLimit(rule.id, {
       request,
       rateLimitKey,
@@ -167,6 +189,7 @@ export async function enforceMediaRateLimit(request: Request): Promise<NextRespo
         headers: {
           "Retry-After": String(rule.windowSeconds),
           "Cache-Control": "no-store",
+          ...options.extraHeaders,
         },
       },
     );
@@ -174,4 +197,13 @@ export async function enforceMediaRateLimit(request: Request): Promise<NextRespo
     reportRateLimitFailure(error);
     return null;
   }
+}
+
+/**
+ * 调用 Vercel Firewall `checkRateLimit`（1s 超时）；超限返回 429（Retry-After + no-store）。
+ * SDK 抛错／超时时 fail-open 并节流上报；返回非 `not-found` 的 `error` 时同样节流上报，`not-found` 放行且不上报。放行时返回 `null`。
+ */
+export async function enforceMediaRateLimit(request: Request): Promise<NextResponse | null> {
+  const rule = mediaRateLimitRule(new URL(request.url).searchParams);
+  return enforceRateLimitRule(request, rule);
 }

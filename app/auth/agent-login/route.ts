@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { EXTRA_RATE_LIMITS, enforceRateLimitRule } from "@/lib/api/media-rate-limit";
 import { createAdminSession } from "@/lib/auth/admin-session";
 
 const PRIVATE_HEADERS = {
@@ -17,8 +18,9 @@ function verifyAgentToken(candidate: string, expected: string): boolean {
   return timingSafeEqual(candidateDigest, expectedDigest);
 }
 
-/** 未配置或只有空白时视为关闭。生产环境不设置该变量，接口保持 404。 */
+/** 未配置、只有空白，或处于 Vercel 生产环境时视为关闭。生产环境始终保持 404，防止误配环境变量开启入口。 */
 function expectedAgentToken(): string | null {
+  if (process.env.VERCEL_ENV === "production") return null;
   const value = process.env.AGENT_LOGIN_TOKEN?.trim();
   return value ? value : null;
 }
@@ -129,6 +131,12 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const expected = expectedAgentToken();
   if (!expected) return notFound();
+
+  const limited = await enforceRateLimitRule(request, EXTRA_RATE_LIMITS.agentLogin, {
+    keyBy: "ip",
+    extraHeaders: PRIVATE_HEADERS,
+  });
+  if (limited) return limited;
 
   // 查询串会进入浏览器历史、访问日志和 Referer。出现 token 时直接拒绝，
   // 即使同时带了正确的 Bearer 也不签发会话。

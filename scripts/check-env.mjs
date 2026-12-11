@@ -32,6 +32,16 @@ export function missingProductionActivitySecretNames(env = process.env) {
 }
 
 /**
+ * 生产环境禁止设置仅用于非生产环境的快捷登录口令，防止误配开启额外登录入口。
+ * 返回需要写入错误信息的变量名列表（不含值）。
+ * @param {EnvMap} [env]
+ */
+export function forbiddenProductionVariables(env = process.env) {
+  if (env.VERCEL_ENV !== "production") return [];
+  return env.AGENT_LOGIN_TOKEN?.trim() ? ["AGENT_LOGIN_TOKEN"] : [];
+}
+
+/**
  * 校验已设置的 URL 类变量是否为绝对地址；返回错误文案（只含变量名）。
  * @param {EnvMap} [env]
  */
@@ -63,6 +73,10 @@ export function environmentCheckMessages(env = process.env) {
     messages.push(
       `Missing required environment variables: set ${activitySecrets.join(" or ")} (at least one, non-empty)`,
     );
+  }
+  const forbidden = forbiddenProductionVariables(env);
+  if (forbidden.length > 0) {
+    messages.push(`Forbidden environment variables in production: ${forbidden.join(", ")}`);
   }
   messages.push(...invalidAbsoluteUrlMessages(env));
   return messages;

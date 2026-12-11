@@ -41,6 +41,8 @@ export function isSameOrigin(request: OriginRequest): boolean {
     return false;
   }
   if (actual.origin === "null") return false;
+  // 纵深防御：生产环境额外要求 https 来源（主防线仍是边缘 HTTPS／HSTS 与下方的 allowed 来源比对）。
+  if (process.env.VERCEL_ENV === "production" && actual.protocol !== "https:") return false;
 
   const allowed = new Set<string>([request.nextUrl.origin]);
   const host = header(request, "host")?.split(",")[0]?.trim();

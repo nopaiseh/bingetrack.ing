@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   environmentCheckMessages,
+  forbiddenProductionVariables,
   missingProductionActivitySecretNames,
   missingRequiredVariables,
   runEnvironmentCheck,
@@ -83,7 +84,34 @@ describe("environmentCheckMessages / runEnvironmentCheck", () => {
 
   it("预览环境有基础变量即可通过", () => {
     const io = { error: vi.fn(), log: vi.fn() };
-    expect(runEnvironmentCheck({ ...base, VERCEL_ENV: "preview" }, io)).toBe(0);
+    expect(runEnvironmentCheck({ ...base, VERCEL_ENV: "preview", AGENT_LOGIN_TOKEN: "preview-token" }, io)).toBe(0);
     expect(io.error).not.toHaveBeenCalled();
+  });
+
+  it("生产环境设置 AGENT_LOGIN_TOKEN 时阻断构建且不泄露口令值", () => {
+    const tokenValue = "agent-secret-do-not-leak";
+    expect(forbiddenProductionVariables({ ...base, VERCEL_ENV: "production", AGENT_LOGIN_TOKEN: tokenValue })).toEqual([
+      "AGENT_LOGIN_TOKEN",
+    ]);
+    expect(forbiddenProductionVariables({ ...base, VERCEL_ENV: "production", AGENT_LOGIN_TOKEN: "   " })).toEqual([]);
+    expect(forbiddenProductionVariables({ ...base, VERCEL_ENV: "preview", AGENT_LOGIN_TOKEN: tokenValue })).toEqual([]);
+
+    const io = { error: vi.fn(), log: vi.fn() };
+    expect(
+      runEnvironmentCheck(
+        {
+          ...base,
+          VERCEL_ENV: "production",
+          NEXT_PUBLIC_SITE_URL: "https://www.bingetrack.ing",
+          SUPABASE_SECRET_KEY: "secret",
+          AGENT_LOGIN_TOKEN: tokenValue,
+        },
+        io,
+      ),
+    ).toBe(1);
+    expect(io.error).toHaveBeenCalled();
+    const errorOutput = JSON.stringify(io.error.mock.calls);
+    expect(errorOutput).toContain("AGENT_LOGIN_TOKEN");
+    expect(errorOutput).not.toContain(tokenValue);
   });
 });

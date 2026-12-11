@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { artistMatches, normalizeMusicMatchKey, titlesMatch } from "@/lib/music/normalize-match";
-import { pickItunesArtwork, resolveMusicCover, upscaleItunesArtworkUrl } from "@/lib/music/resolve-cover";
+import {
+  pickItunesArtwork,
+  resolveMusicCover,
+  sanitizeMusicCoverUrl,
+  upscaleItunesArtworkUrl,
+} from "@/lib/music/resolve-cover";
 
 /** 用 URL 主机名精确匹配，避免子串误伤（CodeQL）。 */
 function hostnameOf(input: RequestInfo | URL): string {
@@ -10,6 +15,26 @@ function hostnameOf(input: RequestInfo | URL): string {
 function itunesUrl(input: RequestInfo | URL): URL {
   return new URL(String(input));
 }
+
+describe("sanitizeMusicCoverUrl", () => {
+  it("只接受白名单主机的 https 地址", () => {
+    expect(sanitizeMusicCoverUrl("https://is1-ssl.mzstatic.com/image/thumb/Music/a/600x600bb.jpg")).toBe(
+      "https://is1-ssl.mzstatic.com/image/thumb/Music/a/600x600bb.jpg",
+    );
+    expect(sanitizeMusicCoverUrl("https://coverartarchive.org/release/abc/front-500")).toBe(
+      "https://coverartarchive.org/release/abc/front-500",
+    );
+  });
+
+  it("拒绝非 https、凭据、端口与非白名单主机", () => {
+    expect(sanitizeMusicCoverUrl("http://is1-ssl.mzstatic.com/image/thumb/a.jpg")).toBeNull();
+    expect(sanitizeMusicCoverUrl("ftp://is1-ssl.mzstatic.com/image/thumb/a.jpg")).toBeNull();
+    expect(sanitizeMusicCoverUrl("https://evil.example/cover.jpg")).toBeNull();
+    expect(sanitizeMusicCoverUrl("https://mzstatic.com.evil.example/cover.jpg")).toBeNull();
+    expect(sanitizeMusicCoverUrl("https://user:pass@is1-ssl.mzstatic.com/cover.jpg")).toBeNull();
+    expect(sanitizeMusicCoverUrl("https://is1-ssl.mzstatic.com:8443/cover.jpg")).toBeNull();
+  });
+});
 
 describe("upscaleItunesArtworkUrl", () => {
   it("replaces the bb size segment with 600x600", () => {
@@ -66,6 +91,20 @@ describe("pickItunesArtwork", () => {
           trackName: "星晴",
           artistName: "那英",
           artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/Music/a/100x100bb.jpg",
+        },
+      ],
+      { title: "星晴", artist: "周杰伦", entity: "song" },
+    );
+    expect(art).toBeNull();
+  });
+
+  it("ignores artwork URLs from non-whitelisted hosts", () => {
+    const art = pickItunesArtwork(
+      [
+        {
+          trackName: "星晴",
+          artistName: "周杰伦",
+          artworkUrl100: "https://evil.example/100x100bb.jpg",
         },
       ],
       { title: "星晴", artist: "周杰伦", entity: "song" },

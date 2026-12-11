@@ -5,6 +5,18 @@ import { isWritePathForTimeout, POSTGRES_57014_FINGERPRINT, routeKeyForFingerpri
 /** 一次性登录凭证和常见 OAuth 查询参数，不能进入 Sentry。 */
 const SENSITIVE_QUERY_KEYS = new Set(["token_hash", "token", "code"]);
 
+/** 即使已关闭 cookies 采集，仍在 beforeSend 纵深移除含凭证的请求头。 */
+const SENSITIVE_HEADER_KEYS = new Set([
+  "authorization",
+  "proxy-authorization",
+  "cookie",
+  "set-cookie",
+  "apikey",
+  "x-api-key",
+  "x-supabase-api-key",
+  "x-vercel-oidc-token",
+]);
+
 /**
  * HIBP range URL 中的 5 位 SHA-1 前缀是密码派生数据，不得进入 Sentry
  * （breadcrumb / span / event）。打码为固定占位，不保留原前缀。
@@ -190,6 +202,10 @@ export function scrubSentryEvent<T extends Event>(event: T): T {
       event.request.query_string = scrubQueryValue(event.request.query_string);
     if (event.request.headers) {
       for (const key of Object.keys(event.request.headers)) {
+        if (SENSITIVE_HEADER_KEYS.has(key.toLowerCase())) {
+          delete event.request.headers[key];
+          continue;
+        }
         const value = event.request.headers[key];
         if (typeof value === "string") event.request.headers[key] = scrubSensitiveUrl(value);
       }

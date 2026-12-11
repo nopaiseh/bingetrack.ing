@@ -29,6 +29,28 @@ export const ITUNES_COUNTRIES = ["us", "tw", "hk"] as const;
 const ITUNES_TIMEOUT_MS = 4_000;
 const FALLBACK_TIMEOUT_MS = 8_000;
 
+/** 校验主机是否在音乐封面白名单内（与 CSP img-src 对齐：iTunes *.mzstatic.com 与 Cover Art Archive）。 */
+export function isAllowedMusicCoverHost(hostname: string): boolean {
+  return hostname === "coverartarchive.org" || hostname.endsWith(".mzstatic.com");
+}
+
+/**
+ * 把候选音乐封面 URL 收成可落库地址：只接受 https、无用户信息／端口，主机须在白名单内。
+ * 拒绝非白名单主机或非法协议，避免外部 API 返回异常地址进入数据库。
+ */
+export function sanitizeMusicCoverUrl(raw: string | null | undefined): string | null {
+  if (!raw?.trim()) return null;
+  let url: URL;
+  try {
+    url = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+  if (!isAllowedMusicCoverHost(url.hostname)) return null;
+  return url.href;
+}
+
 /** iTunes 默认封面多为 100x100；替换为更大尺寸供站点展示。 */
 export function upscaleItunesArtworkUrl(url: string, size = 600): string {
   return url.replace(/\/\d+x\d+bb(?:-\d+)?(\.[a-z]+)(?:\?.*)?$/i, `/${size}x${size}bb$1`);
@@ -65,7 +87,10 @@ export function pickItunesArtwork(results: ItunesResult[] | undefined, input: Re
     if (!titlesMatch(name, input.title)) continue;
     if (!artistMatches(input.artist, row.artistName)) continue;
     const art = row.artworkUrl100 ?? row.artworkUrl60;
-    if (art) return upscaleItunesArtworkUrl(art);
+    if (art) {
+      const sanitized = sanitizeMusicCoverUrl(upscaleItunesArtworkUrl(art));
+      if (sanitized) return sanitized;
+    }
   }
   return null;
 }
@@ -143,7 +168,7 @@ async function resolveFromCoverArtArchive(
     signal: AbortSignal.timeout(FALLBACK_TIMEOUT_MS),
   });
   if (caaResponse.status < 200 || caaResponse.status >= 400) return null;
-  return caaUrl;
+  return sanitizeMusicCoverUrl(caaUrl);
 }
 
 /**

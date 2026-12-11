@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { isSameOrigin } from "@/lib/auth/confirm-link";
 import {
   buildAgentConfirmUrl,
   hasConfirmCredentials,
@@ -88,5 +89,34 @@ describe("Agent 一次性登录 fragment", () => {
     expect(readConfirmHash("#")).toEqual({ ok: false });
     expect(readConfirmHash("")).toEqual({ ok: false });
     expect(readConfirmHash("#token_hash=abc&type=signup")).toEqual({ ok: false });
+  });
+});
+
+describe("isSameOrigin", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("生产环境拒绝 http 来源，即使 x-forwarded-proto 为 http", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    const request = {
+      headers: new Headers({
+        origin: "http://www.bingetrack.ing",
+        host: "www.bingetrack.ing",
+        "x-forwarded-proto": "http",
+      }),
+      nextUrl: { origin: "https://www.bingetrack.ing", protocol: "https:" },
+    };
+    expect(isSameOrigin(request)).toBe(false);
+
+    const httpsRequest = {
+      headers: new Headers({
+        origin: "https://www.bingetrack.ing",
+        host: "www.bingetrack.ing",
+        "x-forwarded-proto": "https",
+      }),
+      nextUrl: { origin: "https://www.bingetrack.ing", protocol: "https:" },
+    };
+    expect(isSameOrigin(httpsRequest)).toBe(true);
   });
 });

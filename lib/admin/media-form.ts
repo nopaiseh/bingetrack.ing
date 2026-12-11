@@ -1,17 +1,19 @@
 import { isAllowedBookCoverHost, normalizeIsbn } from "@/lib/books/resolve-cover";
 import { isMediaId } from "@/lib/functions/media-id";
 import { mediaTypes, type ManagedMediaType } from "@/lib/media-types";
+import { isAllowedMusicCoverHost } from "@/lib/music/resolve-cover";
 
 export { mediaTypes, type ManagedMediaType };
 
-/** 管理端可接受的封面主机（与 CSP img-src 对齐）。 */
-const COVER_HOSTS = new Set(["image.tmdb.org", "coverartarchive.org", "archive.org"]);
+/** 管理端除音乐／图书专用白名单外可接受的封面主机（与 CSP img-src 对齐）。 */
+const COVER_HOSTS = new Set(["image.tmdb.org", "archive.org"]);
 
 function isAllowedCoverHost(hostname: string) {
   if (COVER_HOSTS.has(hostname)) return true;
+  if (isAllowedMusicCoverHost(hostname)) return true;
   if (isAllowedBookCoverHost(hostname)) return true;
-  // iTunes／Apple 封面：*.mzstatic.com；archive.org 镜像：*.archive.org
-  return hostname.endsWith(".mzstatic.com") || hostname.endsWith(".archive.org");
+  // archive.org 镜像：*.archive.org
+  return hostname.endsWith(".archive.org");
 }
 
 /**

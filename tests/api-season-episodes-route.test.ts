@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("@vercel/firewall", () => ({
+  checkRateLimit: vi.fn(),
+}));
 vi.mock("@/lib/functions/cached-media", () => ({
   getCachedSeasonEpisodes: vi.fn(),
   getCachedSeasonNextEpisodeNumber: vi.fn(),
@@ -10,6 +13,7 @@ vi.mock("@/lib/report-error", async (importOriginal) => {
   return { ...actual, reportHandledError: vi.fn() };
 });
 
+import { checkRateLimit } from "@vercel/firewall";
 import { GET } from "@/app/api/shows/[id]/seasons/[seasonId]/episodes/route";
 import { getCachedSeasonEpisodes, getCachedSeasonNextEpisodeNumber } from "@/lib/functions/cached-media";
 
@@ -25,6 +29,7 @@ function get(query = "", id = seriesId, season = seasonId) {
 
 describe("GET /api/shows/[id]/seasons/[seasonId]/episodes", () => {
   beforeEach(() => {
+    vi.mocked(checkRateLimit).mockReset().mockResolvedValue({ rateLimited: false });
     vi.mocked(getCachedSeasonEpisodes)
       .mockReset()
       .mockResolvedValue({
@@ -70,6 +75,16 @@ describe("GET /api/shows/[id]/seasons/[seasonId]/episodes", () => {
     const missing = await get();
     expect(missing.status).toBe(404);
     expect(missing.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("触发限流时返回 429 且不查询单集", async () => {
+    vi.mocked(checkRateLimit).mockResolvedValueOnce({ rateLimited: true });
+
+    const response = await get();
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("60");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(getCachedSeasonEpisodes).not.toHaveBeenCalled();
   });
 
   it("查询失败返回 503，且不缓存", async () => {

@@ -6,7 +6,7 @@ import { createAdminSession } from "@/lib/auth/admin-session";
  * 生产环境严格禁用（返回 404），防止未授权访问。
  */
 export async function GET(request: NextRequest) {
-  if (process.env.NODE_ENV !== "development") {
+  if (process.env.NODE_ENV !== "development" || process.env.VERCEL_ENV === "production") {
     return new NextResponse(null, { status: 404 });
   }
 
