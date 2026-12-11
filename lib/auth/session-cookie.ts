@@ -6,7 +6,10 @@ export function isSupabaseAuthSessionCookie(name: string) {
   return SESSION_COOKIE_NAME.test(name);
 }
 
-/** 在 `document.cookie` 形式的字符串里查找会话 Cookie。 */
+/**
+ * 在 Cookie 头（或历史遗留的 `document.cookie` 串）里查找会话 Cookie。
+ * 导航栏与空闲计时不再用它判断登录；限流等服务端路径仍可用来探测是否带有会话。
+ */
 export function hasSupabaseAuthCookie(cookieHeader: string) {
   if (!cookieHeader) return false;
   for (const part of cookieHeader.split(";")) {

@@ -1,15 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import { ACTIVITY_REPORT_INTERVAL, resetIdleSession, signalIdleLogout, watchIdleSession } from "@/lib/auth/idle";
+import {
+  ACTIVITY_REPORT_INTERVAL,
+  IDLE_SESSION_KEY,
+  IDLE_TIMEOUT,
+  clearIdleSession,
+  readIdleActivityAt,
+  resetIdleSession,
+  signalIdleLogout,
+  watchIdleSession,
+} from "@/lib/auth/idle";
 import { replaceDocument } from "@/lib/auth/location";
-import { hasSupabaseAuthCookie } from "@/lib/auth/session-cookie";
+import { fetchSessionStatus } from "@/lib/auth/session-status";
 
 const REPORT_PREFIX = "bingetrack:activity-report:v1:";
 
 /**
  * 按需加载浏览器认证客户端。
- * 静态导入会把 @supabase/ssr 和整份 supabase-js 打进每个公开页面的首屏脚本。
+ * 仅在服务端登出请求失败时清本地可读会话；导航与空闲状态不依赖浏览器 supabase 会话。
  */
 function loadAuthBrowser() {
   return import("./browser").then((mod) => mod.getAuthBrowser());
@@ -59,6 +68,7 @@ export function isSameSitePath(target: string): boolean {
 /** 服务端拒绝活动上报时立刻登出，避免过期会话留在浏览器里。target 只能是站内路径。 */
 export function logoutEverywhere(target = "/") {
   const next = isSameSitePath(target) ? target : "/";
+  clearIdleSession(IDLE_SESSION_KEY);
   void fetch("/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" })
     .catch(() => loadAuthBrowser().then((db) => db.auth.signOut({ scope: "local" })))
     .finally(() => {
@@ -80,68 +90,78 @@ export async function reportIdleActivity(userId: string, memoryAt: number, now =
   return "ok";
 }
 
+async function probeActivity(): Promise<"ok" | "unauthorized"> {
+  try {
+    const response = await fetch("/auth/activity", { method: "POST", credentials: "same-origin", cache: "no-store" });
+    if (response.status === 401) return "unauthorized";
+  } catch {
+    /* 网络失败时先按仍已登录处理，后续上报会再试。 */
+  }
+  return "ok";
+}
+
 /** 在根布局订阅会话。管理区不挂导航栏，所以空闲计时不能放在 Navbar 里。 */
 export function useIdleSession() {
   useEffect(() => {
     let cancelled = false;
     let started = false;
     let stopIdle: (() => void) | undefined;
-    let unsubscribe = () => {};
-    const memory = { userId: "", at: 0 };
+    const memory = { at: 0 };
 
-    const expire = (userId: string) => {
-      signalIdleLogout(userId);
+    const expire = () => {
+      signalIdleLogout(IDLE_SESSION_KEY);
       logoutEverywhere();
     };
 
-    const report = (userId: string) => {
+    const report = () => {
       const now = Date.now();
-      const memoryAt = memory.userId === userId ? memory.at : 0;
-      void reportIdleActivity(userId, memoryAt, now).then((result) => {
+      void reportIdleActivity(IDLE_SESSION_KEY, memory.at, now).then((result) => {
         if (result === "throttled") return;
-        memory.userId = userId;
         memory.at = now;
-        if (result === "unauthorized") expire(userId);
+        if (result === "unauthorized") expire();
       });
     };
 
-    const start = () => {
-      if (cancelled || started || !hasSupabaseAuthCookie(document.cookie)) return;
-      started = true;
-      void loadAuthBrowser()
-        .then((db) => {
+    const arm = async (fromSignInEvent: boolean) => {
+      if (cancelled) return;
+      if (started && !fromSignInEvent) return;
+
+      if (fromSignInEvent) {
+        stopIdle?.();
+        stopIdle = undefined;
+        started = false;
+      } else {
+        const status = await fetchSessionStatus();
+        if (cancelled || !status.signedIn) return;
+
+        const stored = readIdleActivityAt(IDLE_SESSION_KEY);
+        if (stored !== null && Date.now() - stored >= IDLE_TIMEOUT) {
+          // 本机计时已过期，但 /auth/session 仍显示已登录（例如刚换了魔法链接会话）。
+          // 先向服务端探一次：401 则登出；否则清掉陈旧本地时间再开始计时。
+          const probe = await probeActivity();
           if (cancelled) return;
-          const {
-            data: { subscription },
-          } = db.auth.onAuthStateChange((event, session) => {
-            const id = session?.user.id;
-            if (event === "SIGNED_IN" && id) resetIdleSession(id);
-            stopIdle?.();
-            stopIdle = undefined;
-            if (!id || !session) return;
-            stopIdle = watchIdleSession(
-              id,
-              () => expire(id),
-              Date.parse(session.user.last_sign_in_at ?? ""),
-              () => report(id),
-            );
-          });
-          unsubscribe = () => subscription.unsubscribe();
-        })
-        .catch(() => {
-          started = false;
-          // 分块加载失败时不阻断公开页面；下一次登录信号会再试。
-        });
+          if (probe === "unauthorized") {
+            expire();
+            return;
+          }
+          resetIdleSession(IDLE_SESSION_KEY);
+        }
+      }
+
+      if (cancelled || started) return;
+      started = true;
+      stopIdle = watchIdleSession(IDLE_SESSION_KEY, expire, undefined, report);
     };
 
-    start();
-    const onSignedIn = () => start();
+    void arm(false);
+    const onSignedIn = () => {
+      void arm(true);
+    };
     window.addEventListener(SIGNED_IN_EVENT, onSignedIn);
     return () => {
       cancelled = true;
       window.removeEventListener(SIGNED_IN_EVENT, onSignedIn);
       stopIdle?.();
-      unsubscribe();
     };
   }, []);
 }

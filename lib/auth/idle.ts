@@ -3,6 +3,12 @@ export const IDLE_TIMEOUT = 30 * 60 * 1000;
 /** 客户端向 /auth/activity 上报的最短间隔。 */
 export const ACTIVITY_REPORT_INTERVAL = 60 * 1000;
 
+/**
+ * 浏览器空闲计时的稳定键。不使用用户 id，以便在会话 Cookie 改为 HttpOnly 后
+ * 仍能跨标签页共享；本站只有一个站长会话需要保护。
+ */
+export const IDLE_SESSION_KEY = "session";
+
 const ACTIVITY_PREFIX = "bingetrack:activity:v1:";
 const LOGOUT_PREFIX = "bingetrack:logout:v1:";
 const CHANNEL = "bingetrack:idle:v1";
@@ -15,6 +21,27 @@ function activityKey(userId: string) {
 
 function logoutKey(userId: string) {
   return `${LOGOUT_PREFIX}${userId}`;
+}
+
+/** 读取本机记录的上次活动时间；没有或不可用时返回 null。 */
+export function readIdleActivityAt(userId: string): number | null {
+  try {
+    const value = Number(localStorage.getItem(activityKey(userId)));
+    if (Number.isFinite(value) && value > 0) return value;
+  } catch {
+    /* 隐私模式。 */
+  }
+  return null;
+}
+
+/** 登出时清掉本机空闲与登出信号，避免下一份会话被旧时间戳立刻判定过期。 */
+export function clearIdleSession(userId: string) {
+  try {
+    localStorage.removeItem(activityKey(userId));
+    localStorage.removeItem(logoutKey(userId));
+  } catch {
+    /* 忽略。 */
+  }
 }
 
 /** 登出很少发生，单独开一条通道；页面上的连续操作复用 watchIdleSession 自己的通道。 */

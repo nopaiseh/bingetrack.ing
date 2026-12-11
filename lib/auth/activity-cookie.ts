@@ -183,5 +183,7 @@ export function skipsIdleEnforcement(method: string, pathname: string) {
   if (method === "GET" && pathname === "/auth/confirm") return true;
   if (method === "GET" && pathname === "/auth/dev-login") return true;
   if (method === "POST" && pathname === "/auth/agent-login") return true;
+  // 会话摘要只反映 JWT，不延长活动；空闲是否失效由 /auth/activity 与管理区路径处理。
+  if (method === "GET" && pathname === "/auth/session") return true;
   return false;
 }

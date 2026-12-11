@@ -1,58 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { resetIdleSession, signalIdleLogout } from "./idle";
+import { IDLE_SESSION_KEY, resetIdleSession, signalIdleLogout } from "./idle";
+import { fetchSessionStatus } from "./session-status";
 import { SIGNED_IN_EVENT, logoutEverywhere } from "./use-idle-session";
-import { hasSupabaseAuthCookie } from "./session-cookie";
 
 /**
  * 按需加载浏览器认证客户端。
  * 静态导入会把 @supabase/ssr 和整份 supabase-js 打进每个公开页面的首屏脚本。
+ * Passkey 登录仍需要浏览器客户端；导航栏的已登录状态改由 /auth/session 提供。
  */
 function loadAuthBrowser() {
   return import("./browser").then((mod) => mod.getAuthBrowser());
 }
 
 type AuthBrowser = Awaited<ReturnType<typeof loadAuthBrowser>>;
-type AppRouter = ReturnType<typeof useRouter>;
-
-/** 订阅会话并校验站长身份。空闲登出由根布局的 IdleSession 负责，管理区不挂导航栏时也会运行。 */
-function attachNavbarSession(
-  db: AuthBrowser,
-  router: AppRouter,
-  authenticating: { current: boolean },
-  setSignedIn: (signedIn: boolean) => void,
-  setOwner: (owner: boolean) => void,
-) {
-  let disposed = false;
-  let revision = 0;
-  const {
-    data: { subscription },
-  } = db.auth.onAuthStateChange((_event, session) => {
-    const version = ++revision;
-    const id = session?.user.id;
-    if (id && authenticating.current) resetIdleSession(id);
-    setSignedIn(Boolean(id));
-    setOwner(false);
-    if (id) {
-      // 离开 Auth 回调后才调用 RPC，避免会话锁重入。
-      window.setTimeout(() => {
-        if (disposed || version !== revision) return;
-        void db.rpc("is_site_owner").then(({ data, error }) => {
-          if (!disposed && version === revision) setOwner(!error && data === true);
-        });
-      }, 0);
-    } else if (_event === "SIGNED_OUT") {
-      router.replace("/");
-      router.refresh();
-    }
-  });
-  return () => {
-    disposed = true;
-    subscription.unsubscribe();
-  };
-}
 
 const ACTIVITY_FAILURE = "登录已完成，但空闲保护未能启动，请重试。";
 
@@ -95,49 +58,38 @@ async function postPasskeyActivity(db: AuthBrowser) {
 /** 在全站导航同步会话并校验管理入口。空闲计时不在这里。 */
 export function useNavbarAuth() {
   const router = useRouter();
-  const authenticating = useRef(false);
-  const stopSession = useRef<(() => void) | undefined>(undefined);
-  const ensureSession = useRef<(db: AuthBrowser) => void>(() => {});
   const [signedIn, setSignedIn] = useState(false);
   const [owner, setOwner] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  async function refreshAuthState() {
+    const status = await fetchSessionStatus();
+    setSignedIn(status.signedIn);
+    setOwner(status.owner);
+    return status;
+  }
+
   useEffect(() => {
     let cancelled = false;
-    // 登录点击和会话恢复共用这一份订阅；写在 effect 里以读到当前 router。
-    ensureSession.current = (db) => {
-      if (stopSession.current) return;
-      const stop = attachNavbarSession(db, router, authenticating, setSignedIn, setOwner);
-      stopSession.current = () => {
-        stop();
-        stopSession.current = undefined;
-      };
-    };
     const queryError = new URLSearchParams(window.location.search).get("authError");
     if (queryError)
       queueMicrotask(() => {
         if (!cancelled) setError(authErrorMessage(queryError));
       });
-    // 匿名访客没有可读的会话 Cookie（@supabase/ssr 默认 httpOnly: false），不下载 supabase-js。
-    if (hasSupabaseAuthCookie(document.cookie)) {
-      void loadAuthBrowser()
-        .then((db) => {
-          if (!cancelled) ensureSession.current(db);
-        })
-        .catch(() => {
-          // 分块加载失败时保持未登录导航；再次点击登录会重试。
-        });
-    }
+    void fetchSessionStatus().then((status) => {
+      if (!cancelled) {
+        setSignedIn(status.signedIn);
+        setOwner(status.owner);
+      }
+    });
     return () => {
       cancelled = true;
-      stopSession.current?.();
     };
-  }, [router]);
+  }, []);
 
   /** 按键直接调用 Passkey，验证成功后进入管理区。 */
   async function signIn() {
-    authenticating.current = true;
     setBusy(true);
     setError("");
     // 本地开发环境免密直接登录，生产环境保持 Passkey 验证
@@ -148,7 +100,6 @@ export function useNavbarAuth() {
 
     try {
       const db = await loadAuthBrowser();
-      ensureSession.current(db);
       const { data, error } = await db.auth.signInWithPasskey();
       if (error) {
         setError(
@@ -159,26 +110,26 @@ export function useNavbarAuth() {
         return;
       }
       if (data.user) {
-        resetIdleSession(data.user.id);
+        resetIdleSession(IDLE_SESSION_KEY);
         // 先刷新令牌并写下服务端活动 Cookie，再进入管理区，避免 proxy 把刚登录的会话当成缺失活动而登出。
         const activity = await postPasskeyActivity(db);
         if (!activity.ok) {
           setError(ACTIVITY_FAILURE);
           if (activity.status === 401) {
-            signalIdleLogout(data.user.id);
+            signalIdleLogout(IDLE_SESSION_KEY);
             logoutEverywhere("/?authError=activity");
           }
           return;
         }
         // 软导航不会重挂根布局。已经挂上的 IdleSession 靠这个信号才开始计时。
         window.dispatchEvent(new Event(SIGNED_IN_EVENT));
+        await refreshAuthState();
       }
       router.replace("/manage");
       router.refresh();
     } catch {
       setError("无法连接登录服务，请检查网络和浏览器是否支持 Passkey。");
     } finally {
-      authenticating.current = false;
       setBusy(false);
     }
   }

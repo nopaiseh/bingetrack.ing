@@ -4,7 +4,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import IdleSession from "@/components/IdleSession";
-import { ACTIVITY_REPORT_INTERVAL, IDLE_TIMEOUT } from "@/lib/auth/idle";
+import { ACTIVITY_REPORT_INTERVAL, IDLE_SESSION_KEY, IDLE_TIMEOUT } from "@/lib/auth/idle";
 import { SIGNED_IN_EVENT, isSameSitePath, logoutEverywhere, reportIdleActivity } from "@/lib/auth/use-idle-session";
 
 const getAuthBrowser = vi.hoisted(() => vi.fn());
@@ -22,51 +22,41 @@ vi.mock("next/navigation", () => ({
 const fetchMock = vi.fn<(input?: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(
   async () => new Response(null, { status: 204 }),
 );
-const cookies = new Set<string>();
 
-function setCookie(name: string) {
-  cookies.add(name);
-  document.cookie = `${name}=session`;
-}
-
-function clearCookies() {
-  for (const name of cookies) document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-  cookies.clear();
-}
-
-function signedInClient() {
-  const signOut = vi.fn(async () => ({ error: null }));
-  getAuthBrowser.mockReturnValue({
-    auth: {
-      onAuthStateChange: (
-        callback: (event: string, session: { user: { id: string; last_sign_in_at: string } } | null) => void,
-      ) => {
-        callback("INITIAL_SESSION", { user: { id: "user-1", last_sign_in_at: new Date().toISOString() } });
-        return { data: { subscription: { unsubscribe: vi.fn() } } };
-      },
-      signOut,
-    },
+function sessionResponse(signedIn: boolean, owner = false) {
+  return new Response(JSON.stringify({ signedIn, owner }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
   });
-  return { signOut };
+}
+
+function signedInSession() {
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(true);
+    if (String(input).includes("/auth/logout")) return new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
+  });
 }
 
 beforeEach(() => {
   getAuthBrowser.mockReset();
-  fetchMock.mockClear();
+  fetchMock.mockReset();
   replace.mockReset();
   localStorage.clear();
-  replace.mockReset();
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(false);
+    return new Response(null, { status: 204 });
+  });
   vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
-  clearCookies();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-test("空闲计时挂在根布局，且不静态引入 supabase", () => {
+test("空闲计时挂在根布局，且不静态引入 supabase 或 session-cookie", () => {
   const layout = readFileSync(join(process.cwd(), "app/layout.tsx"), "utf8");
   const idleAt = layout.indexOf("<IdleSession");
   const hideAt = layout.indexOf("<HideOnAdmin");
@@ -80,25 +70,31 @@ test("空闲计时挂在根布局，且不静态引入 supabase", () => {
     .split("\n")
     .filter((line) => /^\s*import\s/.test(line))
     .join("\n");
-  expect(imports).not.toMatch(/browser|@supabase\//);
-  expect(component).not.toMatch(/@supabase\/|lib\/auth\/browser/);
-  expect(hook).toMatch(/import\(\s*["']\.\/browser["']\s*\)/);
+  expect(imports).not.toMatch(/browser|@supabase\/|session-cookie/);
+  expect(component).not.toMatch(/@supabase\/|lib\/auth\/browser|document\.cookie/);
+  expect(hook).toMatch(/fetchSessionStatus|\/auth\/session/);
+  expect(hook).not.toMatch(/document\.cookie|hasSupabaseAuthCookie|onAuthStateChange/);
+  expect(component).toMatch(/\/auth\/session/);
 });
 
-test("匿名访客不加载认证客户端，也不上报活动", async () => {
+test("匿名访客不开始空闲计时，也不上报活动", async () => {
   render(<IdleSession />);
   await act(async () => {
     await Promise.resolve();
+    await Promise.resolve();
   });
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/auth/session",
+    expect.objectContaining({ method: "GET", credentials: "same-origin" }),
+  );
   expect(getAuthBrowser).not.toHaveBeenCalled();
-  expect(fetchMock).not.toHaveBeenCalled();
+  expect(fetchMock).not.toHaveBeenCalledWith("/auth/activity", expect.anything());
 });
 
-test("管理页卸掉导航后仍会在 30 分钟后登出", async () => {
+test("管理页卸掉导航后仍会在 30 分钟后经服务端登出", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-  setCookie("sb-example-auth-token.0");
-  signedInClient();
+  signedInSession();
   render(
     <>
       <IdleSession />
@@ -113,8 +109,8 @@ test("管理页卸掉导航后仍会在 30 分钟后登出", async () => {
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(getAuthBrowser).toHaveBeenCalled();
-  expect(fetchMock).not.toHaveBeenCalled();
+  expect(getAuthBrowser).not.toHaveBeenCalled();
+  expect(fetchMock).not.toHaveBeenCalledWith("/auth/activity", expect.anything());
 
   await act(async () => {
     vi.advanceTimersByTime(IDLE_TIMEOUT);
@@ -128,23 +124,22 @@ test("管理页卸掉导航后仍会在 30 分钟后登出", async () => {
 
 test("活动上报最多每分钟一次，并且只在已登录时发送", async () => {
   const start = Date.parse("2026-01-01T00:00:00Z");
-  expect(await reportIdleActivity("user-1", 0, start)).toBe("ok");
+  expect(await reportIdleActivity(IDLE_SESSION_KEY, 0, start)).toBe("ok");
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock).toHaveBeenCalledWith(
     "/auth/activity",
     expect.objectContaining({ method: "POST", credentials: "same-origin" }),
   );
-  expect(await reportIdleActivity("user-1", start, start + ACTIVITY_REPORT_INTERVAL - 1)).toBe("throttled");
+  expect(await reportIdleActivity(IDLE_SESSION_KEY, start, start + ACTIVITY_REPORT_INTERVAL - 1)).toBe("throttled");
   expect(fetchMock).toHaveBeenCalledTimes(1);
-  expect(await reportIdleActivity("user-1", start, start + ACTIVITY_REPORT_INTERVAL)).toBe("ok");
+  expect(await reportIdleActivity(IDLE_SESSION_KEY, start, start + ACTIVITY_REPORT_INTERVAL)).toBe("ok");
   expect(fetchMock).toHaveBeenCalledTimes(2);
 
   localStorage.clear();
   vi.useFakeTimers();
   vi.setSystemTime(start);
-  setCookie("sb-example-auth-token.0");
   fetchMock.mockClear();
-  signedInClient();
+  signedInSession();
   render(<IdleSession />);
   await act(async () => {
     await Promise.resolve();
@@ -154,20 +149,21 @@ test("活动上报最多每分钟一次，并且只在已登录时发送", async
   await act(async () => {
     window.dispatchEvent(new Event("pointerdown"));
   });
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(fetchMock).toHaveBeenCalledWith("/auth/activity", expect.objectContaining({ method: "POST" }));
 
+  const activityCalls = () => fetchMock.mock.calls.filter((call) => String(call[0]).includes("/auth/activity")).length;
+  const afterFirst = activityCalls();
   await act(async () => {
     window.dispatchEvent(new Event("keydown"));
     window.dispatchEvent(new Event("focus"));
   });
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(activityCalls()).toBe(afterFirst);
 
   await act(async () => {
     vi.advanceTimersByTime(ACTIVITY_REPORT_INTERVAL);
     window.dispatchEvent(new Event("scroll"));
   });
-  expect(fetchMock).toHaveBeenCalledTimes(2);
-  expect(fetchMock).toHaveBeenLastCalledWith("/auth/activity", expect.objectContaining({ method: "POST" }));
+  expect(activityCalls()).toBe(afterFirst + 1);
 });
 
 test("未登录时挂载，登录信号之后才开始计时和上报", async () => {
@@ -176,27 +172,20 @@ test("未登录时挂载，登录信号之后才开始计时和上报", async ()
   render(<IdleSession />);
   await act(async () => {
     await Promise.resolve();
+    await Promise.resolve();
   });
-  expect(getAuthBrowser).not.toHaveBeenCalled();
+  expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("/auth/activity"))).toBe(false);
 
-  setCookie("sb-example-auth-token.0");
-  getAuthBrowser.mockReturnValue({
-    auth: {
-      onAuthStateChange: (
-        callback: (event: string, session: { user: { id: string; last_sign_in_at: string } }) => void,
-      ) => {
-        callback("SIGNED_IN", { user: { id: "user-1", last_sign_in_at: new Date().toISOString() } });
-        return { data: { subscription: { unsubscribe: vi.fn() } } };
-      },
-    },
+  fetchMock.mockClear();
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/activity")) return new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
   });
   await act(async () => {
     window.dispatchEvent(new Event(SIGNED_IN_EVENT));
     await Promise.resolve();
     await Promise.resolve();
   });
-  expect(getAuthBrowser).toHaveBeenCalled();
-  fetchMock.mockClear();
   await act(async () => {
     window.dispatchEvent(new Event("pointerdown"));
     await Promise.resolve();
@@ -204,12 +193,11 @@ test("未登录时挂载，登录信号之后才开始计时和上报", async ()
   expect(fetchMock).toHaveBeenCalledWith("/auth/activity", expect.objectContaining({ method: "POST" }));
 });
 
-test("活动上报返回 401 时立即登出", async () => {
+test("活动上报返回 401 时立即经服务端登出", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-  setCookie("sb-example-auth-token.0");
-  signedInClient();
   fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(true);
     if (String(input).includes("/auth/activity")) return new Response("Unauthorized", { status: 401 });
     return new Response(null, { status: 204 });
   });
@@ -231,17 +219,46 @@ test("活动上报返回 401 时立即登出", async () => {
   expect(replace).toHaveBeenCalledWith("/");
 });
 
+test("本机空闲记录已过期时先探测 /auth/activity，401 则登出", async () => {
+  vi.useFakeTimers();
+  const start = Date.parse("2026-01-01T00:00:00Z");
+  vi.setSystemTime(start);
+  localStorage.setItem(`bingetrack:activity:v1:${IDLE_SESSION_KEY}`, String(start - IDLE_TIMEOUT));
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(true);
+    if (String(input).includes("/auth/activity")) return new Response("Unauthorized", { status: 401 });
+    return new Response(null, { status: 204 });
+  });
+  render(<IdleSession />);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(fetchMock).toHaveBeenCalledWith("/auth/activity", expect.objectContaining({ method: "POST" }));
+  expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
+  expect(replace).toHaveBeenCalledWith("/");
+});
+
 test("登出请求失败时仍清理本地会话并离开页面", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
-  setCookie("sb-example-auth-token.0");
-  const { signOut } = signedInClient();
-  fetchMock.mockRejectedValue(new Error("offline"));
+  const signOut = vi.fn(async () => ({ error: null }));
+  getAuthBrowser.mockReturnValue({ auth: { signOut } });
+  let sessionAsked = false;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) {
+      sessionAsked = true;
+      return sessionResponse(true);
+    }
+    throw new Error("offline");
+  });
   render(<IdleSession />);
   await act(async () => {
     await Promise.resolve();
     await Promise.resolve();
   });
+  expect(sessionAsked).toBe(true);
   await act(async () => {
     vi.advanceTimersByTime(IDLE_TIMEOUT);
     await Promise.resolve();
