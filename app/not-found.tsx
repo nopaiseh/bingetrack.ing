@@ -1,7 +1,13 @@
+import { connection } from "next/server";
 import { BackLink } from "@/components/MediaBackLink";
 
-/** 展示未找到页面提示，并提供返回首页的入口。 */
-export default function NotFound() {
+/**
+ * 按请求渲染：管理区 proxy 下发的 nonce CSP 才能挂到脚本上。
+ * 若保持预渲染，/manage、/settings、/auth 下的 404 会带上 nonce CSP，但脚本无 nonce，全部被拦。
+ * 公开路径不经 proxy，仍用 next.config 的公开 CSP（含 unsafe-inline），ISR 内容页不受影响。
+ */
+export default async function NotFound() {
+  await connection();
   return (
     <div
       un-flex="~ col"
