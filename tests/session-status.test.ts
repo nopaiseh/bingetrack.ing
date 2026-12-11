@@ -45,14 +45,12 @@ test("非 2xx、非法 JSON 或网络错误时返回 null，不伪装成未登�
 
 test("fetchSessionStatusWithRetry 在短暂失败后仍能拿到摘要", async () => {
   vi.useFakeTimers();
-  fetchMock
-    .mockRejectedValueOnce(new Error("offline"))
-    .mockResolvedValueOnce(
-      new Response(JSON.stringify({ signedIn: true, owner: false }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
+  fetchMock.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(
+    new Response(JSON.stringify({ signedIn: true, owner: false }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
 
   const pending = fetchSessionStatusWithRetry();
   await vi.runAllTimersAsync();

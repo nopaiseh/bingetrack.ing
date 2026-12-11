@@ -32,9 +32,7 @@ export async function fetchSessionStatus(): Promise<SessionStatus | null> {
 const RETRY_DELAYS_MS = [400, 800, 1600] as const;
 
 /** 短暂网络抖动时多试几次；仍失败则返回 null。 */
-export async function fetchSessionStatusWithRetry(
-  isCancelled?: () => boolean,
-): Promise<SessionStatus | null> {
+export async function fetchSessionStatusWithRetry(isCancelled?: () => boolean): Promise<SessionStatus | null> {
   for (let attempt = 0; ; attempt++) {
     const status = await fetchSessionStatus();
     if (status) return status;
