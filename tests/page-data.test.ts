@@ -65,48 +65,53 @@ describe("页面数据加载失败", () => {
     reportHandledError.mockClear();
   });
 
-  it("运行期重新抛出，让 ISR 继续提供上一次成功的页面", () => {
+  it("运行期重新抛出，让 ISR 继续提供上一次成功的页面", async () => {
     const error = new Error("db down");
-    expect(() => handlePageDataError("home", error)).toThrow(error);
+    await expect(handlePageDataError("home", error)).rejects.toBe(error);
+    expect(connection).not.toHaveBeenCalled();
   });
 
-  it("构建期对 PGRST205 只 warn 并降级，不阻断构建", () => {
+  it("构建期对 PGRST205 只 warn 并降级，不阻断构建", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const error = { code: "PGRST205", message: "Could not find the table 'public.v_media_cards' in the schema cache" };
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => handlePageDataError("sitemap", error)).not.toThrow();
+    await expect(handlePageDataError("sitemap", error)).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledWith(
       "Database error while fetching sitemap during build, falling back to empty content:",
       error,
     );
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 
-  it("构建期对 57014 只 warn 并降级，不阻断构建", () => {
+  it("构建期对 57014 只 warn 并降级，不阻断构建", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const error = { code: "57014", message: "canceling statement due to statement timeout" };
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => handlePageDataError("home", error)).not.toThrow();
+    await expect(handlePageDataError("home", error)).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledWith(
       "Database error while fetching home during build, falling back to empty content:",
       error,
     );
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 
-  it("构建期对通用库错误只 warn 并降级，不阻断构建", () => {
+  it("构建期对通用库错误只 warn 并降级，不阻断构建", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const error = new MediaRepositoryError("fetch home top media", {
       code: "XX000",
       message: "database error",
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(() => handlePageDataError("home", error)).not.toThrow();
+    await expect(handlePageDataError("home", error)).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalled();
+    expect(connection).toHaveBeenCalledTimes(1);
   });
 
-  it("构建期非数据库错误仍抛出，不吞掉", () => {
+  it("构建期非数据库错误仍抛出，不吞掉", async () => {
     vi.stubEnv("NEXT_PHASE", "phase-production-build");
     const error = new Error("programming bug");
-    expect(() => handlePageDataError("home", error)).toThrow(error);
+    await expect(handlePageDataError("home", error)).rejects.toBe(error);
+    expect(connection).not.toHaveBeenCalled();
   });
 });
 

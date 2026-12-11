@@ -57,12 +57,14 @@ export function isBuildTimePageDataError(error: unknown): boolean {
 
 /**
  * 页面数据加载失败时的统一处理：
- * - 构建期对数据库／schema／超时／不可达错误降级为空数据并 console.warn，避免预渲染阻断构建；
+ * - 构建期对数据库／schema／超时／不可达错误降级为空数据并 console.warn，
+ *   并 connection() 退出 Full Route Cache（避免把空 sitemap／元数据写入 ISR）；
  * - 其它错误一律重新抛出；运行期抛出，由 ISR／onRequestError 处理。
  */
-export function handlePageDataError(page: string, error: unknown): void {
+export async function handlePageDataError(page: string, error: unknown): Promise<void> {
   if (!isBuildPhase() || !isBuildTimePageDataError(error)) throw error;
   console.warn(`Database error while fetching ${page} during build, falling back to empty content:`, error);
+  await skipFullRouteCacheForDegrade();
 }
 
 export type PageSection<T> = {

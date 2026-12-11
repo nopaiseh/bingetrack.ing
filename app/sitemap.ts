@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ),
     ];
   } catch (error) {
-    handlePageDataError("sitemap", error);
+    await handlePageDataError("sitemap", error);
     return staticRoutes;
   }
 }
