@@ -12,9 +12,11 @@ import {
   watchIdleSession,
 } from "@/lib/auth/idle";
 import { replaceDocument } from "@/lib/auth/location";
-import { fetchSessionStatus } from "@/lib/auth/session-status";
+import { fetchSessionStatusWithRetry } from "@/lib/auth/session-status";
 
 const REPORT_PREFIX = "bingetrack:activity-report:v1:";
+/** 本标签页是否已经按「当前浏览器会话」武装过空闲计时。刷新保留；新标签页或登出后清除。 */
+const IDLE_TAB_ARMED = "bingetrack:idle-tab-armed:v1";
 
 /**
  * 按需加载浏览器认证客户端。
@@ -40,6 +42,30 @@ function lastReportAt(userId: string, memory: number) {
     /* 只用本页记录。 */
   }
   return memory;
+}
+
+function isIdleTabArmed() {
+  try {
+    return sessionStorage.getItem(IDLE_TAB_ARMED) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markIdleTabArmed() {
+  try {
+    sessionStorage.setItem(IDLE_TAB_ARMED, "1");
+  } catch {
+    /* 忽略。 */
+  }
+}
+
+function clearIdleTabArmed() {
+  try {
+    sessionStorage.removeItem(IDLE_TAB_ARMED);
+  } catch {
+    /* 忽略。 */
+  }
 }
 
 export type ActivityReport = "throttled" | "ok" | "unauthorized";
@@ -69,6 +95,7 @@ export function isSameSitePath(target: string): boolean {
 export function logoutEverywhere(target = "/") {
   const next = isSameSitePath(target) ? target : "/";
   clearIdleSession(IDLE_SESSION_KEY);
+  clearIdleTabArmed();
   void fetch("/auth/logout", { method: "POST", credentials: "same-origin", cache: "no-store" })
     .catch(() => loadAuthBrowser().then((db) => db.auth.signOut({ scope: "local" })))
     .finally(() => {
@@ -130,21 +157,29 @@ export function useIdleSession() {
         stopIdle?.();
         stopIdle = undefined;
         started = false;
+        markIdleTabArmed();
       } else {
-        const status = await fetchSessionStatus();
-        if (cancelled || !status.signedIn) return;
+        const status = await fetchSessionStatusWithRetry(() => cancelled);
+        if (cancelled) return;
+        if (!status) return;
+        if (!status.signedIn) return;
 
-        const stored = readIdleActivityAt(IDLE_SESSION_KEY);
-        if (stored !== null && Date.now() - stored >= IDLE_TIMEOUT) {
-          // 本机计时已过期，但 /auth/session 仍显示已登录（例如刚换了魔法链接会话）。
-          // 先向服务端探一次：401 则登出；否则清掉陈旧本地时间再开始计时。
-          const probe = await probeActivity();
-          if (cancelled) return;
-          if (probe === "unauthorized") {
-            expire();
-            return;
-          }
+        if (!isIdleTabArmed()) {
+          // 本标签页首次确认已登录：魔法链接 / 开发登录整页跳转后不会带 last_sign_in_at，
+          // 必须清掉上一份会话留下的本地截止时间，否则会沿用旧空闲期限。
           resetIdleSession(IDLE_SESSION_KEY);
+          markIdleTabArmed();
+        } else {
+          const stored = readIdleActivityAt(IDLE_SESSION_KEY);
+          if (stored !== null && Date.now() - stored >= IDLE_TIMEOUT) {
+            const probe = await probeActivity();
+            if (cancelled) return;
+            if (probe === "unauthorized") {
+              expire();
+              return;
+            }
+            resetIdleSession(IDLE_SESSION_KEY);
+          }
         }
       }
 
@@ -157,10 +192,15 @@ export function useIdleSession() {
     const onSignedIn = () => {
       void arm(true);
     };
+    const onVisible = () => {
+      if (!started && document.visibilityState === "visible") void arm(false);
+    };
     window.addEventListener(SIGNED_IN_EVENT, onSignedIn);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
       window.removeEventListener(SIGNED_IN_EVENT, onSignedIn);
+      document.removeEventListener("visibilitychange", onVisible);
       stopIdle?.();
     };
   }, []);

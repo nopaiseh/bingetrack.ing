@@ -224,3 +224,39 @@ test("活动上报持续 401 时说明失败原因并登出，不进入管理区
   expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
   expect(replace).not.toHaveBeenCalled();
 });
+
+test("活动上报非 401 失败时仍同步导航栏并发出登录信号，不进管理区", async () => {
+  const user = userEvent.setup();
+  const signedIn = vi.fn();
+  window.addEventListener(SIGNED_IN_EVENT, signedIn);
+  let sessionSignedIn = false;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(sessionSignedIn, sessionSignedIn);
+    if (String(input).includes("/auth/activity")) return new Response("unavailable", { status: 503 });
+    return new Response(null, { status: 204 });
+  });
+  getAuthBrowser.mockReturnValue({
+    auth: {
+      refreshSession: vi.fn(async () => ({ data: { session: {} }, error: null })),
+      signInWithPasskey: vi.fn(async () => {
+        sessionSignedIn = true;
+        return {
+          data: { user: { id: "owner-1" }, session: { access_token: "new" } },
+          error: null,
+        };
+      }),
+      signOut: vi.fn(),
+    },
+  });
+
+  render(<Navbar />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "登录" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("登录已完成，但空闲保护未能启动，请重试。");
+  await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
+  expect(signedIn).toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+  expect(replaceDocument).not.toHaveBeenCalled();
+  window.removeEventListener(SIGNED_IN_EVENT, signedIn);
+});

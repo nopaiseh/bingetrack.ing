@@ -43,6 +43,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   replace.mockReset();
   localStorage.clear();
+  sessionStorage.clear();
   fetchMock.mockImplementation(async (input) => {
     if (String(input).includes("/auth/session")) return sessionResponse(false);
     return new Response(null, { status: 204 });
@@ -219,10 +220,37 @@ test("活动上报返回 401 时立即经服务端登出", async () => {
   expect(replace).toHaveBeenCalledWith("/");
 });
 
-test("本机空闲记录已过期时先探测 /auth/activity，401 则登出", async () => {
+test("本标签页首次确认登录时重置本地空闲截止，避免沿用旧会话期限", async () => {
   vi.useFakeTimers();
   const start = Date.parse("2026-01-01T00:00:00Z");
   vi.setSystemTime(start);
+  sessionStorage.clear();
+  // 上一份会话留下的 25 分钟前活动：若不重置，新会话只剩 5 分钟。
+  localStorage.setItem(`bingetrack:activity:v1:${IDLE_SESSION_KEY}`, String(start - 25 * 60 * 1000));
+  signedInSession();
+  render(<IdleSession />);
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+  expect(Number(localStorage.getItem(`bingetrack:activity:v1:${IDLE_SESSION_KEY}`))).toBe(start);
+
+  await act(async () => {
+    vi.advanceTimersByTime(IDLE_TIMEOUT - 1000);
+  });
+  expect(replace).not.toHaveBeenCalled();
+  await act(async () => {
+    vi.advanceTimersByTime(2000);
+  });
+  expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
+  expect(replace).toHaveBeenCalledWith("/");
+});
+
+test("本机空闲记录已过期且本标签已武装时，先探测 /auth/activity，401 则登出", async () => {
+  vi.useFakeTimers();
+  const start = Date.parse("2026-01-01T00:00:00Z");
+  vi.setSystemTime(start);
+  sessionStorage.setItem("bingetrack:idle-tab-armed:v1", "1");
   localStorage.setItem(`bingetrack:activity:v1:${IDLE_SESSION_KEY}`, String(start - IDLE_TIMEOUT));
   fetchMock.mockImplementation(async (input) => {
     if (String(input).includes("/auth/session")) return sessionResponse(true);
@@ -238,6 +266,32 @@ test("本机空闲记录已过期时先探测 /auth/activity，401 则登出", a
   expect(fetchMock).toHaveBeenCalledWith("/auth/activity", expect.objectContaining({ method: "POST" }));
   expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
   expect(replace).toHaveBeenCalledWith("/");
+});
+
+test("/auth/session 短暂失败后会重试并武装空闲计时", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+  sessionStorage.clear();
+  let calls = 0;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) {
+      calls += 1;
+      if (calls === 1) throw new Error("offline");
+      return sessionResponse(true);
+    }
+    return new Response(null, { status: 204 });
+  });
+  render(<IdleSession />);
+  await act(async () => {
+    await Promise.resolve();
+    await vi.advanceTimersByTimeAsync(400);
+    await Promise.resolve();
+  });
+  expect(calls).toBeGreaterThanOrEqual(2);
+  await act(async () => {
+    vi.advanceTimersByTime(IDLE_TIMEOUT);
+  });
+  expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
 });
 
 test("登出请求失败时仍清理本地会话并离开页面", async () => {

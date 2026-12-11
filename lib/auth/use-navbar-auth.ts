@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { IDLE_SESSION_KEY, resetIdleSession, signalIdleLogout } from "./idle";
-import { fetchSessionStatus } from "./session-status";
+import { fetchSessionStatus, fetchSessionStatusWithRetry } from "./session-status";
 import { SIGNED_IN_EVENT, logoutEverywhere } from "./use-idle-session";
 
 /**
@@ -65,6 +65,7 @@ export function useNavbarAuth() {
 
   async function refreshAuthState() {
     const status = await fetchSessionStatus();
+    if (!status) return null;
     setSignedIn(status.signedIn);
     setOwner(status.owner);
     return status;
@@ -77,8 +78,8 @@ export function useNavbarAuth() {
       queueMicrotask(() => {
         if (!cancelled) setError(authErrorMessage(queryError));
       });
-    void fetchSessionStatus().then((status) => {
-      if (!cancelled) {
+    void fetchSessionStatusWithRetry(() => cancelled).then((status) => {
+      if (!cancelled && status) {
         setSignedIn(status.signedIn);
         setOwner(status.owner);
       }
@@ -118,7 +119,11 @@ export function useNavbarAuth() {
           if (activity.status === 401) {
             signalIdleLogout(IDLE_SESSION_KEY);
             logoutEverywhere("/?authError=activity");
+            return;
           }
+          // 非 401（如 503）：会话 Cookie 已在，但活动 Cookie 没写上。仍同步导航栏并启动空闲计时，不进管理区。
+          window.dispatchEvent(new Event(SIGNED_IN_EVENT));
+          await refreshAuthState();
           return;
         }
         // 软导航不会重挂根布局。已经挂上的 IdleSession 靠这个信号才开始计时。
