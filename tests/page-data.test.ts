@@ -43,7 +43,7 @@ describe("isMissingSchemaCacheError", () => {
 });
 
 describe("isBuildTimePageDataError", () => {
-  it("白名单：57014、08xxx／53xxx／57P0x、PGRST000–003／202／205、HTTP 0／429／5xx、传输层", () => {
+  it("白名单：57014、08xxx／53xxx／57P0x、PGRST000–003／202／205、无 code 的 HTTP 0／429／5xx、传输层", () => {
     expect(isBuildTimePageDataError({ code: "PGRST205", message: "missing" })).toBe(true);
     expect(isBuildTimePageDataError({ code: "PGRST000", message: "connection" })).toBe(true);
     expect(isBuildTimePageDataError({ code: "57014", message: "canceling statement due to statement timeout" })).toBe(
@@ -71,9 +71,17 @@ describe("isBuildTimePageDataError", () => {
     expect(isBuildTimePageDataError(new MediaRepositoryError("fetch home top media", new Error("bug")))).toBe(false);
   });
 
-  it("非白名单（含 42703 未定义列）与裸 network 文案不降级", () => {
+  it("非白名单（含 42703／XX000+HTTP 500）与裸 network 文案不降级", () => {
     expect(isBuildTimePageDataError({ code: "42703", message: 'column "nope" does not exist' })).toBe(false);
     expect(isBuildTimePageDataError({ code: "23505", message: "unique_violation" })).toBe(false);
+    // PostgREST 常把内部错误映射成 500；有明确 SQLSTATE 时 5xx 不能绕过 code 白名单。
+    expect(isBuildTimePageDataError({ code: "XX000", message: "internal error", httpStatus: 500 })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "42P17", message: "infinite recursion", httpStatus: 500 })).toBe(false);
+    expect(
+      isBuildTimePageDataError(
+        new MediaRepositoryError("fetch media list", { code: "XX000", message: "boom", httpStatus: 500 }),
+      ),
+    ).toBe(false);
     expect(isBuildTimePageDataError(new Error("programming bug"))).toBe(false);
     expect(isBuildTimePageDataError(new Error("network unreachable somehow"))).toBe(false);
   });

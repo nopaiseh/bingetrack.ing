@@ -55,6 +55,18 @@ function isAllowlistedHttpStatus(httpStatus: number | undefined): boolean {
 }
 
 /**
+ * 合并 code／httpStatus 判定：只要带了非空库侧 code，就只看 code 白名单。
+ * 避免 PostgREST 把 XX000／42P17 等映射成 HTTP 500 后，5xx 把编程缺陷误判为可降级。
+ * 无 code 时才回退到 httpStatus 0／429／5xx。
+ */
+function matchesAllowlistedCodeOrHttpStatus(code: string | undefined, httpStatus: number | undefined): boolean {
+  if (code != null && code.trim() !== "") {
+    return isAllowlistedDbCode(code);
+  }
+  return isAllowlistedHttpStatus(httpStatus);
+}
+
+/**
  * 传输层失败：只认错误 type／code／已知 undici「fetch failed」／socket hang up，
  * 不用裸 `/network/` 正则（避免误吞业务错误消息里偶然出现的 “network”）。
  */
@@ -105,15 +117,18 @@ function matchesBuildDegradeAllowlist(error: unknown, depth = 0): boolean {
 
   if (typeof error === "object") {
     const err = error as { code?: unknown; httpStatus?: unknown; cause?: unknown; error?: unknown };
-    if (typeof err.code === "string" && isAllowlistedDbCode(err.code)) return true;
-    if (typeof err.httpStatus === "number" && isAllowlistedHttpStatus(err.httpStatus)) return true;
+    const code = typeof err.code === "string" ? err.code : undefined;
+    const httpStatus = typeof err.httpStatus === "number" ? err.httpStatus : undefined;
+    if (code != null || httpStatus != null) {
+      if (matchesAllowlistedCodeOrHttpStatus(code, httpStatus)) return true;
+      // 本层已有明确 code／httpStatus 但不在白名单：不再被同层 5xx 放过；仍可沿 cause 继续查。
+    }
   }
 
-  // findDbErrorFields 沿 cause 取第一组库侧字段；仅当 code／httpStatus 在白名单内才降级。
+  // findDbErrorFields 沿 cause 取第一组库侧字段；有 code 时 code 优先于 httpStatus。
   const fields = findDbErrorFields(error);
-  if (fields) {
-    if (isAllowlistedDbCode(fields.code)) return true;
-    if (isAllowlistedHttpStatus(fields.httpStatus)) return true;
+  if (fields && (fields.code != null || fields.httpStatus != null)) {
+    if (matchesAllowlistedCodeOrHttpStatus(fields.code, fields.httpStatus)) return true;
   }
 
   if (typeof error === "object") {
