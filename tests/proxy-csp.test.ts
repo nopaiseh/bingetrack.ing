@@ -77,11 +77,16 @@ describe("proxy 管理区 CSP", () => {
     },
   );
 
-  it("刷新会话后仍保留同一条管理区 CSP", async () => {
+  it("刷新会话后仍保留同一条管理区 CSP（nonce 前后一致，响应只带一条）", async () => {
     const response = await proxy(adminRequest("/manage", signed(Date.now())));
     const csp = response.headers.get("content-security-policy");
     expect(csp).toContain("'strict-dynamic'");
     expect(scriptSrc(csp)).not.toContain("'unsafe-inline'");
+    const nonce = /'nonce-([^']+)'/.exec(scriptSrc(csp ?? ""))?.[1];
+    expect(nonce).toBeTruthy();
+    expect(csp).toContain(`'nonce-${nonce}'`);
+    // Headers#get 合并同名头；若误设了两份不同 CSP，会含逗号。
+    expect(csp?.includes(",")).toBe(false);
     expect(typeof response.headers.getSetCookie).toBe("function");
   });
 
@@ -90,4 +95,13 @@ describe("proxy 管理区 CSP", () => {
     expect(response.status).toBe(404);
     expect(response.headers.get("content-security-policy")).toBeNull();
   });
+
+  it.each(["/manage/not-a-real-section", "/auth", "/auth/confirm/extra"])(
+    "%s 不附带 nonce CSP，留给公开 CSP 服务静态 404",
+    async (path) => {
+      const response = await proxy(adminRequest(path, signed(Date.now())));
+      expect(response.headers.get("content-security-policy")).toBeNull();
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    },
+  );
 });
