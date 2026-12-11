@@ -7,11 +7,28 @@ import {
   verifyActivityCookie,
 } from "@/lib/auth/activity-cookie";
 import { isSupabaseAuthSessionCookie } from "@/lib/auth/session-cookie";
+import { buildAdminContentSecurityPolicy, isAdminCspPath } from "@/lib/csp";
 import { isMediaId } from "@/lib/functions/media-id";
 import { PUBLIC_DETAIL_PATH_PATTERN, PUBLIC_SEASON_PATH_PATTERN } from "@/lib/media-types";
+import { sentryIngestOrigin } from "@/lib/sentry-dsn";
 
 const DETAIL_PATH = PUBLIC_DETAIL_PATH_PATTERN;
 const SEASON_PATH = PUBLIC_SEASON_PATH_PATTERN;
+
+/** 生成 CSP nonce，并写成 Next 能从请求 CSP 头解析的形态。 */
+function createCspNonce(): string {
+  return Buffer.from(crypto.randomUUID()).toString("base64");
+}
+
+/** 管理区请求：把 nonce CSP 挂到下游请求（供 Next 给内联脚本打 nonce）和响应头。 */
+function nextWithAdminCsp(request: NextRequest, nonce: string, csp: string): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.set("x-nonce", nonce);
+  headers.set("Content-Security-Policy", csp);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
+}
 
 /** 详情页和季页的 loading 会先以 200 开始流式输出，notFound() 无法再改状态码，非法 ID 会被当成正常页面写入 ISR 缓存；因此在渲染前直接返回 404。 */
 function rejectMalformedDetail(request: NextRequest): NextResponse | null {
@@ -89,7 +106,19 @@ export async function proxy(request: NextRequest) {
   const confirmPost = rewriteConfirmPost(request);
   if (confirmPost) return confirmPost;
 
-  let response = NextResponse.next({ request });
+  const adminCsp = isAdminCspPath(request.nextUrl.pathname);
+  const nonce = adminCsp ? createCspNonce() : null;
+  const csp =
+    nonce === null
+      ? null
+      : buildAdminContentSecurityPolicy({
+          nonce,
+          isDevelopment: process.env.NODE_ENV === "development",
+          supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+          sentryOrigin: sentryIngestOrigin(),
+        });
+
+  let response = nonce && csp ? nextWithAdminCsp(request, nonce, csp) : NextResponse.next({ request });
   const db = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
       /** 把请求 Cookie 提供给 Supabase。 */
@@ -98,7 +127,7 @@ export async function proxy(request: NextRequest) {
       setAll(values) {
         const forwarded = values.filter((cookie) => cookie.name !== ACTIVITY_COOKIE);
         for (const { name, value } of forwarded) request.cookies.set(name, value);
-        response = NextResponse.next({ request });
+        response = nonce && csp ? nextWithAdminCsp(request, nonce, csp) : NextResponse.next({ request });
         for (const { name, value, options } of forwarded) response.cookies.set(name, value, options);
       },
     },
@@ -114,6 +143,7 @@ export async function proxy(request: NextRequest) {
     }
   }
   response.headers.set("Cache-Control", "private, no-store");
+  if (csp) response.headers.set("Content-Security-Policy", csp);
   if (request.nextUrl.pathname === "/auth/confirm") response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }
