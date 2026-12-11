@@ -1,7 +1,6 @@
 import { findDbErrorFields, reportHandledError } from "@/lib/report-error";
 import { skipFullRouteCacheForDegrade } from "@/lib/functions/cache-degrade";
 import { MediaRepositoryError } from "@/lib/functions/media-repo/shared";
-import { isStatementTimeoutError } from "@/lib/functions/retry";
 
 /** PostgREST：关系未进 schema cache（PGRST205）或函数缺失（PGRST202）。 */
 const MISSING_SCHEMA_CACHE_CODES = new Set(["PGRST205", "PGRST202"]);
@@ -38,12 +37,29 @@ export function isMissingSchemaCacheError(error: unknown): boolean {
   return code != null && MISSING_SCHEMA_CACHE_CODES.has(code);
 }
 
+/**
+ * 是否为 SQLSTATE（恰好 5 位）或 PostgREST（PGRST…）错误码。
+ * 排除 Node／libc errno（ECONNREFUSED 及 EPERM／EINTR／E2BIG 等 5 字符 E* 码），
+ * 避免把传输 cause 误判成非白名单库侧码而阻断降级。
+ */
+function isDbOrPostgrestCode(code: string): boolean {
+  const trimmed = code.trim();
+  if (!trimmed) return false;
+  if (TRANSPORT_ERROR_CODES.has(trimmed.toUpperCase())) return false;
+  // Node errno：E + 字母／数字（EPERM、E2BIG、ETIMEDOUT…）；不是 SQLSTATE。
+  if (/^E[A-Z0-9]+$/i.test(trimmed)) return false;
+  if (/^PGRST\d+$/i.test(trimmed)) return true;
+  return /^[0-9A-Z]{5}$/i.test(trimmed);
+}
+
 /** SQLSTATE／PostgREST code 是否在构建期降级允许列表内。 */
 function isAllowlistedDbCode(code: string | undefined): boolean {
   if (!code) return false;
   if (code === "57014") return true;
-  // 08xxx 连接异常；53xxx 资源不足；57P0x 运维干预（停库／崩溃／暂不可连）。
-  if (/^08/.test(code) || /^53/.test(code) || /^57P0/.test(code)) return true;
+  // 08xxx 连接异常；53xxx 资源不足；57P0x 运维干预——仅匹配恰好 5 字符的 SQLSTATE。
+  if (/^08[0-9A-Z]{3}$/i.test(code) || /^53[0-9A-Z]{3}$/i.test(code) || /^57P0[0-9A-Z]$/i.test(code)) {
+    return true;
+  }
   return BUILD_DEGRADE_PGRST_CODES.has(code);
 }
 
@@ -55,20 +71,44 @@ function isAllowlistedHttpStatus(httpStatus: number | undefined): boolean {
 }
 
 /**
- * 合并 code／httpStatus 判定：只要带了非空库侧 code，就只看 code 白名单。
- * 避免 PostgREST 把 XX000／42P17 等映射成 HTTP 500 后，5xx 把编程缺陷误判为可降级。
- * 无 code 时才回退到 httpStatus 0／429／5xx。
+ * 沿 cause／error 链收集全部库侧／PostgREST code（含 MediaRepositoryError.cause）。
+ * 任一层非白名单码都应由调用方拒绝降级。
  */
-function matchesAllowlistedCodeOrHttpStatus(code: string | undefined, httpStatus: number | undefined): boolean {
-  if (code != null && code.trim() !== "") {
-    return isAllowlistedDbCode(code);
+function collectDbCodesFromChain(error: unknown, depth = 0, out: string[] = []): string[] {
+  if (!error || depth > 4) return out;
+  if (error instanceof MediaRepositoryError) {
+    return collectDbCodesFromChain(error.cause, depth + 1, out);
   }
-  return isAllowlistedHttpStatus(httpStatus);
+  if (typeof error === "object") {
+    const err = error as { code?: unknown; cause?: unknown; error?: unknown };
+    if (typeof err.code === "string" && isDbOrPostgrestCode(err.code)) {
+      out.push(err.code.trim());
+    }
+    if (err.cause) collectDbCodesFromChain(err.cause, depth + 1, out);
+    if (err.error) collectDbCodesFromChain(err.error, depth + 1, out);
+  }
+  return out;
+}
+
+/** 链上是否存在可降级的 HTTP 状态（仅在无库侧 code 时使用）。 */
+function hasAllowlistedHttpStatusInChain(error: unknown, depth = 0): boolean {
+  if (!error || depth > 4) return false;
+  if (error instanceof MediaRepositoryError) {
+    return hasAllowlistedHttpStatusInChain(error.cause, depth + 1);
+  }
+  if (typeof error === "object") {
+    const err = error as { httpStatus?: unknown; cause?: unknown; error?: unknown };
+    if (typeof err.httpStatus === "number" && isAllowlistedHttpStatus(err.httpStatus)) return true;
+    if (err.cause && hasAllowlistedHttpStatusInChain(err.cause, depth + 1)) return true;
+    if (err.error && hasAllowlistedHttpStatusInChain(err.error, depth + 1)) return true;
+  }
+  return false;
 }
 
 /**
  * 传输层失败：只认错误 type／code／已知 undici「fetch failed」／socket hang up，
  * 不用裸 `/network/` 正则（避免误吞业务错误消息里偶然出现的 “network”）。
+ * 仅当整条错误链上没有任何库侧／PostgREST code 时才应由调用方调用本函数。
  */
 function isTransportLevelError(error: unknown, depth = 0): boolean {
   if (!error || depth > 4) return false;
@@ -105,44 +145,31 @@ function isTransportLevelError(error: unknown, depth = 0): boolean {
 
 /**
  * 错误是否命中构建期降级允许列表。
- * MediaRepositoryError 只根据其 cause 判定，避免把任意仓库包装错误一律吞掉。
+ * - 链上任一层出现非白名单库侧／PostgREST code → 不降级；
+ * - 链上有库侧 code 且全部在白名单 → 降级；
+ * - 链上没有任何库侧 code 时，才看传输层或 HTTP 0／429／5xx。
+ * MediaRepositoryError 只根据其 cause 判定。
  */
-function matchesBuildDegradeAllowlist(error: unknown, depth = 0): boolean {
-  if (!error || depth > 4) return false;
+function matchesBuildDegradeAllowlist(error: unknown): boolean {
+  if (!error) return false;
   if (error instanceof MediaRepositoryError) {
-    return matchesBuildDegradeAllowlist(error.cause, depth + 1);
+    return matchesBuildDegradeAllowlist(error.cause);
   }
-  if (isStatementTimeoutError(error)) return true;
+
+  const codes = collectDbCodesFromChain(error);
+  if (codes.length > 0) {
+    return codes.every((code) => isAllowlistedDbCode(code));
+  }
+
+  // 无库侧 code：传输层或 HTTP 状态白名单。
   if (isTransportLevelError(error)) return true;
-
-  if (typeof error === "object") {
-    const err = error as { code?: unknown; httpStatus?: unknown; cause?: unknown; error?: unknown };
-    const code = typeof err.code === "string" ? err.code : undefined;
-    const httpStatus = typeof err.httpStatus === "number" ? err.httpStatus : undefined;
-    if (code != null || httpStatus != null) {
-      if (matchesAllowlistedCodeOrHttpStatus(code, httpStatus)) return true;
-      // 本层已有明确 code／httpStatus 但不在白名单：不再被同层 5xx 放过；仍可沿 cause 继续查。
-    }
-  }
-
-  // findDbErrorFields 沿 cause 取第一组库侧字段；有 code 时 code 优先于 httpStatus。
-  const fields = findDbErrorFields(error);
-  if (fields && (fields.code != null || fields.httpStatus != null)) {
-    if (matchesAllowlistedCodeOrHttpStatus(fields.code, fields.httpStatus)) return true;
-  }
-
-  if (typeof error === "object") {
-    const err = error as { cause?: unknown; error?: unknown };
-    if (err.cause && matchesBuildDegradeAllowlist(err.cause, depth + 1)) return true;
-    if (err.error && matchesBuildDegradeAllowlist(err.error, depth + 1)) return true;
-  }
-  return false;
+  return hasAllowlistedHttpStatusInChain(error);
 }
 
 /**
- * 构建期可降级错误（白名单）：语句超时、连接／资源／运维类 SQLSTATE、
- * PGRST000–003／202／205、HTTP 0／429／5xx，以及按 type／code 识别的传输层失败。
- * MediaRepositoryError 仅当其 cause 命中白名单时降级（避免吞掉 42703 等编程缺陷）。
+ * 构建期可降级错误（白名单）：语句超时、连接／资源／运维类 SQLSTATE（恰 5 字符）、
+ * PGRST000–003／202／205；无库侧 code 时才认 HTTP 0／429／5xx 与传输层失败。
+ * 链上任一非白名单库侧 code 一律不降级。MediaRepositoryError 仅看 cause。
  */
 export function isBuildTimePageDataError(error: unknown): boolean {
   return matchesBuildDegradeAllowlist(error);

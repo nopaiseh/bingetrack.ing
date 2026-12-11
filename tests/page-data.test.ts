@@ -85,6 +85,101 @@ describe("isBuildTimePageDataError", () => {
     expect(isBuildTimePageDataError(new Error("programming bug"))).toBe(false);
     expect(isBuildTimePageDataError(new Error("network unreachable somehow"))).toBe(false);
   });
+
+  it("链上任一层非白名单库侧／PostgREST code 都不降级（含 cause／嵌套 error）", () => {
+    // 外层白名单、内层 42703 → 构建必须失败。
+    expect(
+      isBuildTimePageDataError({
+        code: "57014",
+        message: "timeout",
+        cause: { code: "42703", message: 'column "nope" does not exist' },
+      }),
+    ).toBe(false);
+    expect(
+      isBuildTimePageDataError({
+        code: "PGRST000",
+        error: { code: "XX000", message: "internal", httpStatus: 500 },
+      }),
+    ).toBe(false);
+    // MediaRepositoryError 会把纯对象 cause 收成 Error；用 Error 链保留嵌套 code。
+    expect(
+      isBuildTimePageDataError(
+        new MediaRepositoryError(
+          "fetch home top media",
+          Object.assign(new Error("connection_failure"), {
+            code: "08006",
+            cause: { code: "42P17", message: "infinite recursion" },
+          }),
+        ),
+      ),
+    ).toBe(false);
+    // 传输文案不能盖过嵌套的非白名单 SQLSTATE。
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: { code: "42703", message: 'column "nope" does not exist' },
+      }),
+    ).toBe(false);
+  });
+
+  it("传输层仅在整条链没有任何库侧／PostgREST code 时生效", () => {
+    expect(isBuildTimePageDataError(new TypeError("fetch failed"))).toBe(true);
+    expect(isBuildTimePageDataError(Object.assign(new Error("fetch failed"), { code: "ECONNREFUSED" }))).toBe(true);
+    expect(
+      isBuildTimePageDataError({
+        message: "TypeError: fetch failed",
+        cause: Object.assign(new Error("connect"), { code: "ECONNREFUSED" }),
+      }),
+    ).toBe(true);
+    // 5 字符 Node errno（EPERM／EINTR／E2BIG）不是 SQLSTATE；不应阻断传输降级。
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: Object.assign(new Error("operation not permitted"), { code: "EPERM" }),
+      }),
+    ).toBe(true);
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: Object.assign(new Error("interrupted"), { code: "EINTR" }),
+      }),
+    ).toBe(true);
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: Object.assign(new Error("arg list too long"), { code: "E2BIG" }),
+      }),
+    ).toBe(true);
+    // 链上已有库侧 code（哪怕也在白名单）时仍按 code 判定，不再走「仅传输」捷径；
+    // 白名单码仍可降级，非白名单码必须失败（见上一用例）。
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: { code: "57014", message: "canceling statement due to statement timeout" },
+      }),
+    ).toBe(true);
+    expect(
+      isBuildTimePageDataError({
+        message: "fetch failed",
+        cause: { code: "23505", message: "unique_violation" },
+      }),
+    ).toBe(false);
+  });
+
+  it("08xxx／53xxx／57P0x 前缀只匹配恰好 5 字符的 SQLSTATE", () => {
+    expect(isBuildTimePageDataError({ code: "08006", message: "connection_failure" })).toBe(true);
+    expect(isBuildTimePageDataError({ code: "53100", message: "disk_full" })).toBe(true);
+    expect(isBuildTimePageDataError({ code: "57P01", message: "admin_shutdown" })).toBe(true);
+    expect(isBuildTimePageDataError({ code: "57P03", message: "cannot_connect_now" })).toBe(true);
+    // 过短／过长／后缀噪声不得因前缀命中而降级。
+    expect(isBuildTimePageDataError({ code: "08", message: "too short" })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "0800", message: "four chars" })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "080061", message: "six chars" })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "08FOOBAR", message: "too long" })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "531001", message: "six chars" })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "57P03X", message: "six chars" })).toBe(false);
+    expect(isBuildTimePageDataError({ code: "57P0", message: "four chars" })).toBe(false);
+  });
 });
 
 describe("页面数据加载失败", () => {
