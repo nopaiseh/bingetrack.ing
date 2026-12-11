@@ -33,7 +33,15 @@ export function isAdminCspPath(pathname: string): boolean {
   );
 }
 
-const AUTH_NONCE_CSP_SEGMENTS = new Set(["confirm", "logout", "agent-login", "dev-login", "activity"]);
+/** 认证区确有 page／route 的路径（含 confirm 的 verify POST）；多出来的段会落到静态 404。 */
+const AUTH_NONCE_CSP_PATHS = new Set([
+  "/auth/confirm",
+  "/auth/confirm/verify",
+  "/auth/logout",
+  "/auth/agent-login",
+  "/auth/dev-login",
+  "/auth/activity",
+]);
 
 /**
  * 仅对确有路由处理器的管理／认证路径下发 nonce CSP。
@@ -53,11 +61,7 @@ export function shouldApplyAdminNonceCsp(pathname: string): boolean {
   }
   if (pathname === "/settings") return true;
   if (pathname.startsWith("/settings/")) return false;
-  if (pathname.startsWith("/auth/")) {
-    const segment = pathname.slice("/auth/".length).split("/")[0];
-    return AUTH_NONCE_CSP_SEGMENTS.has(segment);
-  }
-  return pathname === "/auth";
+  return AUTH_NONCE_CSP_PATHS.has(pathname);
 }
 
 type CspOptions = {

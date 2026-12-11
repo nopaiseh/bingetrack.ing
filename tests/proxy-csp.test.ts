@@ -96,9 +96,12 @@ describe("proxy 管理区 CSP", () => {
     expect(response.headers.get("content-security-policy")).toBeNull();
   });
 
-  it("管理区未匹配路径不附带 nonce CSP，留给公开 CSP 服务静态 404", async () => {
-    const response = await proxy(adminRequest("/manage/not-a-real-section", signed(Date.now())));
-    expect(response.headers.get("content-security-policy")).toBeNull();
-    expect(response.headers.get("cache-control")).toBe("private, no-store");
-  });
+  it.each(["/manage/not-a-real-section", "/auth", "/auth/confirm/extra"])(
+    "%s 不附带 nonce CSP，留给公开 CSP 服务静态 404",
+    async (path) => {
+      const response = await proxy(adminRequest(path, signed(Date.now())));
+      expect(response.headers.get("content-security-policy")).toBeNull();
+      expect(response.headers.get("cache-control")).toBe("private, no-store");
+    },
+  );
 });

@@ -55,6 +55,7 @@ describe("shouldApplyAdminNonceCsp", () => {
     expect(shouldApplyAdminNonceCsp("/manage/references/people/new")).toBe(true);
     expect(shouldApplyAdminNonceCsp("/settings")).toBe(true);
     expect(shouldApplyAdminNonceCsp("/auth/confirm")).toBe(true);
+    expect(shouldApplyAdminNonceCsp("/auth/confirm/verify")).toBe(true);
     expect(shouldApplyAdminNonceCsp("/auth/logout")).toBe(true);
     expect(shouldApplyAdminNonceCsp("/auth/agent-login")).toBe(true);
     expect(shouldApplyAdminNonceCsp("/auth/dev-login")).toBe(true);
@@ -66,7 +67,10 @@ describe("shouldApplyAdminNonceCsp", () => {
     expect(shouldApplyAdminNonceCsp("/manage/media")).toBe(false);
     expect(shouldApplyAdminNonceCsp("/manage/references")).toBe(false);
     expect(shouldApplyAdminNonceCsp("/settings/nope")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/auth")).toBe(false);
     expect(shouldApplyAdminNonceCsp("/auth/unknown")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/auth/confirm/extra")).toBe(false);
+    expect(shouldApplyAdminNonceCsp("/auth/logout/extra")).toBe(false);
     expect(shouldApplyAdminNonceCsp("/")).toBe(false);
     expect(shouldApplyAdminNonceCsp("/search")).toBe(false);
   });
