@@ -2,7 +2,7 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import { resolveSentryEnvironment } from "./lib/sentry-environment";
 import { sentryIngestOrigin } from "./lib/sentry-dsn";
-import { buildContentSecurityPolicy } from "./lib/csp";
+import { buildContentSecurityPolicy, HSTS_HEADER_VALUE } from "./lib/csp";
 import { TMDB_IMAGE_WIDTHS } from "./lib/tmdb-image";
 
 const isDevelopment = process.env.NODE_ENV === "development";
@@ -14,6 +14,8 @@ const contentSecurityPolicy = buildContentSecurityPolicy({
 });
 
 const nextConfig: NextConfig = {
+  // 不暴露 x-powered-by，减少指纹信息。
+  poweredByHeader: false,
   // 把构建时确定的 Sentry 环境标签注入浏览器、Node 和 Edge 代码。
   env: {
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: resolveSentryEnvironment(process.env),
@@ -40,7 +42,10 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "/*": ["node_modules/sharp/**/*", "node_modules/@img/**/*"],
   },
-  /** 为所有路径配置安全响应头，并仅在非开发模式下发送 HSTS。 */
+  /**
+   * 为所有路径配置安全响应头，并仅在非开发模式下发送 HSTS。
+   * 公开页 CSP 在此静态下发；/manage、/settings、/auth 由 proxy 用按请求 nonce 覆盖。
+   */
   async headers() {
     return [
       {
@@ -50,7 +55,7 @@ const nextConfig: NextConfig = {
             ? [
                 {
                   key: "Strict-Transport-Security",
-                  value: "max-age=31536000; includeSubDomains",
+                  value: HSTS_HEADER_VALUE,
                 },
               ]
             : []),

@@ -1,5 +1,14 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { buildContentSecurityPolicy, supabaseConnectOrigin } from "@/lib/csp";
+import {
+  buildAdminContentSecurityPolicy,
+  buildContentSecurityPolicy,
+  HSTS_HEADER_VALUE,
+  isAdminCspPath,
+  supabaseConnectOrigin,
+  THEME_INIT_SCRIPT_SHA256,
+} from "@/lib/csp";
+import { THEME_INIT_SCRIPT } from "@/lib/themes";
 
 describe("supabaseConnectOrigin", () => {
   it("只放行本项目的 HTTPS Supabase 源", () => {
@@ -18,8 +27,24 @@ describe("supabaseConnectOrigin", () => {
   });
 });
 
+describe("isAdminCspPath", () => {
+  it("只匹配 /manage、/settings、/auth 及其子路径", () => {
+    expect(isAdminCspPath("/manage")).toBe(true);
+    expect(isAdminCspPath("/manage/media/1")).toBe(true);
+    expect(isAdminCspPath("/settings")).toBe(true);
+    expect(isAdminCspPath("/settings/passkeys")).toBe(true);
+    expect(isAdminCspPath("/auth/confirm")).toBe(true);
+    expect(isAdminCspPath("/auth/logout")).toBe(true);
+    expect(isAdminCspPath("/")).toBe(false);
+    expect(isAdminCspPath("/search")).toBe(false);
+    expect(isAdminCspPath("/movies/1")).toBe(false);
+    expect(isAdminCspPath("/management")).toBe(false);
+    expect(isAdminCspPath("/authorize")).toBe(false);
+  });
+});
+
 describe("buildContentSecurityPolicy", () => {
-  it("connect-src 只包含自身、Supabase 与 Sentry 源", () => {
+  it("公开页 connect-src 只包含自身、Supabase 与 Sentry 源", () => {
     const csp = buildContentSecurityPolicy({
       isDevelopment: false,
       supabaseUrl: "https://abc.supabase.co",
@@ -29,9 +54,12 @@ describe("buildContentSecurityPolicy", () => {
     expect(csp).not.toContain("unsafe-eval");
   });
 
-  it("禁止内联事件属性，图片允许 TMDB、音乐与图书封面域名", () => {
+  it("公开页 script-src 仍含 unsafe-inline，并禁止内联事件属性", () => {
     const csp = buildContentSecurityPolicy({ isDevelopment: false });
+    expect(csp).toContain("script-src 'self' 'unsafe-inline'");
+    expect(csp).not.toContain("strict-dynamic");
     expect(csp).toContain("script-src-attr 'none';");
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).toContain(
       "img-src 'self' data: blob: https://image.tmdb.org https://*.mzstatic.com https://coverartarchive.org https://archive.org https://*.archive.org https://covers.openlibrary.org https://books.google.com https://books.googleusercontent.com;",
     );
@@ -41,5 +69,49 @@ describe("buildContentSecurityPolicy", () => {
     expect(buildContentSecurityPolicy({ isDevelopment: true })).toContain(
       "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
     );
+  });
+});
+
+describe("buildAdminContentSecurityPolicy", () => {
+  const nonce = "testNonceValue012345";
+
+  it("管理区 script-src 使用 nonce 与 strict-dynamic，且不含 unsafe-inline", () => {
+    const csp = buildAdminContentSecurityPolicy({
+      nonce,
+      isDevelopment: false,
+      supabaseUrl: "https://abc.supabase.co",
+      sentryOrigin: "https://o1.ingest.sentry.io",
+    });
+    expect(csp).toContain(`script-src 'nonce-${nonce}' 'strict-dynamic' 'sha256-${THEME_INIT_SCRIPT_SHA256}'`);
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'");
+    expect(csp).toContain("script-src-attr 'none'");
+    expect(csp).toContain("connect-src 'self' https://abc.supabase.co https://o1.ingest.sentry.io;");
+  });
+
+  it("开发模式仍可为 React 调试附带 unsafe-eval", () => {
+    const csp = buildAdminContentSecurityPolicy({ nonce, isDevelopment: true });
+    expect(csp).toContain(`'nonce-${nonce}' 'strict-dynamic' 'sha256-${THEME_INIT_SCRIPT_SHA256}' 'unsafe-eval'`);
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+  });
+
+  it("拒绝空或含空白／分号的 nonce", () => {
+    expect(() => buildAdminContentSecurityPolicy({ nonce: "", isDevelopment: false })).toThrow(/nonce/);
+    expect(() => buildAdminContentSecurityPolicy({ nonce: "a b", isDevelopment: false })).toThrow(/nonce/);
+    expect(() => buildAdminContentSecurityPolicy({ nonce: "a;b", isDevelopment: false })).toThrow(/nonce/);
+  });
+
+  it("主题脚本 CSP hash 与 THEME_INIT_SCRIPT 保持一致", () => {
+    expect(createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64")).toBe(THEME_INIT_SCRIPT_SHA256);
+  });
+});
+
+describe("HSTS_HEADER_VALUE", () => {
+  it("含 preload，且 max-age 至少一年并 includeSubDomains", () => {
+    expect(HSTS_HEADER_VALUE).toBe("max-age=31536000; includeSubDomains; preload");
+    const maxAge = Number(/max-age=(\d+)/.exec(HSTS_HEADER_VALUE)?.[1]);
+    expect(maxAge).toBeGreaterThanOrEqual(31_536_000);
+    expect(HSTS_HEADER_VALUE).toContain("includeSubDomains");
+    expect(HSTS_HEADER_VALUE).toContain("preload");
   });
 });

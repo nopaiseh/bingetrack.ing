@@ -16,29 +16,89 @@ export function supabaseConnectOrigin(supabaseUrl: string | undefined, isDevelop
 }
 
 /**
- * 生成全站 CSP。script-src 保留 'unsafe-inline'：改用 nonce 需要每个页面按请求渲染，会失去 ISR 与静态缓存，
- * 且 Next.js 的内联 RSC 数据脚本也依赖它；内联事件属性则单独用 script-src-attr 禁止。
+ * 根布局 THEME_INIT_SCRIPT 的 SHA-256（base64）。
+ * 变更主题脚本后跑测试；失败时用 Node createHash 更新此常量。
  */
-export function buildContentSecurityPolicy(options: {
+export const THEME_INIT_SCRIPT_SHA256 = "xsLYYf2DqdRoXLkC8g8LV5HDbSoY2nKnU6RitzsDqbM=";
+
+/** /manage、/settings、/auth 走按请求 nonce 的严格 CSP；公开页仍用静态策略以保留 ISR。 */
+export function isAdminCspPath(pathname: string): boolean {
+  return (
+    pathname === "/manage" ||
+    pathname.startsWith("/manage/") ||
+    pathname === "/settings" ||
+    pathname.startsWith("/settings/") ||
+    pathname === "/auth" ||
+    pathname.startsWith("/auth/")
+  );
+}
+
+type CspOptions = {
   isDevelopment: boolean;
   supabaseUrl?: string;
   sentryOrigin?: string;
-}): string {
+};
+
+/** 公开页与管理区共用的非 script-src 指令。 */
+function commonCspTail(options: CspOptions): string[] {
   const { isDevelopment, supabaseUrl, sentryOrigin } = options;
   return [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
     // React 不输出 onclick 这类内联事件属性；禁止它们可挡住 <img onerror=…> 一类注入，不影响 ISR。
     "script-src-attr 'none'",
+    // UnoCSS / React 仍会写 style=""；去掉 'unsafe-inline' 会大面积破版，管理区与公开页都保留。
     "style-src 'self' 'unsafe-inline'",
     // TMDB 海报；音乐封面存 CAA／iTunes 规范 URL，浏览器加载 CAA 时常经 archive.org 重定向；图书封面来自 Open Library／Google Books。
     "img-src 'self' data: blob: https://image.tmdb.org https://*.mzstatic.com https://coverartarchive.org https://archive.org https://*.archive.org https://covers.openlibrary.org https://books.google.com https://books.googleusercontent.com",
     "font-src 'self' data:",
     ["connect-src 'self'", supabaseConnectOrigin(supabaseUrl, isDevelopment), sentryOrigin].filter(Boolean).join(" "),
     "upgrade-insecure-requests",
+  ];
+}
+
+const CSP_PREFIX = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+] as const;
+
+/**
+ * 公开页 CSP。script-src 保留 'unsafe-inline'：改用 nonce 需要每个页面按请求渲染，会失去 ISR 与静态缓存，
+ * 且 Next.js 的内联 RSC 数据脚本也依赖它；内联事件属性则单独用 script-src-attr 禁止。
+ */
+export function buildContentSecurityPolicy(options: CspOptions): string {
+  const { isDevelopment } = options;
+  return [
+    ...CSP_PREFIX,
+    `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ""}`,
+    ...commonCspTail(options),
   ].join("; ");
 }
+
+/**
+ * 管理区与认证页 CSP：按请求 nonce + 'strict-dynamic'，script-src 不含 'unsafe-inline'。
+ * 根布局主题脚本用固定 sha256 放行；Next 运行时脚本由请求头里的 nonce 自动挂上。
+ */
+export function buildAdminContentSecurityPolicy(options: CspOptions & { nonce: string }): string {
+  const { isDevelopment, nonce } = options;
+  if (!nonce || /[\s;]/.test(nonce)) {
+    throw new Error("CSP nonce must be a non-empty token without whitespace or semicolons");
+  }
+  return [
+    ...CSP_PREFIX,
+    [
+      "script-src",
+      `'nonce-${nonce}'`,
+      "'strict-dynamic'",
+      `'sha256-${THEME_INIT_SCRIPT_SHA256}'`,
+      isDevelopment ? "'unsafe-eval'" : "",
+    ]
+      .filter(Boolean)
+      .join(" "),
+    ...commonCspTail(options),
+  ].join("; ");
+}
+
+/** 生产 HSTS：至少一年，含子域，并申请 preload。 */
+export const HSTS_HEADER_VALUE = "max-age=31536000; includeSubDomains; preload";
