@@ -148,6 +148,7 @@ describe("proxy 空闲期限", () => {
       ["GET", "/auth/dev-login"],
       ["POST", "/auth/agent-login"],
       ["GET", "/auth/confirm"],
+      ["GET", "/auth/session"],
     ] as const) {
       const request = new NextRequest(`https://www.bingetrack.ing${path}`, { method });
       request.cookies.set("sb-ref-auth-token", "session");

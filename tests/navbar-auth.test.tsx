@@ -21,18 +21,13 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, refresh, push }),
 }));
 
-const cookies = new Set<string>();
+const fetchMock = vi.fn<(input?: RequestInfo | URL, init?: RequestInit) => Promise<Response>>();
 
-function setCookie(name: string, value = "session") {
-  cookies.add(name);
-  document.cookie = `${name}=${value}`;
-}
-
-function clearCookies() {
-  for (const name of cookies) {
-    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-  }
-  cookies.clear();
+function sessionResponse(signedIn: boolean, owner = false) {
+  return new Response(JSON.stringify({ signedIn, owner }), {
+    status: 200,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
 beforeEach(() => {
@@ -41,54 +36,54 @@ beforeEach(() => {
   refresh.mockReset();
   push.mockReset();
   replaceDocument.mockReset();
+  fetchMock.mockReset();
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(false);
+    return new Response(null, { status: 204 });
+  });
+  vi.stubGlobal("fetch", fetchMock);
   window.history.pushState({}, "", "/");
 });
 
 afterEach(() => {
-  clearCookies();
+  vi.unstubAllGlobals();
 });
 
-test("公开导航源码不静态引入 supabase 浏览器客户端", () => {
+test("公开导航源码不静态引入 supabase，也不再把 session-cookie 当登录依据", () => {
   const hook = readFileSync(join(process.cwd(), "lib/auth/use-navbar-auth.ts"), "utf8");
   const navbar = readFileSync(join(process.cwd(), "components/Navbar.tsx"), "utf8");
   const imports = hook
     .split("\n")
     .filter((line) => /^\s*import\s/.test(line))
     .join("\n");
-  expect(imports).not.toMatch(/browser|@supabase\//);
+  expect(imports).not.toMatch(/browser|@supabase\/|session-cookie/);
   expect(navbar).not.toMatch(/@supabase\/|lib\/auth\/browser/);
   expect(hook).toMatch(/import\(\s*["']\.\/browser["']\s*\)/);
-  expect(hook).not.toMatch(/watchIdleSession/);
+  expect(hook).toMatch(/fetchSessionStatus|\/auth\/session/);
+  expect(hook).not.toMatch(/document\.cookie|hasSupabaseAuthCookie|onAuthStateChange|watchIdleSession/);
 });
 
-test("匿名访客不加载认证客户端，登录失败提示仍可用", async () => {
+test("匿名访客通过 /auth/session 判定未登录，不加载认证客户端", async () => {
   const user = userEvent.setup();
   const signInWithPasskey = vi.fn(async () => ({ data: { user: null }, error: { code: "passkey_disabled" } }));
   getAuthBrowser.mockReturnValue({
-    auth: {
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
-      signInWithPasskey,
-    },
-    rpc: vi.fn(),
+    auth: { signInWithPasskey },
   });
 
   render(<Navbar />);
   expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument();
-  await new Promise((resolve) => setTimeout(resolve, 20));
+  await waitFor(() =>
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/auth/session",
+      expect.objectContaining({ method: "GET", credentials: "same-origin" }),
+    ),
+  );
   expect(getAuthBrowser).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole("button", { name: "登录" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Passkey 登录尚未启用，请先完成站点配置。");
   expect(getAuthBrowser).toHaveBeenCalled();
   expect(signInWithPasskey).toHaveBeenCalledOnce();
-});
-
-test("仅有 PKCE verifier 时不加载认证客户端", async () => {
-  setCookie("sb-example-auth-token-code-verifier");
-  render(<Navbar />);
-  await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(getAuthBrowser).not.toHaveBeenCalled();
-  expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument();
 });
 
 test("authError 不依赖认证客户端", async () => {
@@ -105,47 +100,38 @@ test("活动补记失败的 authError 说明要重试", async () => {
   expect(getAuthBrowser).not.toHaveBeenCalled();
 });
 
-test("已有会话 Cookie 时站长看到管理和退出", async () => {
-  const unsubscribe = vi.fn();
-  setCookie("sb-example-auth-token.0");
-  getAuthBrowser.mockReturnValue({
-    auth: {
-      onAuthStateChange: (
-        callback: (event: string, session: { user: { id: string; last_sign_in_at: string } } | null) => void,
-      ) => {
-        callback("INITIAL_SESSION", { user: { id: "owner-1", last_sign_in_at: new Date().toISOString() } });
-        return { data: { subscription: { unsubscribe } } };
-      },
-      signOut: vi.fn(),
-    },
-    rpc: vi.fn(async () => ({ data: true, error: null })),
+test("会话摘要显示已登录站长时看到管理和退出", async () => {
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(true, true);
+    return new Response(null, { status: 204 });
   });
 
-  const { unmount } = render(<Navbar />);
+  render(<Navbar />);
   await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
   expect(screen.queryByRole("button", { name: "登录" })).not.toBeInTheDocument();
-  // 管理入口要等 is_site_owner 的 RPC 回来，退出按钮会先出现。
   let manageLinks: HTMLElement[] = [];
   await waitFor(() => {
     manageLinks = screen.getAllByRole("link", { name: "管理" });
     expect(manageLinks).toHaveLength(2);
   });
   for (const link of manageLinks) expect(link).toHaveAttribute("href", "/manage");
-  expect(getAuthBrowser).toHaveBeenCalled();
-
-  unmount();
-  expect(unsubscribe).toHaveBeenCalled();
+  expect(getAuthBrowser).not.toHaveBeenCalled();
 });
 
-test("Passkey 成功后先刷新会话再上报活动，然后进入管理区", async () => {
+test("Passkey 成功后先刷新会话再上报活动，再查询 /auth/session，然后进入管理区", async () => {
   const user = userEvent.setup();
-  const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
-  vi.stubGlobal("fetch", fetchMock);
+  let sessionCalls = 0;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) {
+      sessionCalls += 1;
+      return sessionResponse(sessionCalls > 1, sessionCalls > 1);
+    }
+    if (String(input).includes("/auth/activity")) return new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
+  });
   const refreshSession = vi.fn(async () => ({ data: { session: {} }, error: null }));
-  setCookie("sb-example-auth-token.0");
   getAuthBrowser.mockReturnValue({
     auth: {
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
       refreshSession,
       signInWithPasskey: vi.fn(async () => ({
         data: { user: { id: "owner-1" }, session: { access_token: "new" } },
@@ -153,42 +139,45 @@ test("Passkey 成功后先刷新会话再上报活动，然后进入管理区", 
       })),
       signOut: vi.fn(),
     },
-    rpc: vi.fn(),
   });
 
   const signedIn = vi.fn();
   window.addEventListener(SIGNED_IN_EVENT, signedIn);
   render(<Navbar />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument());
   await user.click(screen.getByRole("button", { name: "登录" }));
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/manage"));
   expect(refreshSession).toHaveBeenCalledOnce();
-  expect(fetchMock).toHaveBeenCalledWith(
-    "/auth/activity",
+  const activityCall = fetchMock.mock.calls.findIndex((call) => String(call[0]).includes("/auth/activity"));
+  expect(activityCall).toBeGreaterThan(-1);
+  expect(fetchMock.mock.calls[activityCall]?.[1]).toEqual(
     expect.objectContaining({ method: "POST", credentials: "same-origin" }),
   );
-  expect(refreshSession.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[0]);
-  expect(fetchMock.mock.invocationCallOrder[0]).toBeLessThan(replace.mock.invocationCallOrder[0]);
+  expect(refreshSession.mock.invocationCallOrder[0]).toBeLessThan(fetchMock.mock.invocationCallOrder[activityCall]!);
+  await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
   expect(signedIn).toHaveBeenCalled();
+  expect(sessionCalls).toBeGreaterThanOrEqual(2);
   window.removeEventListener(SIGNED_IN_EVENT, signedIn);
-  vi.unstubAllGlobals();
 });
 
 test("活动上报第一次 401 后刷新会话再成功，会进入管理区", async () => {
   const user = userEvent.setup();
   let activityPosts = 0;
-  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+  let signedIn = false;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(signedIn, signedIn);
     if (String(input).includes("/auth/activity")) {
       activityPosts += 1;
       if (activityPosts === 1) return new Response("Unauthorized", { status: 401 });
+      signedIn = true;
+      return new Response(null, { status: 204 });
     }
     return new Response(null, { status: 204 });
   });
-  vi.stubGlobal("fetch", fetchMock);
   const refreshSession = vi.fn(async () => ({ data: { session: {} }, error: null }));
   getAuthBrowser.mockReturnValue({
     auth: {
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
       refreshSession,
       signInWithPasskey: vi.fn(async () => ({
         data: { user: { id: "owner-1" }, session: { access_token: "new" } },
@@ -196,26 +185,28 @@ test("活动上报第一次 401 后刷新会话再成功，会进入管理区", 
       })),
       signOut: vi.fn(),
     },
-    rpc: vi.fn(),
   });
 
   render(<Navbar />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument());
   await user.click(screen.getByRole("button", { name: "登录" }));
 
   await waitFor(() => expect(replace).toHaveBeenCalledWith("/manage"));
   expect(refreshSession).toHaveBeenCalledTimes(2);
   expect(activityPosts).toBe(2);
   expect(replaceDocument).not.toHaveBeenCalled();
-  vi.unstubAllGlobals();
 });
 
 test("活动上报持续 401 时说明失败原因并登出，不进入管理区", async () => {
   const user = userEvent.setup();
-  const fetchMock = vi.fn(async () => new Response("Unauthorized", { status: 401 }));
-  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(false);
+    if (String(input).includes("/auth/activity")) return new Response("Unauthorized", { status: 401 });
+    if (String(input).includes("/auth/logout")) return new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
+  });
   getAuthBrowser.mockReturnValue({
     auth: {
-      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: vi.fn() } } }),
       refreshSession: vi.fn(async () => ({ data: { session: {} }, error: null })),
       signInWithPasskey: vi.fn(async () => ({
         data: { user: { id: "owner-1" }, session: { access_token: "new" } },
@@ -223,7 +214,6 @@ test("活动上报持续 401 时说明失败原因并登出，不进入管理区
       })),
       signOut: vi.fn(),
     },
-    rpc: vi.fn(),
   });
 
   render(<Navbar />);
@@ -233,5 +223,78 @@ test("活动上报持续 401 时说明失败原因并登出，不进入管理区
   await waitFor(() => expect(replaceDocument).toHaveBeenCalledWith("/?authError=activity"));
   expect(fetchMock).toHaveBeenCalledWith("/auth/logout", expect.objectContaining({ method: "POST" }));
   expect(replace).not.toHaveBeenCalled();
-  vi.unstubAllGlobals();
+});
+
+test("活动上报非 401 失败时仍同步导航栏并发出登录信号，不进管理区", async () => {
+  const user = userEvent.setup();
+  const signedIn = vi.fn();
+  window.addEventListener(SIGNED_IN_EVENT, signedIn);
+  let sessionSignedIn = false;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) return sessionResponse(sessionSignedIn, sessionSignedIn);
+    if (String(input).includes("/auth/activity")) return new Response("unavailable", { status: 503 });
+    return new Response(null, { status: 204 });
+  });
+  getAuthBrowser.mockReturnValue({
+    auth: {
+      refreshSession: vi.fn(async () => ({ data: { session: {} }, error: null })),
+      signInWithPasskey: vi.fn(async () => {
+        sessionSignedIn = true;
+        return {
+          data: { user: { id: "owner-1" }, session: { access_token: "new" } },
+          error: null,
+        };
+      }),
+      signOut: vi.fn(),
+    },
+  });
+
+  render(<Navbar />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument());
+  await user.click(screen.getByRole("button", { name: "登录" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("登录已完成，但空闲保护未能启动，请重试。");
+  await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
+  expect(signedIn).toHaveBeenCalled();
+  expect(replace).not.toHaveBeenCalled();
+  expect(replaceDocument).not.toHaveBeenCalled();
+  window.removeEventListener(SIGNED_IN_EVENT, signedIn);
+});
+
+test("挂载时较慢的未登录摘要不会覆盖随后的 Passkey 刷新", async () => {
+  const user = userEvent.setup();
+  let resolveMount: ((value: Response) => void) | undefined;
+  const mountSession = new Promise<Response>((resolve) => {
+    resolveMount = resolve;
+  });
+  let sessionCalls = 0;
+  fetchMock.mockImplementation(async (input) => {
+    if (String(input).includes("/auth/session")) {
+      sessionCalls += 1;
+      if (sessionCalls === 1) return mountSession;
+      return sessionResponse(true, true);
+    }
+    if (String(input).includes("/auth/activity")) return new Response(null, { status: 204 });
+    return new Response(null, { status: 204 });
+  });
+  getAuthBrowser.mockReturnValue({
+    auth: {
+      refreshSession: vi.fn(async () => ({ data: { session: {} }, error: null })),
+      signInWithPasskey: vi.fn(async () => ({
+        data: { user: { id: "owner-1" }, session: { access_token: "new" } },
+        error: null,
+      })),
+      signOut: vi.fn(),
+    },
+  });
+
+  render(<Navbar />);
+  expect(screen.getByRole("button", { name: "登录" })).toBeInTheDocument();
+  const click = user.click(screen.getByRole("button", { name: "登录" }));
+  await waitFor(() => expect(replace).toHaveBeenCalledWith("/manage"));
+  await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
+  resolveMount?.(sessionResponse(false));
+  await click;
+  await waitFor(() => expect(screen.getByRole("button", { name: "退出" })).toBeInTheDocument());
+  expect(screen.queryByRole("button", { name: "登录" })).not.toBeInTheDocument();
 });
