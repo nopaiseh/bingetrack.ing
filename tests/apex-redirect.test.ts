@@ -78,6 +78,17 @@ describe("redirectApexToWww", () => {
     expect(redirectApexToWww(requestAt("https://bingetrack-ing-git-main-nopaiseh-team.vercel.app/"))).toBeNull();
     expect(redirectApexToWww(requestAt("http://localhost:3000/"))).toBeNull();
   });
+
+  it("协议相对路径 // 不会跳出 www（避免 open redirect）", () => {
+    const response = redirectApexToWww(requestAt("https://bingetrack.ing//evil.example/phish?x=1"));
+    expect(response).not.toBeNull();
+    expect(response!.status).toBe(308);
+    const location = response!.headers.get("location")!;
+    expect(location.startsWith(WWW_ORIGIN)).toBe(true);
+    expect(new URL(location).host).toBe("www.bingetrack.ing");
+    expect(location).toBe(`${WWW_ORIGIN}//evil.example/phish?x=1`);
+    expect(response!.headers.get("strict-transport-security")).toBe(HSTS_HEADER_VALUE);
+  });
 });
 
 describe("proxy 裸域早退", () => {

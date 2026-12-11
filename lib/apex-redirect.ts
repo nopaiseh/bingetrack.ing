@@ -39,7 +39,11 @@ export function requestHostname(request: NextRequest): string {
 export function redirectApexToWww(request: NextRequest): NextResponse | null {
   if (!isApexHostname(requestHostname(request))) return null;
 
-  const destination = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, WWW_ORIGIN);
+  // Assign path/search onto a www URL. Do not pass pathname into `new URL(relative, base)`:
+  // a leading `//` (or `\`) is protocol-relative and would drop the www host (open redirect).
+  const destination = new URL(WWW_ORIGIN);
+  destination.pathname = request.nextUrl.pathname;
+  destination.search = request.nextUrl.search;
   const response = NextResponse.redirect(destination, 308);
   response.headers.set("Strict-Transport-Security", HSTS_HEADER_VALUE);
   return response;
