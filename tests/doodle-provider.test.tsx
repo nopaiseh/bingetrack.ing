@@ -54,9 +54,9 @@ describe("DoodleProvider preview wiring", () => {
     render(
       <DoodleProvider doodles={FIXTURE_DOODLES}>
         <DoodleBanner />
-        <a href="/">
+        <div data-testid="brand">
           <Brand variant="public" />
-        </a>
+        </div>
       </DoodleProvider>,
     );
 
@@ -65,7 +65,7 @@ describe("DoodleProvider preview wiring", () => {
     });
 
     expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /bingetrack/ })).toHaveTextContent("bingetrack.ing");
+    expect(screen.getByTestId("brand")).toHaveTextContent("bingetrack.ing");
     expect(session.get("bingetrack-doodle-preview")).toBe("off");
   });
 

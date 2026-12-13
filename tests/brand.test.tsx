@@ -6,13 +6,13 @@ import BrandMark from "@/components/BrandMark";
 describe("Brand", () => {
   it("public variant matches the pre-unification Navbar/Footer markup", () => {
     const brand = render(
-      <a href="/" className="group">
+      <div className="group">
         <Brand variant="public" />
-      </a>,
+      </div>,
     ).container;
 
     const original = render(
-      <a href="/" className="group">
+      <div className="group">
         <BrandMark className="size-6 text-white/90 group-hover:rotate-12 transition-transform duration-300" />
         <span un-text="xl fg" un-font="mono light" un-tracking="tight">
           bingetrack
@@ -21,7 +21,7 @@ describe("Brand", () => {
           </span>
           ing
         </span>
-      </a>,
+      </div>,
     ).container;
 
     expect(brand.innerHTML).toBe(original.innerHTML);
@@ -29,18 +29,18 @@ describe("Brand", () => {
 
   it("admin variant matches the pre-unification ManageNav markup", () => {
     const brand = render(
-      <a href="/manage">
+      <div>
         <Brand variant="admin" />
-      </a>,
+      </div>,
     ).container;
 
     const original = render(
-      <a href="/manage">
+      <div>
         <BrandMark className="size-6 shrink-0" />
         <span un-text="sm" un-font="mono medium" un-tracking="tight" un-truncate="~">
           bingetrack<span un-text="[var(--accent)]">.</span>ing
         </span>
-      </a>,
+      </div>,
     ).container;
 
     expect(brand.innerHTML).toBe(original.innerHTML);
