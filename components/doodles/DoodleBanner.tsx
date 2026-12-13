@@ -3,19 +3,56 @@
 import { useDoodle } from "@/components/doodles/DoodleProvider";
 import { resolveBannerHref } from "@/lib/doodles/safe-urls";
 import Link from "next/link";
+import { useEffect, useRef } from "react";
+
+/** Approximate banner block height + gap under the fixed nav (matches py-2 + text-sm + close). */
+const BANNER_OFFSET = "2.75rem";
 
 /** Accessible, dismissible doodle banner. Hidden until client resolve + not dismissed. */
 export default function DoodleBanner() {
   const { doodle, ready, bannerDismissed, dismissBanner } = useDoodle();
   const banner = doodle?.banner;
+  const visible = Boolean(ready && banner && !bannerDismissed);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  if (!ready || !banner || bannerDismissed) return null;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!visible) {
+      root.style.removeProperty("--doodle-banner-offset");
+      return;
+    }
+
+    const apply = () => {
+      const el = rootRef.current;
+      if (!el) {
+        root.style.setProperty("--doodle-banner-offset", BANNER_OFFSET);
+        return;
+      }
+      // Banner sits below the nav; reserve its height so page-top content clears it.
+      const height = el.getBoundingClientRect().height;
+      root.style.setProperty("--doodle-banner-offset", `${Math.ceil(height + 8)}px`);
+    };
+
+    apply();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(apply) : null;
+    if (rootRef.current && observer) observer.observe(rootRef.current);
+    window.addEventListener("resize", apply);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", apply);
+      root.style.removeProperty("--doodle-banner-offset");
+    };
+  }, [visible]);
+
+  if (!visible || !banner) return null;
 
   const resolvedHref = resolveBannerHref(banner.href);
   const linkLabel = banner.linkLabel ?? resolvedHref?.href ?? undefined;
 
   return (
     <div
+      ref={rootRef}
       role="region"
       aria-label="站点主题提示"
       className="surface-panel"

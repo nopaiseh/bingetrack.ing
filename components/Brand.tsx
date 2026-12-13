@@ -15,11 +15,15 @@ export default function Brand({ variant = "public", markClassName, wordmarkClass
   const Mark = active?.Mark ?? BrandMark;
   const Wordmark = active?.Wordmark ?? BrandWordmark;
 
+  // Public doodle Marks may set their own box size (e.g. Punch's larger full-body art).
+  // Admin stays size-6 so ManageNav layout does not shift.
   const resolvedMarkClass =
     markClassName ??
     (variant === "admin"
       ? "size-6 shrink-0"
-      : "size-6 text-white/90 group-hover:rotate-12 transition-transform duration-300");
+      : active?.Mark
+        ? "shrink-0"
+        : "size-6 text-white/90 group-hover:rotate-12 transition-transform duration-300");
 
   return (
     <>

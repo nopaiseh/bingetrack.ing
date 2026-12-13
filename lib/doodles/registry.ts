@@ -1,12 +1,59 @@
+import PunchMark from "@/components/doodles/punch/PunchMark";
+import PunchWordmark from "@/components/doodles/punch/PunchWordmark";
 import type { DoodleDefinition } from "@/lib/doodles/types";
 import { assertValidDoodleRegistry } from "@/lib/doodles/validate";
 
 /**
  * Production site doodle registry (client-safe: brand, favicon, accent, banner, page meta).
- * Keep empty so the site renders the original brand.
  * Dedicated page bodies go in `lib/doodles/pages.ts` (server-only); see docs/doodles.md.
  */
-export const DOODLES: readonly DoodleDefinition[] = [];
+export const DOODLES: readonly DoodleDefinition[] = [
+  {
+    id: "punch",
+    // Inclusive start / exclusive end in Singapore time (SGT, +08:00).
+    start: "2026-12-11T00:00:00+08:00",
+    end: "2026-12-19T00:00:00+08:00",
+    Mark: PunchMark,
+    Wordmark: PunchWordmark,
+    favicons: {
+      default: {
+        svg: "/doodles/punch/favicon-pink.svg",
+        png: "/doodles/punch/favicon-pink-32.png",
+      },
+      lagoon: {
+        svg: "/doodles/punch/favicon-teal.svg",
+        png: "/doodles/punch/favicon-teal-32.png",
+      },
+      golden: {
+        svg: "/doodles/punch/favicon-amber.svg",
+        png: "/doodles/punch/favicon-amber-32.png",
+      },
+    },
+    accent: {
+      // Warm orange from the Punch memorial art; overrides visitor theme while active.
+      // Contrast vs canvas #0e0a12: #E8722B ≈ 6.4:1 (AA). White on #B84F14 ≈ 5.0:1 (AA).
+      color: "#E8722B",
+      overrideUserTheme: true,
+      hover: "#F59A4A",
+      light: "#FFB070",
+      dark: "#B84F14",
+      soft: "rgba(232, 114, 43, 0.16)",
+      border: "rgba(232, 114, 43, 0.5)",
+      borderHover: "#F59A4A",
+      contrast: "#ffffff",
+      onAccent: "#ffffff",
+    },
+    banner: {
+      text: "★ 谨以此站纪念 Punch（2025–2026）· 愿它怀里永远有抱不完的玩偶",
+      href: "/doodles/punch",
+      linkLabel: "了解更多",
+    },
+    page: {
+      title: "纪念 Punch",
+      description: "市川市动植物园的日本猕猴 Punch（2025–2026）",
+    },
+  },
+];
 
 assertValidDoodleRegistry(DOODLES);
 

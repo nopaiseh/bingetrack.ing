@@ -271,7 +271,9 @@
   --nav-top: 0.625rem;
   --nav-bar: 3.5rem;
   --nav-gap: 1rem;
-  --nav-offset: calc(var(--nav-top) + var(--nav-bar) + var(--nav-gap));
+  /* DoodleBanner（fixed）可见时由客户端写入，避免盖住 page-top 内容。 */
+  --doodle-banner-offset: 0px;
+  --nav-offset: calc(var(--nav-top) + var(--nav-bar) + var(--nav-gap) + var(--doodle-banner-offset));
 
   /* 间距语义变量（方案 V1：区块手机 40 / ≥640px 48）。页面只引用这些，换整体松紧只改这里。 */
   --section-gap: 2.5rem; /* 区块与区块之间 */
