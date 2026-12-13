@@ -1,7 +1,6 @@
 import type { DoodleDefinition, DoodlePreviewOverride } from "@/lib/doodles/types";
 
 export const DOODLE_PREVIEW_STORAGE_KEY = "bingetrack-doodle-preview";
-export const DOODLE_BANNER_STORAGE_PREFIX = "bingetrack-doodle-banner:";
 
 /** Read `?doodle=` from a query string (URLSearchParams or raw). */
 export function readDoodlePreviewParam(search: string | URLSearchParams): string | null {
@@ -77,24 +76,4 @@ export function resolveDoodlePreview(
   if (isPersistableDoodlePreview(stored, doodles)) return stored;
   writeStoredDoodlePreview(null);
   return null;
-}
-
-export function bannerStorageKey(doodleId: string): string {
-  return `${DOODLE_BANNER_STORAGE_PREFIX}${doodleId}`;
-}
-
-export function isBannerDismissed(doodleId: string): boolean {
-  try {
-    return localStorage.getItem(bannerStorageKey(doodleId)) === "1";
-  } catch {
-    return false;
-  }
-}
-
-export function dismissBanner(doodleId: string): void {
-  try {
-    localStorage.setItem(bannerStorageKey(doodleId), "1");
-  } catch {
-    /* Dismissal is best-effort. */
-  }
 }

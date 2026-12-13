@@ -59,7 +59,7 @@ export default function PunchPageContent() {
           在园内动物医院去世，年仅一岁。此前它曾出现食欲不振，粪便检查发现巴兰第虫病（balantidiasis）迹象；市川市市长在公开说明中告知了这一消息。死因仍待进一步说明。园方把那只玩偶放在了
           Punch 的身旁，并致谢各方的关心与支持。
         </p>
-        <p>谨以此站短暂的主题，纪念 Punch，也纪念它怀里那只永远的橙色玩偶。</p>
+        <p>谨以此主题，纪念 Punch，也纪念它怀里那只永远的橙色玩偶。</p>
       </div>
 
       <section aria-labelledby="punch-sources-heading" un-flex="~ col" un-gap="3">

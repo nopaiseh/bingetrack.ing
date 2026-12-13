@@ -29,13 +29,12 @@ export type DoodleAccent = {
   onAccent?: string;
 };
 
-/** Dismissible top banner; dismissal is stored in localStorage per doodle id. */
+/** Centered non-dismissible notice pill; the whole pill links to `href`. */
 export type DoodleBanner = {
+  /** Visible pill copy (e.g. `★ 谨此纪念 Punch · 了解更多`). */
   text: string;
-  /** Same-site path (`/…`, not `//…`) or absolute `https:` URL. */
-  href?: string;
-  /** Link label; defaults to the href path/host when omitted. */
-  linkLabel?: string;
+  /** Same-site path (`/…`, not `//…`) or absolute `https:` URL. Required to render. */
+  href: string;
 };
 
 /**
@@ -102,8 +101,6 @@ export type DoodleContextValue = {
   doodle: DoodleDefinition | null;
   /** False until the client has read preview + date window (matches SSR original brand). */
   ready: boolean;
-  dismissBanner: () => void;
-  bannerDismissed: boolean;
 };
 
 export type BrandVariant = "public" | "admin";

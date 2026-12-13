@@ -19,7 +19,6 @@ export const FIXTURE_DOODLES: readonly DoodleDefinition[] = [
     banner: {
       text: "Fixture doodle banner",
       href: "/doodles/fixture-preview-only",
-      linkLabel: "了解更多",
     },
     page: {
       title: "Fixture doodle",
