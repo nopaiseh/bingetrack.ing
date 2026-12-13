@@ -54,6 +54,21 @@ describe("doodle registry validation", () => {
     const errors = validateDoodleRegistry(doodles);
     expect(errors.some((e) => e.includes("banner.href"))).toBe(true);
     expect(errors.some((e) => e.includes("favicons.default.svg"))).toBe(true);
+
+    const controls: DoodleDefinition[] = [
+      {
+        id: "bad-controls",
+        start: "2026-01-01T00:00:00+08:00",
+        end: "2026-01-02T00:00:00+08:00",
+        banner: { text: "x", href: "/\t/evil.com" },
+        favicons: {
+          default: { svg: "/\n/evil.svg", png: "/icons/ok.png" },
+        },
+      },
+    ];
+    const controlErrors = validateDoodleRegistry(controls);
+    expect(controlErrors.some((e) => e.includes("banner.href"))).toBe(true);
+    expect(controlErrors.some((e) => e.includes("favicons.default.svg"))).toBe(true);
   });
 
   it("requires page meta and DOODLE_PAGES to stay paired", () => {

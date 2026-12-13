@@ -18,6 +18,27 @@ describe("doodle safe URLs", () => {
     expect(isSafeSitePath("/ok/../evil")).toBe(false);
   });
 
+  it("rejects control characters that browsers strip into protocol-relative URLs", () => {
+    expect(isSafeSitePath("/\t/evil.com")).toBe(false);
+    expect(isSafeSitePath("/\n/evil.com")).toBe(false);
+    expect(isSafeSitePath("/\r/evil.com")).toBe(false);
+    expect(isSafeSitePath("/\u0000/evil.com")).toBe(false);
+    expect(isSafeSitePath(" //evil.com")).toBe(false);
+    expect(isSafeSitePath("/\t\\evil.com")).toBe(false);
+    expect(isSafeSitePath("/%09/evil.com")).toBe(false);
+    expect(isSafeSitePath("/%0a/evil.com")).toBe(false);
+    expect(isSafeSitePath("/%0d/evil.com")).toBe(false);
+    expect(isSafeFaviconPath("/icons/\t/evil.svg")).toBe(false);
+    expect(resolveBannerHref("/\t/evil.com")).toBeNull();
+    expect(isAllowedBannerHref("/\n/evil.com")).toBe(false);
+  });
+
+  it("rejects control characters inside absolute https banner targets", () => {
+    expect(isSafeHttpsUrl("https://example.com/\tpath")).toBe(false);
+    expect(isSafeHttpsUrl("https://example.com/\npath")).toBe(false);
+    expect(resolveBannerHref("https://example.com/\rpath")).toBeNull();
+  });
+
   it("accepts https only for absolute banner targets", () => {
     expect(isSafeHttpsUrl("https://example.com/x")).toBe(true);
     expect(isSafeHttpsUrl("http://example.com/x")).toBe(false);
