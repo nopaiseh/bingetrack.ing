@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import BrandMark from "@/components/BrandMark";
+import Brand from "@/components/Brand";
 import { useNavState } from "../AdminFrame";
 import RefreshCacheButton from "./RefreshCacheButton";
 
@@ -192,12 +192,7 @@ export default function ManageNav() {
           aria-label="bingetrack.ing"
           className={`flex min-w-0 items-center rounded-lg text-fg ${iconOnly ? "size-11 justify-center" : "gap-2"}`}
         >
-          <BrandMark className="size-6 shrink-0" />
-          {!iconOnly && (
-            <span un-text="sm" un-font="mono medium" un-tracking="tight" un-truncate="~">
-              bingetrack<span un-text="[var(--accent)]">.</span>ing
-            </span>
-          )}
+          <Brand variant="admin" markOnly={iconOnly} />
         </Link>
         {!iconOnly && (
           <span un-m="l-auto">

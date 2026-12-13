@@ -8,6 +8,8 @@ import MobileTabBar from "@/components/MobileTabBar";
 import HideOnAdmin from "@/components/HideOnAdmin";
 import IdleSession from "@/components/IdleSession";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
+import DoodleProvider from "@/components/doodles/DoodleProvider";
+import DoodleBanner from "@/components/doodles/DoodleBanner";
 import { SITE_URL } from "@/lib/site";
 import { FAVICON_PNG_ID, FAVICON_SVG_ID, THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/themes";
 import "./globals.css";
@@ -123,22 +125,27 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           跳到主要内容
         </a>
 
-        <IdleSession />
-        <HideOnAdmin>
-          <Navbar />
-        </HideOnAdmin>
+        <DoodleProvider>
+          <IdleSession />
+          <HideOnAdmin>
+            <Navbar />
+          </HideOnAdmin>
+          <HideOnAdmin>
+            <DoodleBanner />
+          </HideOnAdmin>
 
-        <main id="main-content" tabIndex={-1} un-flex="~ 1 col" un-relative="~" un-z="1">
-          {children}
-        </main>
+          <main id="main-content" tabIndex={-1} un-flex="~ 1 col" un-relative="~" un-z="1">
+            {children}
+          </main>
 
-        <HideOnAdmin>
-          <Footer />
-        </HideOnAdmin>
-        <HideOnAdmin>
-          <MobileTabBar />
-        </HideOnAdmin>
-        <SpeedInsights />
+          <HideOnAdmin>
+            <Footer />
+          </HideOnAdmin>
+          <HideOnAdmin>
+            <MobileTabBar />
+          </HideOnAdmin>
+          <SpeedInsights />
+        </DoodleProvider>
       </body>
     </html>
   );
