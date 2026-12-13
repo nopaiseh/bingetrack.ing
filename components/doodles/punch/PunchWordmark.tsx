@@ -40,10 +40,11 @@ function StarredI({ starClassName }: { starClassName: string }) {
  */
 export default function PunchWordmark({ variant = "public", className }: DoodleWordmarkProps) {
   if (variant === "admin") {
+    // No truncate: the absolute star tittle paints above the glyph and must not clip.
     return (
-      <span className={className} un-text="sm" un-font="mono medium" un-tracking="tight" un-truncate="~">
+      <span className={className} un-text="sm" un-font="mono medium" un-tracking="tight" un-overflow="visible">
         <span un-sr-only="~">bingetrack.ing</span>
-        <span aria-hidden="true" un-inline-flex="~" un-items="baseline" un-whitespace="nowrap">
+        <span aria-hidden="true" un-inline-flex="~" un-items="baseline" un-whitespace="nowrap" un-overflow="visible">
           b
           <StarredI starClassName="size-2.5" />
           ngetrack

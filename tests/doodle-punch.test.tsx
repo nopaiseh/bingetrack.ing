@@ -72,6 +72,13 @@ describe("PunchWordmark accessibility", () => {
     expect(container.querySelector("[aria-hidden='true']")).toBeTruthy();
     expect(container.textContent).toContain("RIP PUNCH");
   });
+
+  it("admin variant does not truncate so the star tittle can paint above the glyph", () => {
+    const { container } = render(<PunchWordmark variant="admin" />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.className).not.toMatch(/truncate/);
+    expect(root.getAttribute("un-overflow") || root.className).toMatch(/visible|overflow/);
+  });
 });
 
 describe("punch doodle provider wiring", () => {
