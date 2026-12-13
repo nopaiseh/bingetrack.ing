@@ -9,48 +9,103 @@ import {
 } from "@/lib/doodles/preview";
 import { resolveActiveDoodle } from "@/lib/doodles/resolver";
 import type { DoodleContextValue, DoodleDefinition } from "@/lib/doodles/types";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
-const DoodleContext = createContext<DoodleContextValue>({
+type DoodleSnapshot = {
+  doodle: DoodleDefinition | null;
+  ready: boolean;
+  bannerDismissed: boolean;
+};
+
+const SERVER_SNAPSHOT: DoodleSnapshot = {
+  doodle: null,
+  ready: false,
+  bannerDismissed: false,
+};
+
+const DEFAULT_VALUE: DoodleContextValue = {
   doodle: null,
   ready: false,
   dismissBanner: () => undefined,
   bannerDismissed: false,
-});
+};
+
+type DoodleStore = {
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => DoodleSnapshot;
+  resolve: (doodles: readonly DoodleDefinition[]) => void;
+  dismissBanner: () => void;
+};
 
 /**
- * Client-only doodle activation: SSR always paints the original brand.
- * The date window and `?doodle=` / sessionStorage preview are read once on the
- * initial client load (not re-checked on an interval).
+ * Doodle state lives outside React so activating a doodle re-renders Brand and
+ * the banner only. A provider state update would re-render streamed page content
+ * while the hidden server copy is still in the document.
  */
-export default function DoodleProvider({
-  children,
-  doodles = DOODLES,
-}: {
-  children: ReactNode;
-  /** Override registry (tests / fixtures). Production layout omits this. */
-  doodles?: readonly DoodleDefinition[];
-}) {
-  const [ready, setReady] = useState(false);
-  const [doodle, setDoodle] = useState<DoodleDefinition | null>(null);
-  const [bannerDismissed, setBannerDismissed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    // Async setState avoids react-hooks/set-state-in-effect; SSR stays on the original brand.
-    const timer = window.setTimeout(() => {
-      if (cancelled) return;
+function createDoodleStore(): DoodleStore {
+  let snapshot = SERVER_SNAPSHOT;
+  const listeners = new Set<() => void>();
+  const emit = () => {
+    for (const listener of listeners) listener();
+  };
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot() {
+      return snapshot;
+    },
+    resolve(doodles) {
       const preview = resolveDoodlePreview(window.location.search, doodles);
       const active = resolveActiveDoodle({ doodles, preview, now: new Date() });
-      setDoodle(active);
-      setBannerDismissed(active ? isBannerDismissed(active.id) : false);
-      setReady(true);
-    }, 0);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [doodles]);
+      snapshot = {
+        doodle: active,
+        ready: true,
+        bannerDismissed: active ? isBannerDismissed(active.id) : false,
+      };
+      emit();
+    },
+    dismissBanner() {
+      const active = snapshot.doodle;
+      if (!active) return;
+      persistBannerDismissal(active.id);
+      snapshot = { ...snapshot, bannerDismissed: true };
+      emit();
+    },
+  };
+}
+
+const DoodleStoreContext = createContext<DoodleStore | null>(null);
+
+function getServerSnapshot(): DoodleSnapshot {
+  return SERVER_SNAPSHOT;
+}
+
+function emptySubscribe(): () => void {
+  return () => undefined;
+}
+
+/** Applies favicon and accent side-effects without re-rendering page children. */
+function DoodleEffects() {
+  const store = useContext(DoodleStoreContext);
+  const snapshot = useSyncExternalStore(
+    store?.subscribe ?? emptySubscribe,
+    store?.getSnapshot ?? getServerSnapshot,
+    getServerSnapshot,
+  );
+  const { doodle, ready } = snapshot;
 
   useEffect(() => {
     if (!ready) return;
@@ -65,7 +120,6 @@ export default function DoodleProvider({
     const root = document.documentElement;
     const observer = new MutationObserver(() => {
       applyDoodleFavicons(doodle);
-      // Re-assert accent after theme toggles rewrite data-theme (CSS vars may cascade).
       applyDoodleAccent(doodle.accent);
     });
     observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
@@ -76,20 +130,60 @@ export default function DoodleProvider({
     };
   }, [doodle, ready]);
 
-  const dismissBanner = useCallback(() => {
-    if (!doodle) return;
-    persistBannerDismissal(doodle.id);
-    setBannerDismissed(true);
-  }, [doodle]);
+  return null;
+}
 
-  const value = useMemo<DoodleContextValue>(
-    () => ({ doodle, ready, dismissBanner, bannerDismissed }),
-    [doodle, ready, dismissBanner, bannerDismissed],
+/**
+ * Client-only doodle activation: SSR always paints the original brand.
+ * The date window and `?doodle=` / sessionStorage preview are read once on the
+ * initial client load (not re-checked on an interval).
+ */
+export default function DoodleProvider({
+  children,
+  doodles = DOODLES,
+}: {
+  children: ReactNode;
+  /** Override registry (tests / fixtures). Production layout omits this. */
+  doodles?: readonly DoodleDefinition[];
+}) {
+  const [store] = useState(createDoodleStore);
+
+  useEffect(() => {
+    // Async resolve keeps the hydration pass on the original brand.
+    const timer = window.setTimeout(() => {
+      store.resolve(doodles);
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [doodles, store]);
+
+  return (
+    <DoodleStoreContext.Provider value={store}>
+      <DoodleEffects />
+      {children}
+    </DoodleStoreContext.Provider>
   );
-
-  return <DoodleContext.Provider value={value}>{children}</DoodleContext.Provider>;
 }
 
 export function useDoodle(): DoodleContextValue {
-  return useContext(DoodleContext);
+  const store = useContext(DoodleStoreContext);
+  const snapshot = useSyncExternalStore(
+    store?.subscribe ?? emptySubscribe,
+    store?.getSnapshot ?? getServerSnapshot,
+    getServerSnapshot,
+  );
+  const dismissBanner = useCallback(() => {
+    store?.dismissBanner();
+  }, [store]);
+
+  return useMemo<DoodleContextValue>(() => {
+    if (!store) return DEFAULT_VALUE;
+    return {
+      doodle: snapshot.doodle,
+      ready: snapshot.ready,
+      bannerDismissed: snapshot.bannerDismissed,
+      dismissBanner,
+    };
+  }, [store, snapshot, dismissBanner]);
 }
