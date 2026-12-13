@@ -22,7 +22,12 @@ export default function ThemeToggle() {
   }, []);
 
   const handleSelect = (themeId: ThemeId) => {
+    const active = (document.documentElement.getAttribute("data-theme") as ThemeId | null) || "default";
     setCurrentTheme(themeId);
+    // Re-clicking the active theme must not call syncBrandToTheme: that would wipe
+    // doodle favicon overrides, and data-theme would not change to trigger reapply.
+    if (themeId === active) return;
+
     if (themeId === "default") {
       document.documentElement.removeAttribute("data-theme");
       try {

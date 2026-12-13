@@ -14,7 +14,8 @@ type SeasonFilterBarProps = {
   measureKey?: string | number;
 };
 
-const BAR_SHELL = "relative sticky top-20 z-20 mb-6 min-w-0 w-full max-w-full";
+/** Stick below the fixed nav (and doodle banner when --doodle-banner-offset is set). */
+const BAR_SHELL = "relative sticky top-[var(--nav-offset)] z-20 mb-6 min-w-0 w-full max-w-full";
 const BAR_SURFACE =
   "surface-overlay no-scrollbar flex min-w-0 w-full items-center gap-2 overflow-x-auto overscroll-x-contain rounded-2xl p-3 motion-safe:scroll-smooth";
 /** 与 MediaRow 翻页钮同为 size-10（40px）。不用 tap-target-expand：它会强制 position:relative，盖掉 absolute 叠层。 */

@@ -7,9 +7,10 @@ import { FIXTURE_DOODLES } from "@/tests/helpers/doodle-fixtures";
 const windowDoodle = FIXTURE_DOODLES[0]!;
 
 describe("doodle resolver", () => {
-  it("production registry is empty so the original brand is the default", () => {
-    expect(DOODLES).toEqual([]);
+  it("production registry includes punch and is inactive outside its window", () => {
+    expect(DOODLES.map((d) => d.id)).toEqual(["punch"]);
     expect(resolveActiveDoodle({ now: new Date("2026-06-01T12:00:00+08:00") })).toBeNull();
+    expect(resolveActiveDoodle({ now: new Date("2026-12-13T12:00:00+08:00") })?.id).toBe("punch");
   });
 
   it("activates at the inclusive Singapore start boundary", () => {
@@ -77,7 +78,7 @@ describe("doodle resolver", () => {
     expect(getDoodlesWithPages(FIXTURE_DOODLES).map((d) => d.id)).toEqual(["fixture-preview-only"]);
     expect(getDoodleById("fixture-sgt-window", FIXTURE_DOODLES)?.id).toBe("fixture-sgt-window");
     expect(getDoodleById("missing", FIXTURE_DOODLES)).toBeUndefined();
-    expect(getDoodlesWithPages()).toEqual([]);
+    expect(getDoodlesWithPages().map((d) => d.id)).toEqual(["punch"]);
   });
 });
 

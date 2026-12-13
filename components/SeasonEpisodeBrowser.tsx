@@ -50,8 +50,15 @@ type LoadedList = {
 
 const ROW_GRID =
   "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 px-3.5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6 sm:py-5";
-/** 与工具条 sticky top-20 对齐，筛选后停在列表而不是整页顶部。 */
-const LIST_ANCHOR_OFFSET = 80;
+/** Match the sticky filter bar (`top: var(--nav-offset)`), including doodle banner clearance. */
+function navOffsetPx(): number {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;height:var(--nav-offset)";
+  document.body.appendChild(probe);
+  const height = probe.getBoundingClientRect().height;
+  probe.remove();
+  return Math.round(height) || 80;
+}
 
 /** 占住原先单集行的位置。行数与上一页相同，外层再用原高度托住页面。 */
 function EpisodeSkeletonList({ count }: { count: number }) {
@@ -310,9 +317,7 @@ export default function SeasonEpisodeBrowser({
     }));
     const anchorTop = anchorRef.current?.getBoundingClientRect().top;
     const top =
-      anchorTop === undefined
-        ? window.scrollY
-        : Math.max(0, Math.round(anchorTop + window.scrollY - LIST_ANCHOR_OFFSET));
+      anchorTop === undefined ? window.scrollY : Math.max(0, Math.round(anchorTop + window.scrollY - navOffsetPx()));
     scrollLock.current = top;
     if (Math.abs(window.scrollY - top) > 1) window.scrollTo({ top, behavior: "auto" });
   };

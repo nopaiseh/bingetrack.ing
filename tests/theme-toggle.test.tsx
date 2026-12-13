@@ -99,3 +99,17 @@ test("首帧脚本按已保存主题设置标签页图标", async () => {
   expect(href("favicon-svg")).toBe("/icons/favicon-amber.svg");
   expect(href("favicon-png")).toBe("/icons/favicon-amber-32.png");
 });
+
+test("再点当前主题不会改写已有标签页图标（保留 doodle 覆盖）", async () => {
+  mountBrandTags();
+  const user = userEvent.setup();
+  render(<ThemeToggle />);
+
+  document.getElementById("favicon-svg")?.setAttribute("href", "/doodles/punch/favicon-pink.svg");
+  document.getElementById("favicon-png")?.setAttribute("href", "/doodles/punch/favicon-pink-32.png");
+
+  await user.click(screen.getByRole("button", { name: "切换为极光玫瑰主题" }));
+
+  expect(href("favicon-svg")).toBe("/doodles/punch/favicon-pink.svg");
+  expect(href("favicon-png")).toBe("/doodles/punch/favicon-pink-32.png");
+});

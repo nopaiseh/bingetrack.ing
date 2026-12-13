@@ -36,6 +36,7 @@ describe("sitemap", () => {
       `${SITE_URL}/shows`,
       `${SITE_URL}/albums`,
       `${SITE_URL}/books`,
+      `${SITE_URL}/doodles/punch`,
       `${SITE_URL}/movies/abc`,
       `${SITE_URL}/music/song-1`,
       `${SITE_URL}/people/person-1`,
@@ -57,6 +58,7 @@ describe("sitemap", () => {
       `${SITE_URL}/shows`,
       `${SITE_URL}/albums`,
       `${SITE_URL}/books`,
+      `${SITE_URL}/doodles/punch`,
     ]);
     expect(warn).toHaveBeenCalled();
     expect(connection).toHaveBeenCalledTimes(1);
@@ -76,6 +78,7 @@ describe("sitemap", () => {
       `${SITE_URL}/shows`,
       `${SITE_URL}/albums`,
       `${SITE_URL}/books`,
+      `${SITE_URL}/doodles/punch`,
     ]);
     expect(warn).toHaveBeenCalled();
     expect(String(warn.mock.calls[0]?.[0])).toContain("[build-degrade]");

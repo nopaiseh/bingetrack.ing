@@ -52,7 +52,7 @@ export default async function SongDetailPage({ params }: { params: Promise<{ id:
             <SongFactStrip song={song} />
             <SongCreditsSection credits={song.credits} currentSongId={song.id} />
           </div>
-          <aside un-lg="col-start-2 row-span-2 row-start-1 sticky top-24 self-start">
+          <aside un-lg="col-start-2 row-span-2 row-start-1 sticky top-[var(--nav-offset)] self-start">
             <SongAlbumsSection albums={song.albums} song={albumSong} />
           </aside>
           <div un-min="w-0" un-lg="col-start-1 row-start-2" un-empty="hidden">
