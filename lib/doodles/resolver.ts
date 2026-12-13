@@ -1,8 +1,12 @@
 import { DOODLES } from "@/lib/doodles/registry";
 import type { DoodleDefinition, ResolveDoodleInput } from "@/lib/doodles/types";
 
-/** Parse a Singapore-offset ISO instant; invalid values yield NaN. */
+/**
+ * Parse a Singapore-offset ISO instant.
+ * Requires a literal `+08:00` suffix; other offsets / `Z` yield NaN.
+ */
 export function parseSingaporeInstant(value: string): number {
+  if (!value.endsWith("+08:00")) return NaN;
   return Date.parse(value);
 }
 

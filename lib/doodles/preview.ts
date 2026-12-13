@@ -1,4 +1,4 @@
-import type { DoodlePreviewOverride } from "@/lib/doodles/types";
+import type { DoodleDefinition, DoodlePreviewOverride } from "@/lib/doodles/types";
 
 export const DOODLE_PREVIEW_STORAGE_KEY = "bingetrack-doodle-preview";
 export const DOODLE_BANNER_STORAGE_PREFIX = "bingetrack-doodle-banner:";
@@ -19,6 +19,16 @@ export function normalizeDoodlePreview(raw: string | null | undefined): DoodlePr
   return trimmed === "off" ? "off" : trimmed;
 }
 
+/** True when the preview may be persisted: `off` or a registered doodle id. */
+export function isPersistableDoodlePreview(
+  preview: DoodlePreviewOverride,
+  doodles: readonly DoodleDefinition[],
+): preview is Exclude<DoodlePreviewOverride, null> {
+  if (preview == null) return false;
+  if (preview === "off") return true;
+  return doodles.some((doodle) => doodle.id === preview);
+}
+
 export function readStoredDoodlePreview(): DoodlePreviewOverride {
   try {
     return normalizeDoodlePreview(sessionStorage.getItem(DOODLE_PREVIEW_STORAGE_KEY));
@@ -37,6 +47,36 @@ export function writeStoredDoodlePreview(preview: DoodlePreviewOverride): void {
   } catch {
     /* Privacy mode: preview still works for this page load. */
   }
+}
+
+/**
+ * Resolve the tab preview from `?doodle=` and sessionStorage.
+ * Only registered ids and `off` are written to sessionStorage; unknown values are ignored
+ * so a typo cannot hide an active date-window doodle for the rest of the tab session.
+ */
+export function resolveDoodlePreview(
+  search: string | URLSearchParams,
+  doodles: readonly DoodleDefinition[],
+): DoodlePreviewOverride {
+  const fromUrl = readDoodlePreviewParam(search);
+  if (fromUrl !== null) {
+    const normalized = normalizeDoodlePreview(fromUrl);
+    if (normalized === null) {
+      writeStoredDoodlePreview(null);
+      return null;
+    }
+    if (isPersistableDoodlePreview(normalized, doodles)) {
+      writeStoredDoodlePreview(normalized);
+      return normalized;
+    }
+    // Unknown id: do not persist; fall through to stored / date window.
+  }
+
+  const stored = readStoredDoodlePreview();
+  if (stored == null) return null;
+  if (isPersistableDoodlePreview(stored, doodles)) return stored;
+  writeStoredDoodlePreview(null);
+  return null;
 }
 
 export function bannerStorageKey(doodleId: string): string {

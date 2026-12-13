@@ -5,13 +5,10 @@ import { DOODLES } from "@/lib/doodles/registry";
 import {
   dismissBanner as persistBannerDismissal,
   isBannerDismissed,
-  normalizeDoodlePreview,
-  readDoodlePreviewParam,
-  readStoredDoodlePreview,
-  writeStoredDoodlePreview,
+  resolveDoodlePreview,
 } from "@/lib/doodles/preview";
 import { resolveActiveDoodle } from "@/lib/doodles/resolver";
-import type { DoodleContextValue, DoodleDefinition, DoodlePreviewOverride } from "@/lib/doodles/types";
+import type { DoodleContextValue, DoodleDefinition } from "@/lib/doodles/types";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 const DoodleContext = createContext<DoodleContextValue>({
@@ -21,19 +18,11 @@ const DoodleContext = createContext<DoodleContextValue>({
   bannerDismissed: false,
 });
 
-function resolvePreviewFromLocation(): DoodlePreviewOverride {
-  const fromUrl = readDoodlePreviewParam(window.location.search);
-  if (fromUrl !== null) {
-    const normalized = normalizeDoodlePreview(fromUrl);
-    // Persist even "off" so subsequent navigations keep the override for this tab.
-    writeStoredDoodlePreview(normalized ?? null);
-    // Empty ?doodle= clears storage; treat as no override.
-    return normalized;
-  }
-  return readStoredDoodlePreview();
-}
-
-/** Client-only doodle activation: SSR always paints the original brand. */
+/**
+ * Client-only doodle activation: SSR always paints the original brand.
+ * The date window and `?doodle=` / sessionStorage preview are read once on the
+ * initial client load (not re-checked on an interval).
+ */
 export default function DoodleProvider({
   children,
   doodles = DOODLES,
@@ -51,7 +40,7 @@ export default function DoodleProvider({
     // Async setState avoids react-hooks/set-state-in-effect; SSR stays on the original brand.
     const timer = window.setTimeout(() => {
       if (cancelled) return;
-      const preview = resolvePreviewFromLocation();
+      const preview = resolveDoodlePreview(window.location.search, doodles);
       const active = resolveActiveDoodle({ doodles, preview, now: new Date() });
       setDoodle(active);
       setBannerDismissed(active ? isBannerDismissed(active.id) : false);

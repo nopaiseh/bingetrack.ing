@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DOODLES, getDoodleById, getDoodlesWithPages } from "@/lib/doodles/registry";
 import { isWithinDoodleWindow, resolveActiveDoodle } from "@/lib/doodles/resolver";
-import { normalizeDoodlePreview, readDoodlePreviewParam } from "@/lib/doodles/preview";
+import { normalizeDoodlePreview, readDoodlePreviewParam, resolveDoodlePreview } from "@/lib/doodles/preview";
 import { FIXTURE_DOODLES } from "@/tests/helpers/doodle-fixtures";
 
 const windowDoodle = FIXTURE_DOODLES[0]!;
@@ -57,6 +57,18 @@ describe("doodle resolver", () => {
     ).toBeNull();
   });
 
+  it("rejects start/end without a +08:00 suffix", async () => {
+    const { parseSingaporeInstant, isWithinDoodleWindow } = await import("@/lib/doodles/resolver");
+    expect(Number.isNaN(parseSingaporeInstant("2026-03-20T00:00:00Z"))).toBe(true);
+    expect(Number.isNaN(parseSingaporeInstant("2026-03-20T00:00:00+00:00"))).toBe(true);
+    expect(
+      isWithinDoodleWindow(
+        { id: "bad", start: "2026-03-20T00:00:00Z", end: "2026-03-21T00:00:00Z" },
+        new Date("2026-03-20T12:00:00+08:00"),
+      ),
+    ).toBe(false);
+  });
+
   it("falls back to no doodle when the registry is empty", () => {
     expect(resolveActiveDoodle({ doodles: [], now: new Date() })).toBeNull();
   });
@@ -81,5 +93,24 @@ describe("doodle preview helpers", () => {
     expect(normalizeDoodlePreview("  ")).toBeNull();
     expect(normalizeDoodlePreview("off")).toBe("off");
     expect(normalizeDoodlePreview("fixture-preview-only")).toBe("fixture-preview-only");
+  });
+
+  it("persists only registered ids or off; ignores unknown query values", () => {
+    const session = new Map<string, string>();
+    vi.stubGlobal("sessionStorage", {
+      getItem: (key: string) => session.get(key) ?? null,
+      setItem: (key: string, value: string) => session.set(key, value),
+      removeItem: (key: string) => session.delete(key),
+      clear: () => session.clear(),
+    });
+
+    expect(resolveDoodlePreview("?doodle=fixture-preview-only", FIXTURE_DOODLES)).toBe("fixture-preview-only");
+    expect(session.get("bingetrack-doodle-preview")).toBe("fixture-preview-only");
+
+    expect(resolveDoodlePreview("?doodle=not-a-real-doodle", FIXTURE_DOODLES)).toBe("fixture-preview-only");
+    expect(session.get("bingetrack-doodle-preview")).toBe("fixture-preview-only");
+
+    expect(resolveDoodlePreview("?doodle=off", FIXTURE_DOODLES)).toBe("off");
+    expect(session.get("bingetrack-doodle-preview")).toBe("off");
   });
 });

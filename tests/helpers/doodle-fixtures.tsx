@@ -1,8 +1,9 @@
-import type { DoodleDefinition } from "@/lib/doodles/types";
+import type { DoodleDefinition, DoodlePageDefinition } from "@/lib/doodles/types";
 
 /**
- * Test-only doodles. Not imported by the production registry — use with
+ * Test-only site doodles. Not imported by the production registry — use with
  * `resolveActiveDoodle({ doodles: FIXTURE_DOODLES, ... })` or `<DoodleProvider doodles={...}>`.
+ * Page bodies for fixtures live in `FIXTURE_DOODLE_PAGES` (mirrors the server split).
  */
 export const FIXTURE_DOODLES: readonly DoodleDefinition[] = [
   {
@@ -23,9 +24,6 @@ export const FIXTURE_DOODLES: readonly DoodleDefinition[] = [
     page: {
       title: "Fixture doodle",
       description: "Test-only page",
-      Content: function FixtureDoodlePage() {
-        return <p>Fixture doodle page body</p>;
-      },
     },
   },
   {
@@ -37,6 +35,17 @@ export const FIXTURE_DOODLES: readonly DoodleDefinition[] = [
       overrideUserTheme: true,
       soft: "rgba(170, 187, 204, 0.16)",
       border: "rgba(170, 187, 204, 0.5)",
+    },
+  },
+];
+
+export const FIXTURE_DOODLE_PAGES: readonly DoodlePageDefinition[] = [
+  {
+    id: "fixture-preview-only",
+    title: "Fixture doodle",
+    description: "Test-only page",
+    Content: function FixtureDoodlePage() {
+      return <p>Fixture doodle page body</p>;
     },
   },
 ];

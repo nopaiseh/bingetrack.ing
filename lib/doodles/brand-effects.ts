@@ -1,4 +1,5 @@
 import type { DoodleAccent, DoodleDefinition, DoodleFaviconSet } from "@/lib/doodles/types";
+import { isSafeFaviconPath } from "@/lib/doodles/safe-urls";
 import { FAVICON_PNG_ID, FAVICON_SVG_ID, syncBrandToTheme, THEME_FAVICONS, type ThemeId } from "@/lib/themes";
 
 const ACCENT_STYLE_KEYS = [
@@ -68,12 +69,12 @@ export function applyDoodleAccent(accent: DoodleAccent | undefined): void {
 
 function faviconForTheme(doodle: DoodleDefinition, themeId: ThemeId): DoodleFaviconSet | null {
   const set = doodle.favicons?.[themeId];
-  if (set) return set;
-  // Fall back to the theme's usual color key if the doodle only overrides some themes.
-  return null;
+  if (!set) return null;
+  if (!isSafeFaviconPath(set.svg) || !isSafeFaviconPath(set.png)) return null;
+  return set;
 }
 
-/** Prefer doodle favicons when present; otherwise restore the theme pair. */
+/** Prefer doodle favicons when present and safe; otherwise restore the theme pair. */
 export function applyDoodleFavicons(doodle: DoodleDefinition | null, themeId: ThemeId = readDocumentThemeId()): void {
   if (!doodle?.favicons) {
     syncBrandToTheme(themeId);

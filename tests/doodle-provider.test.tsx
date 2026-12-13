@@ -83,4 +83,24 @@ describe("DoodleProvider preview wiring", () => {
     expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
     expect(local.get("bingetrack-doodle-banner:fixture-preview-only")).toBe("1");
   });
+
+  it("does not persist an unknown ?doodle= id over an active date-window doodle", async () => {
+    vi.useFakeTimers({ now: new Date("2026-03-20T12:00:00+08:00") });
+    window.history.replaceState({}, "", "/?doodle=totally-unknown");
+    render(
+      <DoodleProvider doodles={FIXTURE_DOODLES}>
+        <div data-testid="brand">
+          <Brand variant="public" />
+        </div>
+      </DoodleProvider>,
+    );
+
+    await act(async () => {
+      await vi.runAllTimersAsync();
+    });
+
+    expect(session.has("bingetrack-doodle-preview")).toBe(false);
+    // Unknown preview ignored → date window still activates fixture-sgt-window (no custom Mark).
+    expect(screen.getByTestId("brand")).toHaveTextContent("bingetrack.ing");
+  });
 });

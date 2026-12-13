@@ -32,16 +32,24 @@ export type DoodleAccent = {
 /** Dismissible top banner; dismissal is stored in localStorage per doodle id. */
 export type DoodleBanner = {
   text: string;
-  /** Optional link target (internal path or absolute URL). */
+  /** Same-site path (`/…`, not `//…`) or absolute `https:` URL. */
   href?: string;
   /** Link label; defaults to the href path/host when omitted. */
   linkLabel?: string;
 };
 
-/** Dedicated `/doodles/[id]` page; stays reachable after the window ends. */
-export type DoodlePage = {
+/**
+ * Client-safe page metadata for sitemap / links.
+ * The React `Content` body lives only in the server-only pages registry.
+ */
+export type DoodlePageMeta = {
   title: string;
   description?: string;
+};
+
+/** Server-only dedicated `/doodles/[id]` page body. */
+export type DoodlePageDefinition = DoodlePageMeta & {
+  id: string;
   Content: ComponentType;
 };
 
@@ -56,14 +64,15 @@ export type DoodleWordmarkProps = {
 };
 
 /**
- * In-code doodle definition. Schedule with Singapore-time bounds; omit optional
- * fields to keep the original brand for that surface.
+ * Light in-code site doodle (safe for the client bundle).
+ * Schedule with Singapore-time bounds; omit optional fields to keep the original brand.
+ * Dedicated page bodies are registered separately in `lib/doodles/pages.ts` (server-only).
  */
 export type DoodleDefinition = {
   id: string;
-  /** Inclusive start (`start <= now`). */
+  /** Inclusive start (`start <= now`). Must end with `+08:00`. */
   start: SingaporeInstant;
-  /** Exclusive end (`now < end`). */
+  /** Exclusive end (`now < end`). Must end with `+08:00`. */
   end: SingaporeInstant;
   Mark?: ComponentType<DoodleMarkProps>;
   /**
@@ -75,7 +84,8 @@ export type DoodleDefinition = {
   favicons?: Partial<Record<ThemeId, DoodleFaviconSet>>;
   accent?: DoodleAccent;
   banner?: DoodleBanner;
-  page?: DoodlePage;
+  /** Page metadata only — pair with a `DOODLE_PAGES` entry of the same id. */
+  page?: DoodlePageMeta;
 };
 
 export type DoodlePreviewOverride = string | "off" | null;

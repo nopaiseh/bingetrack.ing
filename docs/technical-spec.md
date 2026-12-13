@@ -25,7 +25,7 @@
 | `lib/supabase/`        | 无用户会话的公开服务端客户端（`public-server.ts`）                                                                                                                               |
 | `lib/types/`           | 共享类型；新增媒体字段时与 mapper、迁移同步                                                                                                                                      |
 | `lib/media-types.ts`   | 媒体类型单一配置源（见第 3 节）                                                                                                                                                  |
-| `lib/doodles/`         | 站点 doodle 类型、注册表与解析（见 [doodles.md](doodles.md)；生产注册表默认为空）                                                                                                |
+| `lib/doodles/`         | 站点 doodle：轻量客户端注册表 + server-only 专题页 Content（见 [doodles.md](doodles.md)；生产注册表默认为空）                                                                    |
 | `supabase/migrations/` | `public` schema 的唯一结构来源                                                                                                                                                   |
 | `supabase/tests/`      | pgTAP                                                                                                                                                                            |
 | `supabase/fixtures/`   | 本地／CI 浏览器夹具，禁止导入生产                                                                                                                                                |

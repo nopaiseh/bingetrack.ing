@@ -1,6 +1,7 @@
 "use client";
 
 import { useDoodle } from "@/components/doodles/DoodleProvider";
+import { resolveBannerHref } from "@/lib/doodles/safe-urls";
 import Link from "next/link";
 
 /** Accessible, dismissible doodle banner. Hidden until client resolve + not dismissed. */
@@ -10,8 +11,8 @@ export default function DoodleBanner() {
 
   if (!ready || !banner || bannerDismissed) return null;
 
-  const linkLabel = banner.linkLabel ?? banner.href;
-  const isInternal = banner.href?.startsWith("/") ?? false;
+  const resolvedHref = resolveBannerHref(banner.href);
+  const linkLabel = banner.linkLabel ?? resolvedHref?.href ?? undefined;
 
   return (
     <div
@@ -37,10 +38,10 @@ export default function DoodleBanner() {
     >
       <p un-m="0" un-flex="~ 1 wrap" un-items="center" un-gap="x-2 y-1">
         <span>{banner.text}</span>
-        {banner.href && linkLabel ? (
-          isInternal ? (
+        {resolvedHref && linkLabel ? (
+          resolvedHref.kind === "internal" ? (
             <Link
-              href={banner.href}
+              href={resolvedHref.href}
               className="focus-ring"
               un-text="[var(--accent-hover)]"
               un-underline="~"
@@ -50,13 +51,13 @@ export default function DoodleBanner() {
             </Link>
           ) : (
             <a
-              href={banner.href}
+              href={resolvedHref.href}
               className="focus-ring"
               un-text="[var(--accent-hover)]"
               un-underline="~"
               un-rounded="sm"
-              rel={banner.href.startsWith("http") ? "noreferrer" : undefined}
-              target={banner.href.startsWith("http") ? "_blank" : undefined}
+              rel="noreferrer"
+              target="_blank"
             >
               {linkLabel}
             </a>

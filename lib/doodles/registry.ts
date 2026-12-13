@@ -1,17 +1,21 @@
 import type { DoodleDefinition } from "@/lib/doodles/types";
+import { assertValidDoodleRegistry } from "@/lib/doodles/validate";
 
 /**
- * Production doodle registry. Keep empty so the site renders the original brand.
- * Add scheduled doodles here in follow-up PRs; see docs/doodles.md.
+ * Production site doodle registry (client-safe: brand, favicon, accent, banner, page meta).
+ * Keep empty so the site renders the original brand.
+ * Dedicated page bodies go in `lib/doodles/pages.ts` (server-only); see docs/doodles.md.
  */
 export const DOODLES: readonly DoodleDefinition[] = [];
 
-/** Doodles that ship a dedicated `/doodles/[id]` page (reachable after the window ends). */
+assertValidDoodleRegistry(DOODLES);
+
+/** Doodles that declare page metadata (sitemap + static params pairing). */
 export function getDoodlesWithPages(doodles: readonly DoodleDefinition[] = DOODLES): DoodleDefinition[] {
   return doodles.filter((doodle) => doodle.page != null);
 }
 
-/** Look up a doodle by id (active or expired). */
+/** Look up a site doodle by id (active or expired). */
 export function getDoodleById(
   id: string,
   doodles: readonly DoodleDefinition[] = DOODLES,

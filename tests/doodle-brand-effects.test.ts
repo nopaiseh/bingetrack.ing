@@ -57,4 +57,17 @@ describe("doodle brand effects", () => {
     clearDoodleBrandEffects();
     expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/favicon-teal.svg");
   });
+
+  it("ignores unsafe favicon paths and keeps the theme pair", () => {
+    const unsafe: DoodleDefinition = {
+      id: "unsafe",
+      start: "2020-01-01T00:00:00+08:00",
+      end: "2020-01-02T00:00:00+08:00",
+      favicons: {
+        default: { svg: "//evil.com/x.svg", png: "https://evil.com/x.png" },
+      },
+    };
+    applyDoodleFavicons(unsafe, "default");
+    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/favicon-pink.svg");
+  });
 });
