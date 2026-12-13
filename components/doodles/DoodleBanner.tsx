@@ -13,7 +13,9 @@ const STAR_GOLD = "#E8B84A";
 
 const PILL_STYLE: CSSProperties = {
   borderColor: "#E8722B",
-  height: "28px",
+  minHeight: "28px",
+  maxWidth: "calc(100vw - 1.5rem)",
+  whiteSpace: "nowrap",
 };
 
 /**
@@ -39,7 +41,8 @@ function BannerPillLabel({ text }: { text: string }): ReactNode {
 export default function DoodleBanner() {
   const { doodle, ready } = useDoodle();
   const banner = doodle?.banner;
-  const visible = Boolean(ready && banner);
+  const resolvedHref = banner ? resolveBannerHref(banner.href) : null;
+  const visible = Boolean(ready && banner && resolvedHref);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -72,10 +75,7 @@ export default function DoodleBanner() {
     };
   }, [visible]);
 
-  if (!visible || !banner) return null;
-
-  const resolvedHref = resolveBannerHref(banner.href);
-  if (!resolvedHref) return null;
+  if (!visible || !banner || !resolvedHref) return null;
 
   const pill =
     resolvedHref.kind === "internal" ? (
@@ -89,10 +89,7 @@ export default function DoodleBanner() {
         un-p="x-3"
         un-text="xs fg"
         un-rounded="full"
-        un-whitespace="nowrap"
-        un-max="w-full"
         un-decoration="none"
-        un-shrink="0"
       >
         <BannerPillLabel text={banner.text} />
       </Link>
@@ -107,10 +104,7 @@ export default function DoodleBanner() {
         un-p="x-3"
         un-text="xs fg"
         un-rounded="full"
-        un-whitespace="nowrap"
-        un-max="w-full"
         un-decoration="none"
-        un-shrink="0"
         rel="noreferrer"
         target="_blank"
       >
@@ -126,7 +120,7 @@ export default function DoodleBanner() {
       un-fixed="~"
       un-inset="x-0"
       un-top="[calc(var(--nav-top)+var(--nav-bar)+0.35rem)]"
-      un-z="40"
+      un-z="50"
       un-flex="~"
       un-justify="center"
       un-pointer-events="none"

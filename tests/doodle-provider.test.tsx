@@ -64,6 +64,36 @@ describe("DoodleProvider preview wiring", () => {
     expect(session.get("bingetrack-doodle-preview")).toBe("off");
   });
 
+  it("does not reserve banner offset when the notice href cannot be rendered", async () => {
+    window.history.replaceState({}, "", "/?doodle=fixture-unsafe-banner");
+    render(
+      <DoodleProvider
+        doodles={[
+          {
+            id: "fixture-unsafe-banner",
+            start: "2099-01-01T00:00:00+08:00",
+            end: "2099-01-02T00:00:00+08:00",
+            banner: {
+              text: "Unsafe banner",
+              href: "//evil.example",
+            },
+          },
+        ]}
+      >
+        <DoodleBanner />
+      </DoodleProvider>,
+    );
+
+    await act(async () => {
+      await new Promise((resolve) => {
+        window.setTimeout(resolve, 20);
+      });
+    });
+
+    expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
+    expect(document.documentElement.style.getPropertyValue("--doodle-banner-offset")).toBe("");
+  });
+
   it("does not persist an unknown ?doodle= id over an active date-window doodle", async () => {
     vi.useFakeTimers({ now: new Date("2026-03-20T12:00:00+08:00") });
     window.history.replaceState({}, "", "/?doodle=totally-unknown");
