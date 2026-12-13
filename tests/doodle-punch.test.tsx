@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Brand from "@/components/Brand";
 import DoodleBanner from "@/components/doodles/DoodleBanner";
 import DoodleProvider from "@/components/doodles/DoodleProvider";
+import PunchPageContent from "@/components/doodles/punch/PunchPageContent";
 import PunchWordmark from "@/components/doodles/punch/PunchWordmark";
 import { applyDoodleAccent } from "@/lib/doodles/brand-effects";
 import { DOODLE_PAGES } from "@/lib/doodles/pages";
@@ -18,6 +19,8 @@ describe("punch doodle registry", () => {
     expect(punch?.start).toBe("2026-12-11T00:00:00+08:00");
     expect(punch?.end).toBe("2026-12-19T00:00:00+08:00");
     expect(punch?.banner?.href).toBe("/doodles/punch");
+    expect(punch?.banner?.text).toBe("★ 谨此纪念 Punch（2025–2026）");
+    expect(punch?.banner?.linkLabel).toBe("了解更多");
     expect(punch?.favicons?.default?.svg).toMatch(/^\/doodles\/punch\//);
     expect(DOODLE_PAGES.some((page) => page.id === "punch")).toBe(true);
   });
@@ -62,6 +65,14 @@ describe("punch doodle registry", () => {
         preview: "punch",
       })?.id,
     ).toBe("punch");
+  });
+});
+
+describe("PunchPageContent copy", () => {
+  it("uses the shortened memorial dedication line", () => {
+    render(<PunchPageContent />);
+    expect(screen.getByText("谨以此主题，纪念 Punch，也纪念它怀里那只永远的橙色玩偶。")).toBeInTheDocument();
+    expect(screen.queryByText(/谨以此站短暂的主题/)).not.toBeInTheDocument();
   });
 });
 
@@ -119,6 +130,8 @@ describe("punch doodle provider wiring", () => {
     );
 
     const banner = await screen.findByRole("region", { name: "站点主题提示" });
+    expect(banner).toHaveTextContent("★ 谨此纪念 Punch（2025–2026）");
+    expect(banner).not.toHaveTextContent("愿它怀里永远有抱不完的玩偶");
     expect(within(banner).getByRole("link", { name: "了解更多" })).toHaveAttribute("href", "/doodles/punch");
     expect(screen.getByTestId("brand").querySelector('img[src="/doodles/punch/mark-fullbody.svg"]')).toBeTruthy();
     expect(session.get("bingetrack-doodle-preview")).toBe("punch");

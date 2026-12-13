@@ -44,7 +44,7 @@ export const DOODLES: readonly DoodleDefinition[] = [
       onAccent: "#ffffff",
     },
     banner: {
-      text: "★ 谨以此站纪念 Punch（2025–2026）· 愿它怀里永远有抱不完的玩偶",
+      text: "★ 谨此纪念 Punch（2025–2026）",
       href: "/doodles/punch",
       linkLabel: "了解更多",
     },

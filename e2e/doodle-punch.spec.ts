@@ -10,6 +10,8 @@ test.describe("punch memorial doodle", () => {
 
     const banner = page.getByRole("region", { name: "站点主题提示" });
     await expect(banner).toBeVisible();
+    await expect(banner).toContainText("★ 谨此纪念 Punch（2025–2026）");
+    await expect(banner).not.toContainText("愿它怀里永远有抱不完的玩偶");
     await expect(banner.getByRole("link", { name: "了解更多" })).toHaveAttribute("href", "/doodles/punch");
 
     await expect
@@ -66,6 +68,8 @@ test.describe("punch memorial doodle", () => {
 
     await expect(page.getByRole("heading", { level: 1, name: "纪念 Punch" })).toBeVisible();
     await expect(page.getByRole("img", { name: /Punch/ })).toBeVisible();
+    await expect(page.getByText("谨以此主题，纪念 Punch，也纪念它怀里那只永远的橙色玩偶。")).toBeVisible();
+    await expect(page.getByText("谨以此站短暂的主题", { exact: false })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "来源" })).toBeVisible();
 
     for (const name of ["BBC", "Associated Press", "The Japan Times", "The Guardian", "読売新聞", "市川市公式動画"]) {
