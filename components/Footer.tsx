@@ -1,6 +1,6 @@
 import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
-import BrandMark from "@/components/BrandMark";
+import Brand from "@/components/Brand";
 
 /** 渲染站点页脚、品牌链接及所用平台标识。 */
 export default function Footer() {
@@ -23,14 +23,7 @@ export default function Footer() {
                 un-cursor="pointer"
                 un-hover="opacity-100"
               >
-                <BrandMark className="size-6 text-white/90 group-hover:rotate-12 transition-transform duration-300" />
-                <span un-text="xl fg" un-font="mono light" un-tracking="tight">
-                  bingetrack
-                  <span un-m="x--0.5" un-text="[var(--accent)]" un-font="black">
-                    .
-                  </span>
-                  ing
-                </span>
+                <Brand variant="public" />
               </Link>
               <span un-hidden="~" un-text="white/20" un-sm="block">
                 |

@@ -5,7 +5,7 @@ import { MAX_SEARCH_QUERY_LENGTH } from "@/lib/api/search-limits";
 import { useNavbarAuth } from "@/lib/auth/use-navbar-auth";
 import { useEffect, useRef } from "react";
 import Link from "next/link";
-import BrandMark from "@/components/BrandMark";
+import Brand from "@/components/Brand";
 import { usePathname, useRouter } from "next/navigation";
 
 /** 渲染当前栏目导航与搜索表单，并处理搜索跳转；768px 以下栏目与搜索由底部标签栏承担。 */
@@ -118,14 +118,7 @@ export default function Navbar() {
               un-rounded="lg"
               un-cursor="pointer"
             >
-              <BrandMark className="size-6 text-white/90 group-hover:rotate-12 transition-transform duration-300" />
-              <span un-text="xl fg" un-font="mono light" un-tracking="tight">
-                bingetrack
-                <span un-m="x--0.5" un-text="[var(--accent)]" un-font="black">
-                  .
-                </span>
-                ing
-              </span>
+              <Brand variant="public" />
             </Link>
 
             <div un-hidden="~" un-items="center" un-gap="1.5" un-text="sm" un-font="medium" un-md="flex">
