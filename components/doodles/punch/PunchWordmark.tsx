@@ -21,6 +21,19 @@ function PlushDot({ className }: { className?: string }) {
   );
 }
 
+/** Dotless ı with an absolutely positioned gold star as the tittle. */
+function StarredI({ starClassName }: { starClassName: string }) {
+  return (
+    <span un-relative="~" un-inline-block="~" un-leading="none">
+      {/* U+0131 Latin small letter dotless i — star sits where the tittle would be. */}
+      ı
+      <StarTittle
+        className={`pointer-events-none absolute left-1/2 top-0 -translate-x-1/2 -translate-y-[70%] ${starClassName}`}
+      />
+    </span>
+  );
+}
+
 /**
  * Punch memorial wordmark (design B2): star on the i, plush-face period, warm "ing",
  * plus a quiet RIP line. Accessible name stays "bingetrack.ing".
@@ -30,14 +43,11 @@ export default function PunchWordmark({ variant = "public", className }: DoodleW
     return (
       <span className={className} un-text="sm" un-font="mono medium" un-tracking="tight" un-truncate="~">
         <span un-sr-only="~">bingetrack.ing</span>
-        <span aria-hidden="true" un-inline-flex="~" un-items="baseline" un-gap="0.5">
+        <span aria-hidden="true" un-inline-flex="~" un-items="baseline" un-whitespace="nowrap">
           b
-          <span un-relative="~" un-inline-flex="~" un-flex="col" un-items="center" un-leading="none">
-            <StarTittle className="size-2.5 mb-px" />
-            <span>ı</span>
-          </span>
+          <StarredI starClassName="size-2.5" />
           ngetrack
-          <PlushDot className="mx-0.5 size-3 translate-y-[0.05em]" />
+          <PlushDot className="mx-0.5 size-3 translate-y-[0.05em] shrink-0" />
           <span un-text="[var(--accent)]">ing</span>
         </span>
       </span>
@@ -45,28 +55,41 @@ export default function PunchWordmark({ variant = "public", className }: DoodleW
   }
 
   return (
-    <span className={className} un-inline-flex="~" un-flex="col" un-items="start" un-gap="0.5" un-leading="none">
+    <span
+      className={className}
+      un-inline-flex="~"
+      un-flex="col"
+      un-items="start"
+      un-gap="0.5"
+      un-leading="none"
+      un-shrink="0"
+    >
       <span un-sr-only="~">bingetrack.ing</span>
       <span
         aria-hidden="true"
         un-inline-flex="~"
         un-items="baseline"
+        un-whitespace="nowrap"
         un-text="xl fg"
         un-font="mono light"
         un-tracking="tight"
       >
         b
-        <span un-relative="~" un-inline-flex="~" un-flex="col" un-items="center" un-leading="none">
-          <StarTittle className="size-3 mb-px" />
-          <span>ı</span>
-        </span>
+        <StarredI starClassName="size-3" />
         ngetrack
-        <PlushDot className="mx-0.5 size-3.5 translate-y-[0.05em]" />
+        <PlushDot className="mx-0.5 size-3.5 translate-y-[0.05em] shrink-0" />
         <span un-text="[var(--accent)]" un-font="medium">
           ing
         </span>
       </span>
-      <span aria-hidden="true" un-text="[10px] fg-subtle" un-font="mono medium" un-tracking="wider" un-uppercase="~">
+      <span
+        aria-hidden="true"
+        un-text="[10px] fg-subtle"
+        un-font="mono medium"
+        un-tracking="wider"
+        un-uppercase="~"
+        un-whitespace="nowrap"
+      >
         RIP PUNCH · 2025–2026
       </span>
     </span>
