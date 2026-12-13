@@ -10,9 +10,11 @@ test.describe("punch memorial doodle", () => {
 
     const banner = page.getByRole("region", { name: "站点主题提示" });
     await expect(banner).toBeVisible();
-    await expect(banner).toContainText("★ 谨此纪念 Punch（2025–2026）");
-    await expect(banner).not.toContainText("愿它怀里永远有抱不完的玩偶");
-    await expect(banner.getByRole("link", { name: "了解更多" })).toHaveAttribute("href", "/doodles/punch");
+    await expect(banner.getByRole("link", { name: /★\s*谨此纪念 Punch\s*·\s*了解更多/ })).toHaveAttribute(
+      "href",
+      "/doodles/punch",
+    );
+    await expect(banner.getByRole("button", { name: "关闭提示" })).toHaveCount(0);
 
     await expect
       .poll(async () =>

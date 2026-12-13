@@ -2,48 +2,30 @@
 
 import { applyDoodleAccent, applyDoodleFavicons, clearDoodleBrandEffects } from "@/lib/doodles/brand-effects";
 import { DOODLES } from "@/lib/doodles/registry";
-import {
-  dismissBanner as persistBannerDismissal,
-  isBannerDismissed,
-  resolveDoodlePreview,
-} from "@/lib/doodles/preview";
+import { resolveDoodlePreview } from "@/lib/doodles/preview";
 import { resolveActiveDoodle } from "@/lib/doodles/resolver";
 import type { DoodleContextValue, DoodleDefinition } from "@/lib/doodles/types";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 type DoodleSnapshot = {
   doodle: DoodleDefinition | null;
   ready: boolean;
-  bannerDismissed: boolean;
 };
 
 const SERVER_SNAPSHOT: DoodleSnapshot = {
   doodle: null,
   ready: false,
-  bannerDismissed: false,
 };
 
 const DEFAULT_VALUE: DoodleContextValue = {
   doodle: null,
   ready: false,
-  dismissBanner: () => undefined,
-  bannerDismissed: false,
 };
 
 type DoodleStore = {
   subscribe: (listener: () => void) => () => void;
   getSnapshot: () => DoodleSnapshot;
   resolve: (doodles: readonly DoodleDefinition[]) => void;
-  dismissBanner: () => void;
 };
 
 /**
@@ -73,15 +55,7 @@ function createDoodleStore(): DoodleStore {
       snapshot = {
         doodle: active,
         ready: true,
-        bannerDismissed: active ? isBannerDismissed(active.id) : false,
       };
-      emit();
-    },
-    dismissBanner() {
-      const active = snapshot.doodle;
-      if (!active) return;
-      persistBannerDismissal(active.id);
-      snapshot = { ...snapshot, bannerDismissed: true };
       emit();
     },
   };
@@ -173,17 +147,12 @@ export function useDoodle(): DoodleContextValue {
     store?.getSnapshot ?? getServerSnapshot,
     getServerSnapshot,
   );
-  const dismissBanner = useCallback(() => {
-    store?.dismissBanner();
-  }, [store]);
 
   return useMemo<DoodleContextValue>(() => {
     if (!store) return DEFAULT_VALUE;
     return {
       doodle: snapshot.doodle,
       ready: snapshot.ready,
-      bannerDismissed: snapshot.bannerDismissed,
-      dismissBanner,
     };
-  }, [store, snapshot, dismissBanner]);
+  }, [store, snapshot]);
 }

@@ -19,8 +19,7 @@ describe("punch doodle registry", () => {
     expect(punch?.start).toBe("2026-12-11T00:00:00+08:00");
     expect(punch?.end).toBe("2026-12-19T00:00:00+08:00");
     expect(punch?.banner?.href).toBe("/doodles/punch");
-    expect(punch?.banner?.text).toBe("★ 谨此纪念 Punch（2025–2026）");
-    expect(punch?.banner?.linkLabel).toBe("了解更多");
+    expect(punch?.banner?.text).toBe("★ 谨此纪念 Punch · 了解更多");
     expect(punch?.favicons?.default?.svg).toMatch(/^\/doodles\/punch\//);
     expect(DOODLE_PAGES.some((page) => page.id === "punch")).toBe(true);
   });
@@ -130,9 +129,12 @@ describe("punch doodle provider wiring", () => {
     );
 
     const banner = await screen.findByRole("region", { name: "站点主题提示" });
-    expect(banner).toHaveTextContent("★ 谨此纪念 Punch（2025–2026）");
-    expect(banner).not.toHaveTextContent("愿它怀里永远有抱不完的玩偶");
-    expect(within(banner).getByRole("link", { name: "了解更多" })).toHaveAttribute("href", "/doodles/punch");
+    expect(banner).toHaveTextContent("★ 谨此纪念 Punch · 了解更多");
+    expect(within(banner).getByRole("link", { name: /★\s*谨此纪念 Punch\s*·\s*了解更多/ })).toHaveAttribute(
+      "href",
+      "/doodles/punch",
+    );
+    expect(within(banner).queryByRole("button", { name: "关闭提示" })).not.toBeInTheDocument();
     expect(screen.getByTestId("brand").querySelector('img[src="/doodles/punch/mark-fullbody.svg"]')).toBeTruthy();
     expect(session.get("bingetrack-doodle-preview")).toBe("punch");
   });

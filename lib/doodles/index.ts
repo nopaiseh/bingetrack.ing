@@ -6,11 +6,7 @@ export {
   readDocumentThemeId,
 } from "@/lib/doodles/brand-effects";
 export {
-  bannerStorageKey,
-  dismissBanner,
-  DOODLE_BANNER_STORAGE_PREFIX,
   DOODLE_PREVIEW_STORAGE_KEY,
-  isBannerDismissed,
   isPersistableDoodlePreview,
   normalizeDoodlePreview,
   readDoodlePreviewParam,

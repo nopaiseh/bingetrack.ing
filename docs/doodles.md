@@ -14,7 +14,7 @@ Temporary, Google-Doodle-style site-wide makeovers scheduled **in code**. No dat
 | `lib/doodles/validate.ts`               | Registry validation (unique ids, window bounds, safe URLs)                                                         |
 | `components/Brand.tsx`                  | Shared logo/wordmark (Navbar, Footer, ManageNav)                                                                   |
 | `components/doodles/DoodleProvider.tsx` | Client activation, favicon/accent side-effects                                                                     |
-| `components/doodles/DoodleBanner.tsx`   | Optional dismissible banner                                                                                        |
+| `components/doodles/DoodleBanner.tsx`   | Optional centered non-dismissible notice pill                                                                      |
 | `app/doodles/[id]/page.tsx`             | Optional static story page per doodle                                                                              |
 | `tests/helpers/doodle-fixtures.tsx`     | Test-only fixtures (not registered in production)                                                                  |
 
@@ -57,6 +57,6 @@ Dedicated `/doodles/[id]` pages remain reachable and stay in the sitemap for as 
 ## Constraints
 
 - Do not touch the CSP-hashed theme init script in `app/layout.tsx`, `proxy.ts` security headers, the web manifest / PWA home-screen icons, `apple-touch-icon`, or OG images.
-- Banner dismissal is per doodle id in `localStorage` (`bingetrack-doodle-banner:<id>`).
+- The notice pill is not dismissible; it stays visible for the doodle window / preview.
 - Respect `prefers-reduced-motion` in custom Mark animations (framework adds none by default).
 - Keep page `Content` in `lib/doodles/pages.ts` so it never ships in the site-wide client JS.

@@ -1,5 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Brand from "@/components/Brand";
 import DoodleBanner from "@/components/doodles/DoodleBanner";
@@ -7,22 +6,14 @@ import DoodleProvider from "@/components/doodles/DoodleProvider";
 import { FIXTURE_DOODLES } from "@/tests/helpers/doodle-fixtures";
 
 let session: Map<string, string>;
-let local: Map<string, string>;
 
 beforeEach(() => {
   session = new Map();
-  local = new Map();
   vi.stubGlobal("sessionStorage", {
     getItem: (key: string) => session.get(key) ?? null,
     setItem: (key: string, value: string) => session.set(key, value),
     removeItem: (key: string) => session.delete(key),
     clear: () => session.clear(),
-  });
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => local.get(key) ?? null,
-    setItem: (key: string, value: string) => local.set(key, value),
-    removeItem: (key: string) => local.delete(key),
-    clear: () => local.clear(),
   });
   window.history.replaceState({}, "", "/");
   document.documentElement.removeAttribute("data-theme");
@@ -43,8 +34,12 @@ describe("DoodleProvider preview wiring", () => {
       </DoodleProvider>,
     );
 
-    expect(await screen.findByRole("region", { name: "站点主题提示" })).toBeInTheDocument();
-    expect(screen.getByText("Fixture doodle banner")).toBeInTheDocument();
+    const banner = await screen.findByRole("region", { name: "站点主题提示" });
+    expect(within(banner).getByRole("link", { name: "Fixture doodle banner" })).toHaveAttribute(
+      "href",
+      "/doodles/fixture-preview-only",
+    );
+    expect(within(banner).queryByRole("button", { name: "关闭提示" })).not.toBeInTheDocument();
     expect(session.get("bingetrack-doodle-preview")).toBe("fixture-preview-only");
   });
 
@@ -67,21 +62,6 @@ describe("DoodleProvider preview wiring", () => {
     expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
     expect(screen.getByTestId("brand")).toHaveTextContent("bingetrack.ing");
     expect(session.get("bingetrack-doodle-preview")).toBe("off");
-  });
-
-  it("dismisses the banner and remembers per doodle id", async () => {
-    window.history.replaceState({}, "", "/?doodle=fixture-preview-only");
-    const user = userEvent.setup();
-    render(
-      <DoodleProvider doodles={FIXTURE_DOODLES}>
-        <DoodleBanner />
-      </DoodleProvider>,
-    );
-
-    expect(await screen.findByRole("region", { name: "站点主题提示" })).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "关闭提示" }));
-    expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
-    expect(local.get("bingetrack-doodle-banner:fixture-preview-only")).toBe("1");
   });
 
   it("does not persist an unknown ?doodle= id over an active date-window doodle", async () => {
