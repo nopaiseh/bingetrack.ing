@@ -24,11 +24,13 @@ function BannerPillLabel({ text }: { text: string }): ReactNode {
   const match = /^(★)\s*(.*?)\s*·\s*(了解更多)$/u.exec(text);
   if (!match) return text;
   const [, star, body, cta] = match;
+  // Keep spaces inside the colored spans so the link accessible name stays
+  // "★ 谨此纪念 Punch · 了解更多" (not collapsed across element boundaries).
   return (
     <>
-      <span style={{ color: STAR_GOLD }}>{star}</span>
-      <span> {body} · </span>
-      <span style={{ color: "var(--accent-hover)" }}>{cta}</span>
+      <span style={{ color: STAR_GOLD }}>{`${star} `}</span>
+      <span>{`${body} · `}</span>
+      <span style={{ color: "var(--accent)" }}>{cta}</span>
     </>
   );
 }
