@@ -47,7 +47,9 @@ test.describe("punch memorial doodle", () => {
     await page.goto("/?doodle=off");
 
     const brandLink = page.locator('nav[aria-label="主要导航"] a[href="/"]').first();
-    await expect(brandLink.locator("svg")).toBeVisible();
+    const mark = brandLink.locator("svg");
+    await expect(mark).toBeVisible();
+    await expect.poll(async () => mark.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThanOrEqual(24);
     await expect(brandLink.locator('img[src="/doodles/punch/mark-fullbody.svg"]')).toHaveCount(0);
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /RIP PUNCH/ })).toHaveCount(0);

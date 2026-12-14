@@ -46,7 +46,12 @@ export default function Brand({
     variant === "public" && subtitle === "link" && Boolean(subtitleHref && SubtitleLink && subtitleLabel);
   const wordmarkSubtitle = variant === "public" && subtitle === "plain" ? "plain" : "none";
 
-  const mark = <Mark className={resolvedMarkClass} />;
+  // The home link is a flex item; keep the mark from collapsing when the header is tight.
+  const markClass =
+    homeHref && !resolvedMarkClass.split(/\s+/).includes("shrink-0")
+      ? `${resolvedMarkClass} shrink-0`
+      : resolvedMarkClass;
+  const mark = <Mark className={markClass} />;
   const wordmark = !markOnly ? (
     <Wordmark variant={variant} className={wordmarkClassName} subtitle={wordmarkSubtitle} />
   ) : null;
@@ -69,7 +74,7 @@ export default function Brand({
       un-gap="2.5"
       un-rounded="lg"
       un-cursor="pointer"
-      un-min="w-0"
+      un-shrink="0"
     >
       {mark}
       {wordmark}
@@ -98,7 +103,7 @@ export default function Brand({
         un-gap="2.5"
         un-rounded="lg"
         un-cursor="pointer"
-        un-min="w-0"
+        un-shrink="0"
       >
         {mark}
         {wordmark}
