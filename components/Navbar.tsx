@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_SEARCH_QUERY_LENGTH } from "@/lib/api/search-limits";
+import { DESKTOP_NAV_MIN_WIDTH_PX } from "@/lib/nav-breakpoint";
 
 import { useNavbarAuth } from "@/lib/auth/use-navbar-auth";
 import { useEffect, useRef } from "react";
@@ -8,7 +9,7 @@ import Link from "next/link";
 import Brand from "@/components/Brand";
 import { usePathname, useRouter } from "next/navigation";
 
-/** 渲染当前栏目导航与搜索表单，并处理搜索跳转；768px 以下栏目与搜索由底部标签栏承担。 */
+/** 渲染当前栏目导航与搜索表单，并处理搜索跳转；小于 1024px 时栏目与搜索由底部标签栏承担。 */
 export default function Navbar() {
   const auth = useNavbarAuth();
   const pathname = usePathname();
@@ -40,7 +41,7 @@ export default function Navbar() {
         return;
       }
 
-      if (window.innerWidth < 768 || !searchInputRef.current) {
+      if (window.innerWidth < DESKTOP_NAV_MIN_WIDTH_PX || !searchInputRef.current) {
         router.push("/search");
         return;
       }
@@ -111,7 +112,7 @@ export default function Navbar() {
           <div un-flex="~" un-items="center" un-gap="6" un-min="w-0">
             <Brand variant="public" homeHref="/" subtitle="link" homeLinkClassName="focus-ring group" />
 
-            <div un-hidden="~" un-items="center" un-gap="1.5" un-text="sm" un-font="medium" un-md="flex">
+            <div un-hidden="~" un-items="center" un-gap="1.5" un-text="sm" un-font="medium" un-lg="flex">
               {navItems.map(
                 /* 为桌面导航生成栏目链接并标记当前栏目。 */ (item) => (
                   <Link
@@ -119,7 +120,7 @@ export default function Navbar() {
                     href={item.href}
                     prefetch={item.prefetch}
                     aria-current={isActive(item.href) ? "page" : undefined}
-                    className={`focus-ring rounded-lg px-3 py-1.5 transition-all duration-200 ${
+                    className={`focus-ring whitespace-nowrap rounded-lg px-3 py-1.5 transition-all duration-200 ${
                       isActive(item.href)
                         ? "surface-active text-[var(--accent)] font-semibold"
                         : "text-fg-muted hover:text-white hover:bg-white/5"
@@ -134,7 +135,7 @@ export default function Navbar() {
 
           <div un-flex="~" un-items="center" un-gap="3">
             {!onSearchPage && (
-              <form onSubmit={handleSearch} className="group" un-hidden="~" un-relative="~" un-md="block">
+              <form onSubmit={handleSearch} className="group" un-hidden="~" un-relative="~" un-lg="block">
                 <button
                   type="submit"
                   aria-label="搜索"
@@ -203,7 +204,7 @@ export default function Navbar() {
               </form>
             )}
 
-            {/* 768px 以下由底部标签栏承担栏目与搜索入口；站长的管理入口不在标签栏中，单独保留在顶部。同样不能预取 /manage。 */}
+            {/* 小于 1024px 时由底部标签栏承担栏目与搜索入口；站长的管理入口不在标签栏中，单独保留在顶部。同样不能预取 /manage。 */}
             {auth.owner && (
               <Link
                 href="/manage"
@@ -222,7 +223,7 @@ export default function Navbar() {
                 un-transition="all"
                 un-duration="200"
                 un-cursor="pointer"
-                un-md="hidden"
+                un-lg="hidden"
                 un-hover="text-white"
                 un-active="scale-95"
               >

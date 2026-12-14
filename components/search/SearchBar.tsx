@@ -1,9 +1,10 @@
 "use client";
 
+import { NARROW_NAV_MEDIA_QUERY } from "@/lib/nav-breakpoint";
 import { useSyncExternalStore, type RefObject } from "react";
 
-/** 与 MobileTabBar / .search-filter-sheet-collapsed 同一断点：≤767.98px 为手机。 */
-const NARROW_QUERY = "(max-width: 767.98px)";
+/** 与 MobileTabBar / .search-filter-sheet-collapsed 同一断点：小于 1024px 为紧凑布局。 */
+const NARROW_QUERY = NARROW_NAV_MEDIA_QUERY;
 
 function subscribeNarrow(onChange: () => void) {
   const query = window.matchMedia?.(NARROW_QUERY);

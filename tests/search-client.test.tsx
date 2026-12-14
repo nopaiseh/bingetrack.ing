@@ -451,7 +451,7 @@ test("筛选按钮的 aria-controls 在收起和展开时都指向存在的元�
 test("窄屏下筛选按钮 aria-controls 指向整块 search-filter-panel", () => {
   window.history.replaceState(null, "", "/search?type=movie");
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("max-width: 767.98px"),
+    matches: query.includes("max-width: 1023.98px"),
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,

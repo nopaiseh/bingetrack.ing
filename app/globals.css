@@ -892,15 +892,15 @@ html {
   }
 }
 
-/* 手机：筛选整块默认收起，由「筛选」按钮展开；桌面不受影响。 */
-@media (max-width: 767.98px) {
+/* 紧凑布局（小于 1024px）：筛选整块默认收起，由「筛选」按钮展开；桌面不受影响。 */
+@media (max-width: 1023.98px) {
   .search-filter-sheet-collapsed {
     display: none;
   }
 }
 
-/* 锚点与键盘焦点在手机上滚到标签栏上方；页脚的 pb-28 负责给固定标签栏让位。 */
-@media (max-width: 767.98px) {
+/* 锚点与键盘焦点在紧凑布局滚到标签栏上方；页脚的 pb-28 负责给固定标签栏让位。 */
+@media (max-width: 1023.98px) {
   html {
     scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
   }
@@ -1365,18 +1365,5 @@ a.surface-recessed {
 @media (min-width: 640px) {
   .cast-more-toggle {
     display: none;
-  }
-}
-
-/* The Punch memorial lockup is wider than the default brand. Keep tablet
-   nav targets from sliding under the search field while it is shown.
-   Unlayered and important so these beat UnoCSS gap and padding utilities. */
-nav[aria-label="主要导航"] :has(> .brand-subtitle-lockup) {
-  gap: 0.5rem !important;
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  nav[aria-label="主要导航"] :has(> .brand-subtitle-lockup) > div > a {
-    padding-inline: 0.375rem !important;
   }
 }

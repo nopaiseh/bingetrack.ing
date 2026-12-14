@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("punch memorial doodle", () => {
-  test("activates via ?doodle=punch with mark, subtitle link, and warm accent", async ({ page }) => {
+  test("activates via ?doodle=punch with mark, subtitle link, and warm accent", async ({ page }, testInfo) => {
     await page.goto("/?doodle=punch");
 
     const nav = page.locator('nav[aria-label="主要导航"]');
@@ -13,6 +13,15 @@ test.describe("punch memorial doodle", () => {
     const subtitle = nav.getByRole("link", { name: /★\s*RIP PUNCH\s*·\s*了解更多/ });
     await expect(subtitle).toBeVisible();
     await expect(subtitle).toHaveAttribute("href", "/doodles/punch");
+
+    const tabBar = page.getByRole("navigation", { name: "底部导航" });
+    if (testInfo.project.name === "desktop") {
+      await expect(tabBar).toBeHidden();
+      await expect(nav.getByRole("link", { name: "电影" })).toBeVisible();
+    } else {
+      await expect(tabBar).toBeVisible();
+      await expect(nav.getByRole("link", { name: "电影" })).toBeHidden();
+    }
     const boxes = await page.evaluate(() => {
       const panel = document.querySelector("nav[aria-label='主要导航'] .surface-panel");
       const home = document.querySelector('nav[aria-label="主要导航"] a[href="/"]');
@@ -46,18 +55,6 @@ test.describe("punch memorial doodle", () => {
     expect(boxes.markTop).toBeGreaterThanOrEqual(boxes.panelTop - 0.5);
     expect(boxes.markBottom).toBeLessThanOrEqual(boxes.panelBottom + 0.5);
     expect(Math.abs(boxes.markCenter - boxes.lockupCenter)).toBeLessThanOrEqual(2);
-
-    const booksClearance = await page.evaluate(() => {
-      const nav = document.querySelector('nav[aria-label="主要导航"]');
-      const books = nav?.querySelector('a[href="/books"]');
-      const form = nav?.querySelector("form");
-      if (!books || !form) return null;
-      const booksBox = books.getBoundingClientRect();
-      const formBox = form.getBoundingClientRect();
-      if (booksBox.width === 0 || formBox.width === 0) return null;
-      return formBox.left - booksBox.right;
-    });
-    if (booksClearance !== null) expect(booksClearance).toBeGreaterThanOrEqual(-0.5);
 
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
     await expect(nav.locator("a a")).toHaveCount(0);
