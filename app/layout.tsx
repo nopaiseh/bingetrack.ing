@@ -86,7 +86,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `${THEME_INIT_SCRIPT}${NAV_LAYOUT_BOOT_SCRIPT}`,
+            __html: THEME_INIT_SCRIPT,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: NAV_LAYOUT_BOOT_SCRIPT,
           }}
         />
       </head>

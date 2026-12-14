@@ -6,7 +6,13 @@ import { useSyncExternalStore, type RefObject } from "react";
 /** 与 MobileTabBar / 顶部导航同一断点：小于 64 根 em 为紧凑布局。 */
 function subscribeNarrow(onChange: () => void) {
   window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
+  const root = document.documentElement;
+  const observer = typeof MutationObserver !== "undefined" ? new MutationObserver(onChange) : null;
+  observer?.observe(root, { attributes: true, attributeFilter: ["style", "class", "data-nav-layout"] });
+  return () => {
+    window.removeEventListener("resize", onChange);
+    observer?.disconnect();
+  };
 }
 
 function getNarrow() {
