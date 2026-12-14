@@ -80,14 +80,13 @@ export default function Brand({
     return homeLink;
   }
 
-  // Reserve the subtitle row inside the home link (invisible), then overlay a sibling
-  // <a> so the memorial line is not nested. Mark size matches PunchMark (34px / 40px).
+  // Home link box is mark + wordmark only, so its focus ring does not enclose the
+  // sibling memorial line. Indent matches PunchMark (34px / 40px) plus the brand gap.
   return (
     <span
-      un-relative="~"
       un-inline-flex="~"
-      un-items="center"
-      un-gap="2.5"
+      un-flex="col"
+      un-items="start"
       un-min="w-0"
       className="[--brand-mark-size:34px] sm:[--brand-mark-size:2.5rem]"
     >
@@ -102,37 +101,10 @@ export default function Brand({
         un-min="w-0"
       >
         {mark}
-        <span un-inline-flex="~" un-flex="col" un-items="start" un-gap="0.5" un-leading="none" un-min="w-0">
-          {wordmark}
-          <span
-            aria-hidden="true"
-            un-inline-flex="~"
-            un-items="center"
-            un-min="h-6"
-            un-text="[10px]"
-            un-font="mono medium"
-            un-tracking="wider"
-            un-uppercase="~"
-            un-whitespace="nowrap"
-            un-pointer-events="none"
-            un-select="none"
-            className="invisible"
-          >
-            {subtitleLabel}
-          </span>
-        </span>
+        {wordmark}
       </Link>
-      <span
-        un-absolute="~"
-        un-bottom="0"
-        un-flex="~"
-        un-items="center"
-        un-pointer-events="none"
-        style={{ left: "calc(var(--brand-mark-size) + 0.625rem)" }}
-      >
-        <span un-pointer-events="auto">
-          <SubtitleLink href={subtitleHref} />
-        </span>
+      <span un-flex="~" un-items="center" style={{ marginLeft: "calc(var(--brand-mark-size) + 0.625rem)" }}>
+        <SubtitleLink href={subtitleHref} />
       </span>
     </span>
   );

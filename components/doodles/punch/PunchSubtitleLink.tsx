@@ -14,7 +14,7 @@ const LINK_STYLE: CSSProperties = {
   color: LINE_ACCENT,
 };
 
-/** Visible / accessible label (also used as an invisible layout spacer in Brand). */
+/** Visible / accessible label for the header memorial link. */
 export const PUNCH_SUBTITLE_LABEL = "★ RIP PUNCH · 了解更多 ›";
 
 type PunchSubtitleLinkProps = {

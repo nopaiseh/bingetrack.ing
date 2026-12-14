@@ -35,7 +35,7 @@ export type DoodleAccent = {
  */
 export type DoodleSubtitleLink = {
   href: string;
-  /** Accessible / visible label; also used as an invisible layout spacer in Brand. */
+  /** Accessible / visible label for the header memorial link. */
   label: string;
   /** Renders the visible link control. */
   Link: ComponentType<{ href: string; className?: string }>;
