@@ -50,7 +50,7 @@ type LoadedList = {
 
 const ROW_GRID =
   "grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5 px-3.5 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 sm:px-6 sm:py-5";
-/** Match the sticky filter bar (`top: var(--nav-offset)`), including doodle banner clearance. */
+/** Match the sticky filter bar (`top: var(--nav-offset)`). */
 function navOffsetPx(): number {
   const probe = document.createElement("div");
   probe.style.cssText = "position:absolute;visibility:hidden;pointer-events:none;height:var(--nav-offset)";

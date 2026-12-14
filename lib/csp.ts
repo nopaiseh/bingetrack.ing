@@ -21,6 +21,12 @@ export function supabaseConnectOrigin(supabaseUrl: string | undefined, isDevelop
  */
 export const THEME_INIT_SCRIPT_SHA256 = "xsLYYf2DqdRoXLkC8g8LV5HDbSoY2nKnU6RitzsDqbM=";
 
+/**
+ * 根布局 NAV_LAYOUT_BOOT_SCRIPT 的 SHA-256（base64）。
+ * 与主题脚本分开输出，避免拼进同一段内联脚本后管理区 hash 失效。
+ */
+export const NAV_LAYOUT_BOOT_SCRIPT_SHA256 = "LqYZ8pEKFhak9DVIYWNqMPwUMMKdCDYbx4Q6WIpOEEI=";
+
 /** /manage、/settings、/auth 前缀：会话刷新与私有缓存；nonce CSP 另见 shouldApplyAdminNonceCsp。 */
 export function isAdminCspPath(pathname: string): boolean {
   return (
@@ -125,6 +131,7 @@ export function buildAdminContentSecurityPolicy(options: CspOptions & { nonce: s
       `'nonce-${nonce}'`,
       "'strict-dynamic'",
       `'sha256-${THEME_INIT_SCRIPT_SHA256}'`,
+      `'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}'`,
       isDevelopment ? "'unsafe-eval'" : "",
     ]
       .filter(Boolean)

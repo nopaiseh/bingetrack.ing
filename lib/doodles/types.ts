@@ -29,12 +29,16 @@ export type DoodleAccent = {
   onAccent?: string;
 };
 
-/** Centered non-dismissible notice pill; the whole pill links to `href`. */
-export type DoodleBanner = {
-  /** Visible pill copy (e.g. `★ 谨此纪念 Punch · 了解更多`). */
-  text: string;
-  /** Same-site path (`/…`, not `//…`) or absolute `https:` URL. Required to render. */
+/**
+ * Optional header memorial line under the wordmark (sibling of the home link).
+ * Same-site path only (`/…`, not `//…`).
+ */
+export type DoodleSubtitleLink = {
   href: string;
+  /** Accessible / visible label for the header memorial link. */
+  label: string;
+  /** Renders the visible link control. */
+  Link: ComponentType<{ href: string; className?: string }>;
 };
 
 /**
@@ -60,6 +64,12 @@ export type DoodleWordmarkProps = {
   /** `public` matches Navbar/Footer; `admin` matches ManageNav. */
   variant: "public" | "admin";
   className?: string;
+  /**
+   * Public memorial line under the wordmark.
+   * - `plain`: non-link text (footer / lockups that stay inside the home `<a>`)
+   * - `none`: omit (header uses a sibling `subtitleLink` instead)
+   */
+  subtitle?: "plain" | "none";
 };
 
 /**
@@ -82,7 +92,8 @@ export type DoodleDefinition = {
   /** Optional favicon overrides keyed by theme id (`default` / `lagoon` / `golden`). */
   favicons?: Partial<Record<ThemeId, DoodleFaviconSet>>;
   accent?: DoodleAccent;
-  banner?: DoodleBanner;
+  /** Header-only sibling link under the wordmark (not nested in the home link). */
+  subtitleLink?: DoodleSubtitleLink;
   /** Page metadata only — pair with a `DOODLE_PAGES` entry of the same id. */
   page?: DoodlePageMeta;
 };
@@ -111,5 +122,19 @@ export type BrandProps = {
   wordmarkClassName?: string;
   /** Admin collapsed sidebar: mark only. */
   markOnly?: boolean;
+  /**
+   * When set, Brand owns the home `<Link>` — callers must not wrap Brand in another `<a>`.
+   * Required for `subtitle="link"` so the memorial line can sit as a sibling.
+   */
+  homeHref?: string;
+  /** Extra classes on the home link (e.g. `focus-ring group`). */
+  homeLinkClassName?: string;
+  /**
+   * Public memorial subtitle when a doodle wordmark provides one.
+   * - `link` (header): sibling `subtitleLink` under the wordmark
+   * - `plain` (footer): years line inside the home link
+   * - `none`: omit
+   */
+  subtitle?: "link" | "plain" | "none";
   children?: ReactNode;
 };

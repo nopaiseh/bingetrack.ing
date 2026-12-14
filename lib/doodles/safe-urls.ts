@@ -24,33 +24,7 @@ export function isSafeSitePath(path: string): boolean {
   return true;
 }
 
-/** Absolute https URL only (no http, javascript, data, etc.). */
-export function isSafeHttpsUrl(href: string): boolean {
-  if (hasUnsafeUrlChars(href)) return false;
-  try {
-    const url = new URL(href);
-    return url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
-/** Banner href: same-site path or absolute https. */
-export function isAllowedBannerHref(href: string): boolean {
-  return isSafeSitePath(href) || isSafeHttpsUrl(href);
-}
-
 /** Favicon href must be a same-site path (never protocol-relative or absolute). */
 export function isSafeFaviconPath(path: string): boolean {
   return isSafeSitePath(path);
-}
-
-export type ResolvedBannerHref = { kind: "internal"; href: string } | { kind: "external"; href: string };
-
-/** Return a typed safe banner target, or null if the href must not be rendered. */
-export function resolveBannerHref(href: string | undefined): ResolvedBannerHref | null {
-  if (!href) return null;
-  if (isSafeSitePath(href)) return { kind: "internal", href };
-  if (isSafeHttpsUrl(href)) return { kind: "external", href };
-  return null;
 }

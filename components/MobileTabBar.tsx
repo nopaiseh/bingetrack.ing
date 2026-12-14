@@ -12,7 +12,7 @@ const TABS = [
   { name: "搜索", href: "/search", icon: "i-material-symbols-search-rounded" },
 ];
 
-/** 768px 以下的底部悬浮玻璃标签栏，单手直达主要栏目；平板及以上隐藏，由顶部导航承担。 */
+/** 紧凑布局（小于 64em）的底部悬浮玻璃标签栏；桌面宽度隐藏，由顶部导航承担。 */
 export default function MobileTabBar() {
   const pathname = usePathname();
 
@@ -23,10 +23,10 @@ export default function MobileTabBar() {
   return (
     <>
       {/* 渐变遮罩盖住标签栏上方一段内容，避免文字直接透出玻璃。 */}
-      <div aria-hidden="true" className="mobile-tab-scrim" un-md="hidden" />
+      <div aria-hidden="true" className="mobile-tab-scrim nav-when-compact" />
       <nav
         aria-label="底部导航"
-        className="mobile-tab-bar"
+        className="mobile-tab-bar nav-when-compact"
         un-grid="~ cols-6"
         un-fixed="~"
         un-inset="x-2"
@@ -37,7 +37,6 @@ export default function MobileTabBar() {
         un-p="1.5"
         un-rounded="full"
         un-sm="inset-x-4 gap-1"
-        un-md="hidden"
       >
         {TABS.map(
           /* 渲染一个底部栏目入口并标记当前栏目。 */ (tab) => {

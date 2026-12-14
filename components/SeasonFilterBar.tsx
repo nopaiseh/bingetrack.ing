@@ -14,7 +14,7 @@ type SeasonFilterBarProps = {
   measureKey?: string | number;
 };
 
-/** Stick below the fixed nav (and doodle banner when --doodle-banner-offset is set). */
+/** Stick below the fixed nav. */
 const BAR_SHELL = "relative sticky top-[var(--nav-offset)] z-20 mb-6 min-w-0 w-full max-w-full";
 const BAR_SURFACE =
   "surface-overlay no-scrollbar flex min-w-0 w-full items-center gap-2 overflow-x-auto overscroll-x-contain rounded-2xl p-3 motion-safe:scroll-smooth";

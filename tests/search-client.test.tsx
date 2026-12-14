@@ -419,16 +419,7 @@ test("筛选按钮展开类型和年份，收起后高级条件对读屏隐藏",
 test("筛选按钮的 aria-controls 在收起和展开时都指向存在的元素", () => {
   window.history.replaceState(null, "", "/search?type=movie");
   // jsdom 默认非窄屏：桌面指向 #search-filters（高级区）。
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-    onchange: null,
-  }));
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
   render(<SearchClient {...searchProps(resultFor("?type=movie", 0))} />);
 
   const collapsed = screen.getByRole("button", { name: "筛选" });
@@ -450,16 +441,7 @@ test("筛选按钮的 aria-controls 在收起和展开时都指向存在的元�
 
 test("窄屏下筛选按钮 aria-controls 指向整块 search-filter-panel", () => {
   window.history.replaceState(null, "", "/search?type=movie");
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("max-width: 767.98px"),
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-    addListener: () => undefined,
-    removeListener: () => undefined,
-    dispatchEvent: () => false,
-    onchange: null,
-  }));
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
   render(<SearchClient {...searchProps(resultFor("?type=movie", 0))} />);
 
   const toggle = screen.getByRole("button", { name: "筛选" });

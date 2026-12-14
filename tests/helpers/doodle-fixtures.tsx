@@ -1,4 +1,5 @@
 import type { DoodleDefinition, DoodlePageDefinition } from "@/lib/doodles/types";
+import Link from "next/link";
 
 /**
  * Test-only site doodles. Not imported by the production registry — use with
@@ -16,9 +17,16 @@ export const FIXTURE_DOODLES: readonly DoodleDefinition[] = [
     // Window never auto-activates in normal calendars; preview `?doodle=` still resolves it.
     start: "2099-01-01T00:00:00+08:00",
     end: "2099-01-02T00:00:00+08:00",
-    banner: {
-      text: "Fixture doodle banner",
+    subtitleLink: {
       href: "/doodles/fixture-preview-only",
+      label: "Fixture doodle subtitle",
+      Link: function FixtureSubtitleLink({ href, className }: { href: string; className?: string }) {
+        return (
+          <Link href={href} className={className}>
+            Fixture doodle subtitle
+          </Link>
+        );
+      },
     },
     page: {
       title: "Fixture doodle",

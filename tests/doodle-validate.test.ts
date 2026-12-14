@@ -39,20 +39,24 @@ describe("doodle registry validation", () => {
     expect(errors.some((e) => e.includes("+08:00"))).toBe(true);
   });
 
-  it("rejects unsafe banner and favicon URLs", () => {
+  it("rejects unsafe subtitleLink and favicon URLs", () => {
     const doodles: DoodleDefinition[] = [
       {
         id: "bad-urls",
         start: "2026-01-01T00:00:00+08:00",
         end: "2026-01-02T00:00:00+08:00",
-        banner: { text: "x", href: "//evil.com" },
+        subtitleLink: {
+          href: "//evil.com",
+          label: "x",
+          Link: () => null,
+        },
         favicons: {
           default: { svg: "https://evil/x.svg", png: "/ok.png" },
         },
       },
     ];
     const errors = validateDoodleRegistry(doodles);
-    expect(errors.some((e) => e.includes("banner.href"))).toBe(true);
+    expect(errors.some((e) => e.includes("subtitleLink.href"))).toBe(true);
     expect(errors.some((e) => e.includes("favicons.default.svg"))).toBe(true);
 
     const controls: DoodleDefinition[] = [
@@ -60,14 +64,18 @@ describe("doodle registry validation", () => {
         id: "bad-controls",
         start: "2026-01-01T00:00:00+08:00",
         end: "2026-01-02T00:00:00+08:00",
-        banner: { text: "x", href: "/\t/evil.com" },
+        subtitleLink: {
+          href: "/\t/evil.com",
+          label: "x",
+          Link: () => null,
+        },
         favicons: {
           default: { svg: "/\n/evil.svg", png: "/icons/ok.png" },
         },
       },
     ];
     const controlErrors = validateDoodleRegistry(controls);
-    expect(controlErrors.some((e) => e.includes("banner.href"))).toBe(true);
+    expect(controlErrors.some((e) => e.includes("subtitleLink.href"))).toBe(true);
     expect(controlErrors.some((e) => e.includes("favicons.default.svg"))).toBe(true);
   });
 

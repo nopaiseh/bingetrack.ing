@@ -15,14 +15,7 @@ export {
   writeStoredDoodlePreview,
 } from "@/lib/doodles/preview";
 export { isWithinDoodleWindow, parseSingaporeInstant, resolveActiveDoodle } from "@/lib/doodles/resolver";
-export {
-  isAllowedBannerHref,
-  isSafeFaviconPath,
-  isSafeHttpsUrl,
-  isSafeSitePath,
-  resolveBannerHref,
-} from "@/lib/doodles/safe-urls";
-export type { ResolvedBannerHref } from "@/lib/doodles/safe-urls";
+export { isSafeFaviconPath, isSafeSitePath } from "@/lib/doodles/safe-urls";
 export {
   assertValidDoodlePages,
   assertValidDoodleRegistry,
@@ -34,7 +27,6 @@ export type {
   BrandProps,
   BrandVariant,
   DoodleAccent,
-  DoodleBanner,
   DoodleContextValue,
   DoodleDefinition,
   DoodleFaviconSet,
@@ -42,6 +34,7 @@ export type {
   DoodlePageDefinition,
   DoodlePageMeta,
   DoodlePreviewOverride,
+  DoodleSubtitleLink,
   DoodleWordmarkProps,
   ResolveDoodleInput,
   SingaporeInstant,

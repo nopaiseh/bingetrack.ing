@@ -16,7 +16,10 @@ test("渲染六个主要栏目并只标记首页为当前页", () => {
 
   const nav = screen.getByRole("navigation", { name: "底部导航" });
   expect(nav).toHaveClass("mobile-tab-bar");
-  expect(document.querySelector(".mobile-tab-scrim")).toBeInTheDocument();
+  expect(nav).toHaveClass("nav-when-compact");
+  const scrim = document.querySelector(".mobile-tab-scrim");
+  expect(scrim).toBeInTheDocument();
+  expect(scrim).toHaveClass("nav-when-compact");
   const links = screen.getAllByRole("link");
   expect(nav).toContainElement(links[0]);
   expect(links.map((link) => link.getAttribute("href"))).toEqual([

@@ -271,11 +271,7 @@
   --nav-top: 0.625rem;
   --nav-bar: 3.5rem;
   --nav-gap: 1rem;
-  /* DoodleBanner（fixed）可见时由客户端写入，避免盖住 page-top 内容。 */
-  --doodle-banner-offset: 0px;
-  /* 纪念提示落在导航渐隐之下，避免被遮罩冲淡。 */
-  --doodle-notice-top: 5.5rem;
-  --nav-offset: calc(var(--nav-top) + var(--nav-bar) + var(--nav-gap) + var(--doodle-banner-offset));
+  --nav-offset: calc(var(--nav-top) + var(--nav-bar) + var(--nav-gap));
 
   /* 间距语义变量（方案 V1：区块手机 40 / ≥640px 48）。页面只引用这些，换整体松紧只改这里。 */
   --section-gap: 2.5rem; /* 区块与区块之间 */
@@ -351,7 +347,6 @@
     --card-gap: 1rem;
     --card-pad: 1.25rem;
     --page-bottom: 3rem;
-    --doodle-notice-top: 6rem;
   }
 }
 
@@ -897,18 +892,39 @@ html {
   }
 }
 
-/* 手机：筛选整块默认收起，由「筛选」按钮展开；桌面不受影响。 */
-@media (max-width: 767.98px) {
-  .search-filter-sheet-collapsed {
-    display: none;
-  }
+/*
+ * Public chrome breakpoint: `html[data-nav-layout]` is set from width / root-font-size
+ * (64em). That tracks 200% browser font size and html text zoom; CSS @media em alone
+ * only sees the UA initial font size.
+ */
+html[data-nav-layout="desktop"] .nav-when-desktop {
+  display: flex;
+}
+html[data-nav-layout="desktop"] .nav-when-desktop-block {
+  display: block;
+}
+html:not([data-nav-layout="desktop"]) .nav-when-desktop,
+html:not([data-nav-layout="desktop"]) .nav-when-desktop-block {
+  display: none;
+}
+html[data-nav-layout="desktop"] .nav-when-compact {
+  display: none !important;
+}
+html[data-nav-layout="desktop"] .nav-footer-pad {
+  padding-bottom: 1.5rem;
+}
+html[data-nav-layout="desktop"] .search-scroll-top-fab {
+  bottom: 5.5rem;
 }
 
-/* 锚点与键盘焦点在手机上滚到标签栏上方；页脚的 pb-28 负责给固定标签栏让位。 */
-@media (max-width: 767.98px) {
-  html {
-    scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
-  }
+/* 紧凑布局：筛选整块默认收起，由「筛选」按钮展开；桌面不受影响。 */
+html:not([data-nav-layout="desktop"]) .search-filter-sheet-collapsed {
+  display: none;
+}
+
+/* 锚点与键盘焦点在紧凑布局滚到标签栏上方；页脚的 pb-28 负责给固定标签栏让位。 */
+html:not([data-nav-layout="desktop"]) {
+  scroll-padding-bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
 }
 
 :where(a, button, summary, [tabindex]):focus-visible {

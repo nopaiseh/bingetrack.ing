@@ -1,7 +1,6 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Brand from "@/components/Brand";
-import DoodleBanner from "@/components/doodles/DoodleBanner";
 import DoodleProvider from "@/components/doodles/DoodleProvider";
 import { FIXTURE_DOODLES } from "@/tests/helpers/doodle-fixtures";
 
@@ -29,17 +28,12 @@ describe("DoodleProvider preview wiring", () => {
     window.history.replaceState({}, "", "/?doodle=fixture-preview-only");
     render(
       <DoodleProvider doodles={FIXTURE_DOODLES}>
-        <DoodleBanner />
-        <Brand variant="public" />
+        <Brand variant="public" homeHref="/" subtitle="link" />
       </DoodleProvider>,
     );
 
-    const banner = await screen.findByRole("region", { name: "站点主题提示" });
-    expect(within(banner).getByRole("link", { name: "Fixture doodle banner" })).toHaveAttribute(
-      "href",
-      "/doodles/fixture-preview-only",
-    );
-    expect(within(banner).queryByRole("button", { name: "关闭提示" })).not.toBeInTheDocument();
+    const subtitle = await screen.findByRole("link", { name: "Fixture doodle subtitle" });
+    expect(subtitle).toHaveAttribute("href", "/doodles/fixture-preview-only");
     expect(session.get("bingetrack-doodle-preview")).toBe("fixture-preview-only");
   });
 
@@ -48,9 +42,8 @@ describe("DoodleProvider preview wiring", () => {
     window.history.replaceState({}, "", "/?doodle=off");
     render(
       <DoodleProvider doodles={FIXTURE_DOODLES}>
-        <DoodleBanner />
         <div data-testid="brand">
-          <Brand variant="public" />
+          <Brand variant="public" homeHref="/" subtitle="link" />
         </div>
       </DoodleProvider>,
     );
@@ -59,28 +52,34 @@ describe("DoodleProvider preview wiring", () => {
       await vi.runAllTimersAsync();
     });
 
+    expect(screen.queryByRole("link", { name: "Fixture doodle subtitle" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
     expect(screen.getByTestId("brand")).toHaveTextContent("bingetrack.ing");
     expect(session.get("bingetrack-doodle-preview")).toBe("off");
   });
 
-  it("does not reserve banner offset when the notice href cannot be rendered", async () => {
-    window.history.replaceState({}, "", "/?doodle=fixture-unsafe-banner");
+  it("does not render a subtitle link when the href cannot be used", async () => {
+    window.history.replaceState({}, "", "/?doodle=fixture-unsafe-subtitle");
     render(
       <DoodleProvider
         doodles={[
           {
-            id: "fixture-unsafe-banner",
+            id: "fixture-unsafe-subtitle",
             start: "2099-01-01T00:00:00+08:00",
             end: "2099-01-02T00:00:00+08:00",
-            banner: {
-              text: "Unsafe banner",
+            subtitleLink: {
               href: "//evil.example",
+              label: "Unsafe subtitle",
+              Link: ({ href, className }: { href: string; className?: string }) => (
+                <a href={href} className={className}>
+                  Unsafe subtitle
+                </a>
+              ),
             },
           },
         ]}
       >
-        <DoodleBanner />
+        <Brand variant="public" homeHref="/" subtitle="link" />
       </DoodleProvider>,
     );
 
@@ -90,8 +89,8 @@ describe("DoodleProvider preview wiring", () => {
       });
     });
 
+    expect(screen.queryByRole("link", { name: "Unsafe subtitle" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
-    expect(document.documentElement.style.getPropertyValue("--doodle-banner-offset")).toBe("");
   });
 
   it("does not persist an unknown ?doodle= id over an active date-window doodle", async () => {

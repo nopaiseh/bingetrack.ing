@@ -9,7 +9,8 @@ import HideOnAdmin from "@/components/HideOnAdmin";
 import IdleSession from "@/components/IdleSession";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
 import DoodleProvider from "@/components/doodles/DoodleProvider";
-import DoodleBanner from "@/components/doodles/DoodleBanner";
+import NavLayoutSync from "@/components/NavLayoutSync";
+import { NAV_LAYOUT_BOOT_SCRIPT } from "@/lib/nav-breakpoint";
 import { SITE_URL } from "@/lib/site";
 import { FAVICON_PNG_ID, FAVICON_SVG_ID, THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/themes";
 import "./globals.css";
@@ -88,6 +89,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: THEME_INIT_SCRIPT,
           }}
         />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: NAV_LAYOUT_BOOT_SCRIPT,
+          }}
+        />
       </head>
       <body
         un-flex="~ col"
@@ -126,12 +132,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
 
         <DoodleProvider>
+          <NavLayoutSync />
           <IdleSession />
           <HideOnAdmin>
             <Navbar />
-          </HideOnAdmin>
-          <HideOnAdmin>
-            <DoodleBanner />
           </HideOnAdmin>
 
           <main id="main-content" tabIndex={-1} un-flex="~ 1 col" un-relative="~" un-z="1">

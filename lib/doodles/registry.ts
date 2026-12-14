@@ -1,10 +1,11 @@
 import PunchMark from "@/components/doodles/punch/PunchMark";
+import PunchSubtitleLink, { PUNCH_SUBTITLE_LABEL } from "@/components/doodles/punch/PunchSubtitleLink";
 import PunchWordmark from "@/components/doodles/punch/PunchWordmark";
 import type { DoodleDefinition } from "@/lib/doodles/types";
 import { assertValidDoodleRegistry } from "@/lib/doodles/validate";
 
 /**
- * Production site doodle registry (client-safe: brand, favicon, accent, banner, page meta).
+ * Production site doodle registry (client-safe: brand, favicon, accent, subtitle link, page meta).
  * Dedicated page bodies go in `lib/doodles/pages.ts` (server-only); see docs/doodles.md.
  */
 export const DOODLES: readonly DoodleDefinition[] = [
@@ -43,9 +44,10 @@ export const DOODLES: readonly DoodleDefinition[] = [
       contrast: "#ffffff",
       onAccent: "#ffffff",
     },
-    banner: {
-      text: "★ 谨此纪念 Punch · 了解更多",
+    subtitleLink: {
       href: "/doodles/punch",
+      label: PUNCH_SUBTITLE_LABEL,
+      Link: PunchSubtitleLink,
     },
     page: {
       title: "纪念 Punch",

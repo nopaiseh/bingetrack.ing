@@ -1,18 +1,22 @@
 "use client";
 
+import { readIsCompactNav } from "@/lib/nav-breakpoint";
 import { useSyncExternalStore, type RefObject } from "react";
 
-/** 与 MobileTabBar / .search-filter-sheet-collapsed 同一断点：≤767.98px 为手机。 */
-const NARROW_QUERY = "(max-width: 767.98px)";
-
+/** 与 MobileTabBar / 顶部导航同一断点：小于 64 根 em 为紧凑布局。 */
 function subscribeNarrow(onChange: () => void) {
-  const query = window.matchMedia?.(NARROW_QUERY);
-  query?.addEventListener("change", onChange);
-  return () => query?.removeEventListener("change", onChange);
+  window.addEventListener("resize", onChange);
+  const root = document.documentElement;
+  const observer = typeof MutationObserver !== "undefined" ? new MutationObserver(onChange) : null;
+  observer?.observe(root, { attributes: true, attributeFilter: ["style", "class", "data-nav-layout"] });
+  return () => {
+    window.removeEventListener("resize", onChange);
+    observer?.disconnect();
+  };
 }
 
 function getNarrow() {
-  return window.matchMedia?.(NARROW_QUERY).matches ?? false;
+  return readIsCompactNav();
 }
 
 /** 搜索词输入框和筛选开关。输入框与按钮同一行，放不下时由 .search-bar-row 换行。 */
