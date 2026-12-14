@@ -85,18 +85,24 @@ export default function Brand({
     return homeLink;
   }
 
-  // In-flow 2-row lockup: mark spans both rows so the home focus ring wraps the full
-  // icon, and align-self:center keeps it vertically centered on the wordmark + memorial
-  // stack at any font size (replaces the old +7px translate offset). The real memorial
-  // link overlays the em-sized spacer as a sibling so it stays outside the home `<a>`.
+  // Match production PunchWordmark spacing (`un-gap="0.5"` = 0.125rem). The mark is
+  // absolutely centered on the two-line lockup with an em nudge so its intrinsic size
+  // cannot stretch row 1 and reopen the word→subtitle gap. Home focus ring still wraps
+  // the lockup box (≈ mark height). Memorial tap target overflows row 2 downward.
   return (
     <span
-      un-inline-flex="~"
-      un-flex="col"
-      un-items="start"
+      un-relative="~"
       un-shrink="0"
       un-min="w-0"
       className="brand-subtitle-lockup [--brand-mark-size:2.125rem] sm:[--brand-mark-size:2.5rem]"
+      style={{
+        display: "inline-grid",
+        gridTemplateColumns: "var(--brand-mark-size) auto",
+        gridTemplateRows: "auto 0.625rem",
+        columnGap: "0.625rem",
+        rowGap: "0.125rem",
+        alignItems: "start",
+      }}
     >
       <Link
         href={homeHref}
@@ -105,60 +111,59 @@ export default function Brand({
         un-cursor="pointer"
         un-shrink="0"
         style={{
-          display: "inline-grid",
-          gridTemplateColumns: "var(--brand-mark-size) auto",
-          gridTemplateRows: "auto auto",
-          columnGap: "0.625rem",
-          rowGap: "0.125em",
+          gridColumn: "1 / -1",
+          gridRow: "1 / -1",
+          display: "grid",
+          gridTemplateColumns: "subgrid",
+          gridTemplateRows: "subgrid",
           alignItems: "start",
         }}
       >
         <span
-          un-inline-flex="~"
-          un-items="center"
-          un-justify="center"
           un-shrink="0"
           style={{
             gridColumn: 1,
             gridRow: "1 / -1",
-            alignSelf: "start",
+            alignSelf: "stretch",
+            position: "relative",
             width: "var(--brand-mark-size)",
-            height: "var(--brand-mark-size)",
-            // Em offset (was +7px): half the memorial line so the mark stays
-            // centered on the two-line lockup as root font size changes.
-            // margin (not transform) so the home focus ring still encloses the icon.
-            marginTop: "0.375em",
+            // Abspos mark only — no intrinsic height that would stretch the wordmark row.
+            overflow: "visible",
           }}
         >
-          {mark}
+          <span
+            un-inline-flex="~"
+            un-items="center"
+            un-justify="center"
+            style={{
+              position: "absolute",
+              left: 0,
+              // Center on the rem/em-sized two-line lockup (scales with font; replaces +7px).
+              top: "50%",
+              transform: "translateY(-50%)",
+              width: "var(--brand-mark-size)",
+              height: "var(--brand-mark-size)",
+            }}
+          >
+            {mark}
+          </span>
         </span>
         <span style={{ gridColumn: 2, gridRow: 1 }}>{wordmark}</span>
-        <span
-          aria-hidden="true"
-          style={{
-            gridColumn: 2,
-            gridRow: 2,
-            fontSize: "0.625em",
-            lineHeight: 1,
-            visibility: "hidden",
-            pointerEvents: "none",
-            whiteSpace: "nowrap",
-            userSelect: "none",
-          }}
-        >
-          {"\u00a0"}
-        </span>
+        <span aria-hidden="true" style={{ gridColumn: 2, gridRow: 2 }} />
       </Link>
       <span
-        un-relative="~"
         un-z="1"
         style={{
-          marginLeft: "calc(var(--brand-mark-size) + 0.625rem)",
-          // Pull up over the home-link spacer so the memorial sits under the wordmark.
-          marginTop: "calc(-0.625em - 0.125em)",
+          gridColumn: 2,
+          gridRow: 2,
+          position: "relative",
+          height: "0.625rem",
+          overflow: "visible",
         }}
       >
-        <SubtitleLink href={subtitleHref} />
+        <span style={{ position: "absolute", left: 0, top: 0, display: "flex" }}>
+          <SubtitleLink href={subtitleHref} />
+        </span>
       </span>
     </span>
   );
