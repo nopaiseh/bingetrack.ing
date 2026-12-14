@@ -5,9 +5,7 @@ test.describe("punch memorial doodle", () => {
     await page.goto("/?doodle=punch");
 
     const nav = page.locator('nav[aria-label="主要导航"]');
-    const brandHome = nav
-      .locator('a[href="/"]')
-      .filter({ has: nav.locator('img[src="/doodles/punch/mark-fullbody.svg"]') });
+    const brandHome = nav.locator('a[href="/"]:has(img[src="/doodles/punch/mark-fullbody.svg"])');
     await expect(brandHome).toBeVisible();
     await expect(brandHome).toHaveAccessibleName(/bingetrack\.ing/);
     await expect(nav.locator('a[href="/"]').filter({ hasText: /bingetrack/ })).toHaveCount(1);
