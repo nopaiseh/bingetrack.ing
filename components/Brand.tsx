@@ -85,30 +85,27 @@ export default function Brand({
     return homeLink;
   }
 
-  // Home link box is mark + wordmark only, so its focus ring does not enclose the
-  // sibling memorial line. Indent matches PunchMark (34px / 40px) plus the brand gap.
+  // Row + items-center: mark is vertically centered against the two-line lockup
+  // (wordmark + memorial). Home controls stay siblings of the memorial link so
+  // focus rings never enclose it and anchors stay un-nested.
   return (
-    <span
-      un-inline-flex="~"
-      un-flex="col"
-      un-items="start"
-      un-min="w-0"
-      className="[--brand-mark-size:34px] sm:[--brand-mark-size:2.5rem]"
-    >
+    <span un-inline-flex="~" un-items="center" un-gap="2.5" un-shrink="0" un-min="w-0">
       <Link
         href={homeHref}
         className={homeLinkClassName}
+        aria-label="bingetrack.ing"
         un-flex="~"
         un-items="center"
-        un-gap="2.5"
         un-rounded="lg"
         un-cursor="pointer"
         un-shrink="0"
       >
         {mark}
-        {wordmark}
       </Link>
-      <span un-flex="~" un-items="center" style={{ marginLeft: "calc(var(--brand-mark-size) + 0.625rem)" }}>
+      <span un-inline-flex="~" un-flex="col" un-items="start" un-leading="none" un-gap="0.5" un-min="w-0">
+        <Link href={homeHref} className={homeLinkClassName} un-rounded="lg" un-cursor="pointer" un-min="w-0">
+          {wordmark}
+        </Link>
         <SubtitleLink href={subtitleHref} />
       </span>
     </span>
