@@ -1,4 +1,4 @@
-import { isAllowedBannerHref, isSafeFaviconPath } from "@/lib/doodles/safe-urls";
+import { isSafeFaviconPath, isSafeSitePath } from "@/lib/doodles/safe-urls";
 import type { DoodleDefinition, DoodlePageDefinition } from "@/lib/doodles/types";
 
 const SGT_SUFFIX = "+08:00";
@@ -10,7 +10,7 @@ export function isSingaporeInstantString(value: string): boolean {
 
 /**
  * Validate a client (site) doodle registry: unique ids, `+08:00` bounds with end > start,
- * and safe banner / favicon URLs.
+ * and safe subtitle-link / favicon URLs.
  */
 export function validateDoodleRegistry(doodles: readonly DoodleDefinition[]): string[] {
   const errors: string[] = [];
@@ -41,8 +41,16 @@ export function validateDoodleRegistry(doodles: readonly DoodleDefinition[]): st
       errors.push(`${doodle.id}: end must be after start`);
     }
 
-    if (doodle.banner?.href && !isAllowedBannerHref(doodle.banner.href)) {
-      errors.push(`${doodle.id}: banner.href must be a same-site path or https URL`);
+    if (doodle.subtitleLink) {
+      if (!doodle.subtitleLink.href || !isSafeSitePath(doodle.subtitleLink.href)) {
+        errors.push(`${doodle.id}: subtitleLink.href must be a same-site path`);
+      }
+      if (!doodle.subtitleLink.label?.trim()) {
+        errors.push(`${doodle.id}: subtitleLink.label must be non-empty`);
+      }
+      if (!doodle.subtitleLink.Link) {
+        errors.push(`${doodle.id}: subtitleLink.Link is required`);
+      }
     }
 
     if (doodle.favicons) {

@@ -34,11 +34,30 @@ function StarredI({ starClassName }: { starClassName: string }) {
   );
 }
 
+/** Non-link memorial line for the footer (years kept; no nested anchors). */
+function PlainSubtitle() {
+  return (
+    <span
+      aria-hidden="true"
+      un-text="[10px] fg-subtle"
+      un-font="mono medium"
+      un-tracking="wider"
+      un-uppercase="~"
+      un-whitespace="nowrap"
+    >
+      RIP PUNCH · 2025–2026
+    </span>
+  );
+}
+
 /**
  * Punch memorial wordmark (design B2): star on the i, plush-face period, warm "ing",
- * plus a quiet RIP line. Accessible name stays "bingetrack.ing".
+ * plus an optional quiet RIP line. Accessible name stays "bingetrack.ing".
+ *
+ * Header uses `subtitle="none"` and a sibling `PunchSubtitleLink` so the memorial
+ * line is not nested inside the home `<a>`. Footer keeps `subtitle="plain"`.
  */
-export default function PunchWordmark({ variant = "public", className }: DoodleWordmarkProps) {
+export default function PunchWordmark({ variant = "public", className, subtitle = "plain" }: DoodleWordmarkProps) {
   if (variant === "admin") {
     // No truncate: the absolute star tittle paints above the glyph and must not clip.
     return (
@@ -54,6 +73,8 @@ export default function PunchWordmark({ variant = "public", className }: DoodleW
       </span>
     );
   }
+
+  const showPlainSubtitle = subtitle === "plain";
 
   return (
     <span
@@ -83,16 +104,7 @@ export default function PunchWordmark({ variant = "public", className }: DoodleW
           ing
         </span>
       </span>
-      <span
-        aria-hidden="true"
-        un-text="[10px] fg-subtle"
-        un-font="mono medium"
-        un-tracking="wider"
-        un-uppercase="~"
-        un-whitespace="nowrap"
-      >
-        RIP PUNCH · 2025–2026
-      </span>
+      {showPlainSubtitle ? <PlainSubtitle /> : null}
     </span>
   );
 }

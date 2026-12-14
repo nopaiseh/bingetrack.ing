@@ -108,18 +108,8 @@ export default function Navbar() {
           un-pointer-events="auto"
           un-sm="px-6"
         >
-          <div un-flex="~" un-items="center" un-gap="6">
-            <Link
-              href="/"
-              className="focus-ring group"
-              un-flex="~"
-              un-items="center"
-              un-gap="2.5"
-              un-rounded="lg"
-              un-cursor="pointer"
-            >
-              <Brand variant="public" />
-            </Link>
+          <div un-flex="~" un-items="center" un-gap="6" un-min="w-0">
+            <Brand variant="public" homeHref="/" subtitle="link" homeLinkClassName="focus-ring group" />
 
             <div un-hidden="~" un-items="center" un-gap="1.5" un-text="sm" un-font="medium" un-md="flex">
               {navItems.map(

@@ -29,9 +29,9 @@ type DoodleStore = {
 };
 
 /**
- * Doodle state lives outside React so activating a doodle re-renders Brand and
- * the banner only. A provider state update would re-render streamed page content
- * while the hidden server copy is still in the document.
+ * Doodle state lives outside React so activating a doodle re-renders Brand only.
+ * A provider state update would re-render streamed page content while the hidden
+ * server copy is still in the document.
  */
 function createDoodleStore(): DoodleStore {
   let snapshot = SERVER_SNAPSHOT;

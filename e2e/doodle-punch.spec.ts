@@ -1,20 +1,21 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("punch memorial doodle", () => {
-  test("activates via ?doodle=punch with mark, banner, and warm accent", async ({ page }) => {
+  test("activates via ?doodle=punch with mark, subtitle link, and warm accent", async ({ page }) => {
     await page.goto("/?doodle=punch");
 
-    const brandLink = page.locator('nav[aria-label="主要导航"] a[href="/"]').first();
-    await expect(brandLink.locator('img[src="/doodles/punch/mark-fullbody.svg"]')).toBeVisible();
-    await expect(brandLink).toHaveAccessibleName(/bingetrack\.ing/);
+    const nav = page.locator('nav[aria-label="主要导航"]');
+    const brandHome = nav.locator('a[href="/"]').first();
+    await expect(brandHome.locator('img[src="/doodles/punch/mark-fullbody.svg"]')).toBeVisible();
+    await expect(brandHome).toHaveAccessibleName(/bingetrack\.ing/);
 
-    const banner = page.getByRole("region", { name: "站点主题提示" });
-    await expect(banner).toBeVisible();
-    await expect(banner.getByRole("link", { name: /★\s*谨此纪念 Punch\s*·\s*了解更多/ })).toHaveAttribute(
-      "href",
-      "/doodles/punch",
-    );
-    await expect(banner.getByRole("button", { name: "关闭提示" })).toHaveCount(0);
+    const subtitle = nav.getByRole("link", { name: /★\s*RIP PUNCH\s*·\s*了解更多/ });
+    await expect(subtitle).toBeVisible();
+    await expect(subtitle).toHaveAttribute("href", "/doodles/punch");
+
+    await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
+    await expect(nav.locator("a a")).toHaveCount(0);
+    await expect(page.locator("footer a a")).toHaveCount(0);
 
     await expect
       .poll(async () =>
@@ -26,7 +27,7 @@ test.describe("punch memorial doodle", () => {
       .poll(async () =>
         page.evaluate(() => document.documentElement.style.getPropertyValue("--doodle-banner-offset").trim()),
       )
-      .not.toBe("");
+      .toBe("");
   });
 
   test("date window activates punch without a preview query during the memorial week", async ({ page }) => {
@@ -38,7 +39,8 @@ test.describe("punch memorial doodle", () => {
 
     await page.goto("/");
     await expect(page.locator('nav[aria-label="主要导航"] img[src="/doodles/punch/mark-fullbody.svg"]')).toBeVisible();
-    await expect(page.getByRole("region", { name: "站点主题提示" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /★\s*RIP PUNCH\s*·\s*了解更多/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
   });
 
   test("?doodle=off restores the original brand mark", async ({ page }) => {
@@ -48,21 +50,30 @@ test.describe("punch memorial doodle", () => {
     await expect(brandLink.locator("svg")).toBeVisible();
     await expect(brandLink.locator('img[src="/doodles/punch/mark-fullbody.svg"]')).toHaveCount(0);
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /RIP PUNCH/ })).toHaveCount(0);
   });
 
-  test("banner does not overlap main page content", async ({ page }) => {
-    await page.goto("/movies?doodle=punch");
+  test("subtitle link fits on one line at 320px without horizontal page scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.goto("/?doodle=punch");
 
-    const banner = page.getByRole("region", { name: "站点主题提示" });
-    await expect(banner).toBeVisible();
-    const heading = page.getByRole("heading", { name: "电影", exact: true });
-    await expect(heading).toBeVisible();
+    const subtitle = page.locator('nav[aria-label="主要导航"]').getByRole("link", {
+      name: /★\s*RIP PUNCH\s*·\s*了解更多/,
+    });
+    await expect(subtitle).toBeVisible();
 
-    const bannerBox = await banner.boundingBox();
-    const headingBox = await heading.boundingBox();
-    expect(bannerBox).toBeTruthy();
-    expect(headingBox).toBeTruthy();
-    expect(headingBox!.y).toBeGreaterThanOrEqual(bannerBox!.y + bannerBox!.height - 1);
+    const metrics = await subtitle.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        whiteSpace: style.whiteSpace,
+        clientHeight: el.getBoundingClientRect().height,
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      };
+    });
+    expect(metrics.whiteSpace).toBe("nowrap");
+    expect(metrics.clientHeight).toBeGreaterThanOrEqual(24);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
   });
 
   test("special page renders the story, hero art, and sources", async ({ page }) => {

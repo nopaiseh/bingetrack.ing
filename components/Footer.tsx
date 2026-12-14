@@ -1,4 +1,3 @@
-import Link from "next/link";
 import ThemeToggle from "./ThemeToggle";
 import Brand from "@/components/Brand";
 
@@ -11,20 +10,12 @@ export default function Footer() {
         <div className="surface-panel" un-p="x-5 y-5" un-rounded="2xl" un-sm="px-6">
           <div un-flex="~ col" un-items="center" un-justify="between" un-gap="6" un-lg="flex-row">
             <div un-flex="~ col" un-items="center" un-gap="3" un-shrink="0" un-sm="flex-row" un-md="gap-4">
-              <Link
-                href="/"
-                className="group"
-                un-flex="~"
-                un-items="center"
-                un-gap="2.5"
-                un-opacity="90"
-                un-transition="opacity"
-                un-duration="300"
-                un-cursor="pointer"
-                un-hover="opacity-100"
-              >
-                <Brand variant="public" />
-              </Link>
+              <Brand
+                variant="public"
+                homeHref="/"
+                subtitle="plain"
+                homeLinkClassName="group opacity-90 transition-opacity duration-300 hover:opacity-100"
+              />
               <span un-hidden="~" un-text="white/20" un-sm="block">
                 |
               </span>

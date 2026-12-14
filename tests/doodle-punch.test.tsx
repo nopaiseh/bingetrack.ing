@@ -1,7 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Brand from "@/components/Brand";
-import DoodleBanner from "@/components/doodles/DoodleBanner";
 import DoodleProvider from "@/components/doodles/DoodleProvider";
 import PunchPageContent from "@/components/doodles/punch/PunchPageContent";
 import PunchWordmark from "@/components/doodles/punch/PunchWordmark";
@@ -18,8 +17,9 @@ describe("punch doodle registry", () => {
     const punch = getDoodleById("punch");
     expect(punch?.start).toBe("2026-12-11T00:00:00+08:00");
     expect(punch?.end).toBe("2026-12-19T00:00:00+08:00");
-    expect(punch?.banner?.href).toBe("/doodles/punch");
-    expect(punch?.banner?.text).toBe("★ 谨此纪念 Punch · 了解更多");
+    expect(punch?.subtitleLink?.href).toBe("/doodles/punch");
+    expect(punch?.subtitleLink?.label).toMatch(/RIP PUNCH/);
+    expect(punch?.subtitleLink?.Link).toBeTruthy();
     expect(punch?.favicons?.default?.svg).toMatch(/^\/doodles\/punch\//);
     expect(DOODLE_PAGES.some((page) => page.id === "punch")).toBe(true);
   });
@@ -77,10 +77,17 @@ describe("PunchPageContent copy", () => {
 
 describe("PunchWordmark accessibility", () => {
   it("keeps the accessible name bingetrack.ing with decorations hidden", () => {
-    const { container } = render(<PunchWordmark variant="public" />);
+    const { container } = render(<PunchWordmark variant="public" subtitle="plain" />);
     expect(container).toHaveTextContent("bingetrack.ing");
     expect(container.querySelector("[aria-hidden='true']")).toBeTruthy();
     expect(container.textContent).toContain("RIP PUNCH");
+    expect(container.textContent).toContain("2025–2026");
+  });
+
+  it("omits the plain subtitle when subtitle is none", () => {
+    const { container } = render(<PunchWordmark variant="public" subtitle="none" />);
+    expect(container).toHaveTextContent("bingetrack.ing");
+    expect(container.textContent).not.toContain("RIP PUNCH");
   });
 
   it("admin variant does not truncate so the star tittle can paint above the glyph", () => {
@@ -93,22 +100,14 @@ describe("PunchWordmark accessibility", () => {
 
 describe("punch doodle provider wiring", () => {
   let session: Map<string, string>;
-  let local: Map<string, string>;
 
   beforeEach(() => {
     session = new Map();
-    local = new Map();
     vi.stubGlobal("sessionStorage", {
       getItem: (key: string) => session.get(key) ?? null,
       setItem: (key: string, value: string) => session.set(key, value),
       removeItem: (key: string) => session.delete(key),
       clear: () => session.clear(),
-    });
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => local.get(key) ?? null,
-      setItem: (key: string, value: string) => local.set(key, value),
-      removeItem: (key: string) => local.delete(key),
-      clear: () => local.clear(),
     });
     document.documentElement.style.cssText = "";
   });
@@ -117,26 +116,43 @@ describe("punch doodle provider wiring", () => {
     vi.useRealTimers();
   });
 
-  it("shows the punch mark and banner for ?doodle=punch", async () => {
+  it("shows the punch mark and header subtitle link for ?doodle=punch", async () => {
     window.history.replaceState({}, "", "/?doodle=punch");
-    render(
+    const { container } = render(
       <DoodleProvider>
-        <DoodleBanner />
-        <div data-testid="brand">
-          <Brand variant="public" />
-        </div>
+        <nav aria-label="主要导航">
+          <Brand variant="public" homeHref="/" subtitle="link" homeLinkClassName="focus-ring group" />
+        </nav>
+        <footer>
+          <Brand variant="public" homeHref="/" subtitle="plain" />
+        </footer>
       </DoodleProvider>,
     );
 
-    const banner = await screen.findByRole("region", { name: "站点主题提示" });
-    expect(banner).toHaveTextContent("★ 谨此纪念 Punch · 了解更多");
-    expect(within(banner).getByRole("link", { name: /★\s*谨此纪念 Punch\s*·\s*了解更多/ })).toHaveAttribute(
-      "href",
-      "/doodles/punch",
-    );
-    expect(within(banner).queryByRole("button", { name: "关闭提示" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("brand").querySelector('img[src="/doodles/punch/mark-fullbody.svg"]')).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "主要导航" });
+    const subtitle = await within(nav).findByRole("link", { name: /★\s*RIP PUNCH\s*·\s*了解更多/ });
+    expect(subtitle).toHaveAttribute("href", "/doodles/punch");
+    expect(within(nav).queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
+
+    // No nested anchors in header or footer brand lockups.
+    expect(nav.querySelector("a a")).toBeNull();
+    expect(container.querySelector("footer a a")).toBeNull();
+
+    const homeLinks = within(nav)
+      .getAllByRole("link")
+      .filter((el) => el.getAttribute("href") === "/");
+    expect(homeLinks.length).toBeGreaterThanOrEqual(1);
+    expect(homeLinks[0]).toHaveAccessibleName(/bingetrack\.ing/);
+
+    expect(nav.querySelector('img[src="/doodles/punch/mark-fullbody.svg"]')).toBeTruthy();
     expect(session.get("bingetrack-doodle-preview")).toBe("punch");
+
+    // Footer keeps plain years line (non-link), not the header CTA.
+    expect(container.querySelector("footer")?.textContent).toMatch(/RIP PUNCH · 2025–2026/);
+    expect(
+      within(container.querySelector("footer") as HTMLElement).queryByRole("link", { name: /了解更多/ }),
+    ).toBeNull();
   });
 
   it("restores the original brand with ?doodle=off inside the punch window", async () => {
@@ -144,9 +160,8 @@ describe("punch doodle provider wiring", () => {
     window.history.replaceState({}, "", "/?doodle=off");
     render(
       <DoodleProvider>
-        <DoodleBanner />
         <div data-testid="brand">
-          <Brand variant="public" />
+          <Brand variant="public" homeHref="/" subtitle="link" />
         </div>
       </DoodleProvider>,
     );
@@ -155,21 +170,10 @@ describe("punch doodle provider wiring", () => {
       await vi.runAllTimersAsync();
     });
 
+    expect(screen.queryByRole("link", { name: /RIP PUNCH/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
     expect(screen.getByTestId("brand").querySelector("svg")).toBeTruthy();
     expect(screen.getByTestId("brand").querySelector("img")).toBeNull();
     expect(session.get("bingetrack-doodle-preview")).toBe("off");
-  });
-
-  it("reserves --doodle-banner-offset while the banner is visible", async () => {
-    window.history.replaceState({}, "", "/?doodle=punch");
-    render(
-      <DoodleProvider>
-        <DoodleBanner />
-      </DoodleProvider>,
-    );
-
-    expect(await screen.findByRole("region", { name: "站点主题提示" })).toBeInTheDocument();
-    expect(document.documentElement.style.getPropertyValue("--doodle-banner-offset")).not.toBe("");
   });
 });
