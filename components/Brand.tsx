@@ -85,9 +85,10 @@ export default function Brand({
     return homeLink;
   }
 
-  // One home link holds the mark and wordmark. The mark is taken out of flow so
-  // the focus ring stays on that line and does not enclose the sibling memorial
-  // link, while the mark itself is shifted to the two-line lockup's center.
+  // In-flow 2-row lockup: mark spans both rows so the home focus ring wraps the full
+  // icon, and align-self:center keeps it vertically centered on the wordmark + memorial
+  // stack at any font size (replaces the old +7px translate offset). The real memorial
+  // link overlays the em-sized spacer as a sibling so it stays outside the home `<a>`.
   return (
     <span
       un-inline-flex="~"
@@ -95,29 +96,67 @@ export default function Brand({
       un-items="start"
       un-shrink="0"
       un-min="w-0"
-      className="brand-subtitle-lockup [--brand-mark-size:34px] sm:[--brand-mark-size:2.5rem]"
+      className="brand-subtitle-lockup [--brand-mark-size:2.125rem] sm:[--brand-mark-size:2.5rem]"
     >
       <Link
         href={homeHref}
         className={homeLinkClassName}
-        un-flex="~"
-        un-items="center"
-        un-gap="2.5"
         un-rounded="lg"
         un-cursor="pointer"
         un-shrink="0"
+        style={{
+          display: "inline-grid",
+          gridTemplateColumns: "var(--brand-mark-size) auto",
+          gridTemplateRows: "auto auto",
+          columnGap: "0.625rem",
+          rowGap: "0.125em",
+          alignItems: "start",
+        }}
       >
-        <span un-relative="~" un-shrink="0" un-self="stretch" style={{ width: "var(--brand-mark-size)" }}>
-          <span un-absolute="~" un-left="0" style={{ top: "50%", transform: "translateY(calc(-50% + 7px))" }}>
-            {mark}
-          </span>
+        <span
+          un-inline-flex="~"
+          un-items="center"
+          un-justify="center"
+          un-shrink="0"
+          style={{
+            gridColumn: 1,
+            gridRow: "1 / -1",
+            alignSelf: "start",
+            width: "var(--brand-mark-size)",
+            height: "var(--brand-mark-size)",
+            // Em offset (was +7px): half the memorial line so the mark stays
+            // centered on the two-line lockup as root font size changes.
+            // margin (not transform) so the home focus ring still encloses the icon.
+            marginTop: "0.375em",
+          }}
+        >
+          {mark}
         </span>
-        {wordmark}
+        <span style={{ gridColumn: 2, gridRow: 1 }}>{wordmark}</span>
+        <span
+          aria-hidden="true"
+          style={{
+            gridColumn: 2,
+            gridRow: 2,
+            fontSize: "0.625em",
+            lineHeight: 1,
+            visibility: "hidden",
+            pointerEvents: "none",
+            whiteSpace: "nowrap",
+            userSelect: "none",
+          }}
+        >
+          {"\u00a0"}
+        </span>
       </Link>
       <span
-        un-flex="~"
-        un-items="center"
-        style={{ marginLeft: "calc(var(--brand-mark-size) + 0.625rem)", marginTop: "0.125rem" }}
+        un-relative="~"
+        un-z="1"
+        style={{
+          marginLeft: "calc(var(--brand-mark-size) + 0.625rem)",
+          // Pull up over the home-link spacer so the memorial sits under the wordmark.
+          marginTop: "calc(-0.625em - 0.125em)",
+        }}
       >
         <SubtitleLink href={subtitleHref} />
       </span>

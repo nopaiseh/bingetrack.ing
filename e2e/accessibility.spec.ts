@@ -90,8 +90,8 @@ test(
 
 test(
   "紧凑布局底部标签栏可以完全使用键盘操作",
-  /* 在小于 1024px 布局中用键盘聚焦底部标签栏的电影入口并跳转，验证当前栏目标记。 */ async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name === "desktop", "底部标签栏仅在小于 1024px 出现");
+  /* 在紧凑布局中用键盘聚焦底部标签栏的电影入口并跳转，验证当前栏目标记。 */ async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === "desktop", "底部标签栏仅在紧凑布局出现");
     await page.goto("/");
 
     const tabBar = page.getByRole("navigation", { name: "底部导航" });
@@ -109,7 +109,7 @@ test(
     await page.goto("/search");
     await page.waitForLoadState("networkidle");
 
-    const isNarrow = await page.evaluate(() => window.matchMedia("(max-width: 1023.98px)").matches);
+    const isNarrow = await page.evaluate(() => window.matchMedia("(max-width: 63.98em)").matches);
     const expectedControlsId = isNarrow ? "search-filter-panel" : "search-filters";
     const controlled = page.locator(`#${expectedControlsId}`);
     const toggle = page.getByRole("button", { name: /^筛选(\s\(\d+\))?$/ });

@@ -39,7 +39,7 @@ function PlainSubtitle() {
   return (
     <span
       aria-hidden="true"
-      un-text="[10px] fg-subtle"
+      un-text="[0.625rem] fg-subtle"
       un-font="mono medium"
       un-tracking="wider"
       un-uppercase="~"

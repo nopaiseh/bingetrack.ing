@@ -10,7 +10,7 @@ function sectionHeading(page: Page, name: string) {
   return page.getByRole("heading", { level: 2, name, exact: true });
 }
 
-/** 按断点从首页进入图书或音乐：小于 1024px 走底部标签栏，桌面走顶部主导航。 */
+/** 按断点从首页进入图书或音乐：紧凑布局走底部标签栏，桌面走顶部主导航。 */
 async function openCatalogFromHome(page: Page, testInfo: TestInfo, name: "图书" | "音乐", path: RegExp) {
   await page.goto("/");
 

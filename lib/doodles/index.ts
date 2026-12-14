@@ -15,7 +15,7 @@ export {
   writeStoredDoodlePreview,
 } from "@/lib/doodles/preview";
 export { isWithinDoodleWindow, parseSingaporeInstant, resolveActiveDoodle } from "@/lib/doodles/resolver";
-export { isSafeFaviconPath, isSafeHttpsUrl, isSafeSitePath } from "@/lib/doodles/safe-urls";
+export { isSafeFaviconPath, isSafeSitePath } from "@/lib/doodles/safe-urls";
 export {
   assertValidDoodlePages,
   assertValidDoodleRegistry,

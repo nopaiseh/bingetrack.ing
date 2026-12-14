@@ -24,17 +24,6 @@ export function isSafeSitePath(path: string): boolean {
   return true;
 }
 
-/** Absolute https URL only (no http, javascript, data, etc.). */
-export function isSafeHttpsUrl(href: string): boolean {
-  if (hasUnsafeUrlChars(href)) return false;
-  try {
-    const url = new URL(href);
-    return url.protocol === "https:";
-  } catch {
-    return false;
-  }
-}
-
 /** Favicon href must be a same-site path (never protocol-relative or absolute). */
 export function isSafeFaviconPath(path: string): boolean {
   return isSafeSitePath(path);

@@ -9,6 +9,8 @@ import HideOnAdmin from "@/components/HideOnAdmin";
 import IdleSession from "@/components/IdleSession";
 import NavigationProgressBar from "@/components/NavigationProgressBar";
 import DoodleProvider from "@/components/doodles/DoodleProvider";
+import NavLayoutSync from "@/components/NavLayoutSync";
+import { NAV_LAYOUT_BOOT_SCRIPT } from "@/lib/nav-breakpoint";
 import { SITE_URL } from "@/lib/site";
 import { FAVICON_PNG_ID, FAVICON_SVG_ID, THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/themes";
 import "./globals.css";
@@ -84,7 +86,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <script
           dangerouslySetInnerHTML={{
-            __html: THEME_INIT_SCRIPT,
+            __html: `${THEME_INIT_SCRIPT}${NAV_LAYOUT_BOOT_SCRIPT}`,
           }}
         />
       </head>
@@ -125,6 +127,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
 
         <DoodleProvider>
+          <NavLayoutSync />
           <IdleSession />
           <HideOnAdmin>
             <Navbar />

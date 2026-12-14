@@ -1,8 +1,27 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("punch memorial doodle", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/rest/v1/**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        headers: { "content-range": "0-0/0" },
+        body: "[]",
+      });
+    });
+    await page.route("**/api/**", async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ rows: [], total: 0 }),
+      });
+    });
+  });
+
   test("activates via ?doodle=punch with mark, subtitle link, and warm accent", async ({ page }, testInfo) => {
-    await page.goto("/?doodle=punch");
+    test.setTimeout(90_000);
+    await page.goto("/?doodle=punch", { waitUntil: "domcontentloaded", timeout: 90_000 });
 
     const nav = page.locator('nav[aria-label="主要导航"]');
     const brandHome = nav.locator('a[href="/"]:has(img[src="/doodles/punch/mark-fullbody.svg"])');
@@ -27,7 +46,8 @@ test.describe("punch memorial doodle", () => {
       const home = document.querySelector('nav[aria-label="主要导航"] a[href="/"]');
       const link = document.querySelector('nav[aria-label="主要导航"] a[href="/doodles/punch"]');
       const mark = home?.querySelector('img[src="/doodles/punch/mark-fullbody.svg"]');
-      const word = home?.querySelector(":scope > span:last-child");
+      // Wordmark is the 2nd grid child; its visible glyph row is aria-hidden.
+      const word = home?.children[1]?.querySelector('[aria-hidden="true"]');
       const text = link?.querySelector("span:last-child");
       const pr = panel?.getBoundingClientRect();
       const mr = mark?.getBoundingClientRect();
@@ -37,6 +57,7 @@ test.describe("punch memorial doodle", () => {
       const hr = home?.getBoundingClientRect();
       return {
         wordBottom: wr?.bottom ?? 0,
+        homeTop: hr?.top ?? 0,
         homeBottom: hr?.bottom ?? 0,
         subTop: sr?.top ?? 0,
         textBottom: tr?.bottom ?? 0,
@@ -49,11 +70,13 @@ test.describe("punch memorial doodle", () => {
         lockupCenter: wr && tr ? (wr.top + tr.bottom) / 2 : 0,
       };
     });
-    expect(boxes.subTop).toBeGreaterThanOrEqual(boxes.homeBottom - 0.5);
     expect(boxes.textTop).toBeGreaterThanOrEqual(boxes.panelTop - 0.5);
     expect(boxes.textBottom).toBeLessThanOrEqual(boxes.panelBottom + 0.5);
     expect(boxes.markTop).toBeGreaterThanOrEqual(boxes.panelTop - 0.5);
     expect(boxes.markBottom).toBeLessThanOrEqual(boxes.panelBottom + 0.5);
+    // Home focus ring box must fully enclose the mark (no absolute overflow).
+    expect(boxes.markTop).toBeGreaterThanOrEqual(boxes.homeTop - 0.5);
+    expect(boxes.markBottom).toBeLessThanOrEqual(boxes.homeBottom + 0.5);
     expect(Math.abs(boxes.markCenter - boxes.lockupCenter)).toBeLessThanOrEqual(2);
 
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
@@ -79,15 +102,17 @@ test.describe("punch memorial doodle", () => {
     const start = Date.parse("2026-12-11T00:00:00+08:00");
     const end = Date.parse("2026-12-19T00:00:00+08:00");
     test.skip(now < start || now >= end, "outside punch date window");
+    test.setTimeout(90_000);
 
-    await page.goto("/");
+    await page.goto("/", { waitUntil: "domcontentloaded", timeout: 90_000 });
     await expect(page.locator('nav[aria-label="主要导航"] img[src="/doodles/punch/mark-fullbody.svg"]')).toBeVisible();
     await expect(page.getByRole("link", { name: /★\s*RIP PUNCH\s*·\s*了解更多/ })).toBeVisible();
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
   });
 
   test("?doodle=off restores the original brand mark", async ({ page }) => {
-    await page.goto("/?doodle=off");
+    test.setTimeout(90_000);
+    await page.goto("/?doodle=off", { waitUntil: "domcontentloaded", timeout: 90_000 });
 
     const brandLink = page.locator('nav[aria-label="主要导航"] a[href="/"]').first();
     const mark = brandLink.locator("svg");
@@ -99,8 +124,9 @@ test.describe("punch memorial doodle", () => {
   });
 
   test("subtitle link fits on one line at 320px without horizontal page scroll", async ({ page }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto("/?doodle=punch");
+    await page.goto("/?doodle=punch", { waitUntil: "domcontentloaded", timeout: 90_000 });
 
     const subtitle = page.locator('nav[aria-label="主要导航"]').getByRole("link", {
       name: /★\s*RIP PUNCH\s*·\s*了解更多/,

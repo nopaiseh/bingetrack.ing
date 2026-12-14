@@ -41,7 +41,7 @@ export default function PunchSubtitleLink({ href, className }: PunchSubtitleLink
       un-min="h-6"
       un-p="t-0.5"
       un-m="b--3"
-      un-text="[10px]"
+      un-text="[0.625rem]"
       un-font="mono medium"
       un-tracking="wider"
       un-uppercase="~"
