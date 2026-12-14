@@ -95,7 +95,7 @@ export default function Brand({
       un-items="start"
       un-shrink="0"
       un-min="w-0"
-      className="[--brand-mark-size:34px] sm:[--brand-mark-size:2.5rem]"
+      className="brand-subtitle-lockup [--brand-mark-size:34px] sm:[--brand-mark-size:2.5rem]"
     >
       <Link
         href={homeHref}

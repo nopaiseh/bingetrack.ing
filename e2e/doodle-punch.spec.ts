@@ -47,6 +47,18 @@ test.describe("punch memorial doodle", () => {
     expect(boxes.markBottom).toBeLessThanOrEqual(boxes.panelBottom + 0.5);
     expect(Math.abs(boxes.markCenter - boxes.lockupCenter)).toBeLessThanOrEqual(2);
 
+    const booksClearance = await page.evaluate(() => {
+      const nav = document.querySelector('nav[aria-label="主要导航"]');
+      const books = nav?.querySelector('a[href="/books"]');
+      const form = nav?.querySelector("form");
+      if (!books || !form) return null;
+      const booksBox = books.getBoundingClientRect();
+      const formBox = form.getBoundingClientRect();
+      if (booksBox.width === 0 || formBox.width === 0) return null;
+      return formBox.left - booksBox.right;
+    });
+    if (booksClearance !== null) expect(booksClearance).toBeGreaterThanOrEqual(-0.5);
+
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
     await expect(nav.locator("a a")).toHaveCount(0);
     await expect(page.locator("footer a a")).toHaveCount(0);
