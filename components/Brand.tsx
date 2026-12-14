@@ -85,27 +85,40 @@ export default function Brand({
     return homeLink;
   }
 
-  // Row + items-center: mark is vertically centered against the two-line lockup
-  // (wordmark + memorial). Home controls stay siblings of the memorial link so
-  // focus rings never enclose it and anchors stay un-nested.
+  // One home link holds the mark and wordmark. The mark is taken out of flow so
+  // the focus ring stays on that line and does not enclose the sibling memorial
+  // link, while the mark itself is shifted to the two-line lockup's center.
   return (
-    <span un-inline-flex="~" un-items="center" un-gap="2.5" un-shrink="0" un-min="w-0">
+    <span
+      un-inline-flex="~"
+      un-flex="col"
+      un-items="start"
+      un-shrink="0"
+      un-min="w-0"
+      className="[--brand-mark-size:34px] sm:[--brand-mark-size:2.5rem]"
+    >
       <Link
         href={homeHref}
         className={homeLinkClassName}
-        aria-label="bingetrack.ing"
         un-flex="~"
         un-items="center"
+        un-gap="2.5"
         un-rounded="lg"
         un-cursor="pointer"
         un-shrink="0"
       >
-        {mark}
+        <span un-relative="~" un-shrink="0" un-self="stretch" style={{ width: "var(--brand-mark-size)" }}>
+          <span un-absolute="~" un-left="0" style={{ top: "50%", transform: "translateY(calc(-50% + 7px))" }}>
+            {mark}
+          </span>
+        </span>
+        {wordmark}
       </Link>
-      <span un-inline-flex="~" un-flex="col" un-items="start" un-leading="none" un-gap="0.5" un-min="w-0">
-        <Link href={homeHref} className={homeLinkClassName} un-rounded="lg" un-cursor="pointer" un-min="w-0">
-          {wordmark}
-        </Link>
+      <span
+        un-flex="~"
+        un-items="center"
+        style={{ marginLeft: "calc(var(--brand-mark-size) + 0.625rem)", marginTop: "0.125rem" }}
+      >
         <SubtitleLink href={subtitleHref} />
       </span>
     </span>

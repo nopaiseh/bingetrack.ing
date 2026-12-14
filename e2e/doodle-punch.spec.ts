@@ -10,39 +10,43 @@ test.describe("punch memorial doodle", () => {
       .filter({ has: nav.locator('img[src="/doodles/punch/mark-fullbody.svg"]') });
     await expect(brandHome).toBeVisible();
     await expect(brandHome).toHaveAccessibleName(/bingetrack\.ing/);
+    await expect(nav.locator('a[href="/"]').filter({ hasText: /bingetrack/ })).toHaveCount(1);
 
     const subtitle = nav.getByRole("link", { name: /★\s*RIP PUNCH\s*·\s*了解更多/ });
     await expect(subtitle).toBeVisible();
     await expect(subtitle).toHaveAttribute("href", "/doodles/punch");
     const boxes = await page.evaluate(() => {
       const panel = document.querySelector("nav[aria-label='主要导航'] .surface-panel");
-      const homes = [...document.querySelectorAll('nav[aria-label="主要导航"] a[href="/"]')];
-      const markHome = homes.find((a) => a.querySelector('img[src="/doodles/punch/mark-fullbody.svg"]'));
-      const wordHome = homes.find((a) => a !== markHome);
+      const home = document.querySelector('nav[aria-label="主要导航"] a[href="/"]');
       const link = document.querySelector('nav[aria-label="主要导航"] a[href="/doodles/punch"]');
-      const mark = markHome?.querySelector("img");
+      const mark = home?.querySelector('img[src="/doodles/punch/mark-fullbody.svg"]');
+      const word = home?.querySelector(":scope > span:last-child");
       const text = link?.querySelector("span:last-child");
       const pr = panel?.getBoundingClientRect();
       const mr = mark?.getBoundingClientRect();
-      const wr = wordHome?.getBoundingClientRect();
+      const wr = word?.getBoundingClientRect();
       const sr = link?.getBoundingClientRect();
       const tr = text?.getBoundingClientRect();
-      const lockupTop = wr?.top ?? 0;
-      const lockupBottom = tr?.bottom ?? 0;
+      const hr = home?.getBoundingClientRect();
       return {
         wordBottom: wr?.bottom ?? 0,
+        homeBottom: hr?.bottom ?? 0,
         subTop: sr?.top ?? 0,
         textBottom: tr?.bottom ?? 0,
         panelBottom: pr?.bottom ?? 0,
         panelTop: pr?.top ?? 0,
         textTop: tr?.top ?? 0,
+        markTop: mr?.top ?? 0,
+        markBottom: mr?.bottom ?? 0,
         markCenter: mr ? (mr.top + mr.bottom) / 2 : 0,
-        lockupCenter: (lockupTop + lockupBottom) / 2,
+        lockupCenter: wr && tr ? (wr.top + tr.bottom) / 2 : 0,
       };
     });
-    expect(boxes.subTop).toBeGreaterThanOrEqual(boxes.wordBottom - 0.5);
+    expect(boxes.subTop).toBeGreaterThanOrEqual(boxes.homeBottom - 0.5);
     expect(boxes.textTop).toBeGreaterThanOrEqual(boxes.panelTop - 0.5);
     expect(boxes.textBottom).toBeLessThanOrEqual(boxes.panelBottom + 0.5);
+    expect(boxes.markTop).toBeGreaterThanOrEqual(boxes.panelTop - 0.5);
+    expect(boxes.markBottom).toBeLessThanOrEqual(boxes.panelBottom + 0.5);
     expect(Math.abs(boxes.markCenter - boxes.lockupCenter)).toBeLessThanOrEqual(2);
 
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
