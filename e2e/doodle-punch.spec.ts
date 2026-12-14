@@ -12,6 +12,26 @@ test.describe("punch memorial doodle", () => {
     const subtitle = nav.getByRole("link", { name: /★\s*RIP PUNCH\s*·\s*了解更多/ });
     await expect(subtitle).toBeVisible();
     await expect(subtitle).toHaveAttribute("href", "/doodles/punch");
+    const boxes = await page.evaluate(() => {
+      const panel = document.querySelector("nav[aria-label='主要导航'] .surface-panel");
+      const home = document.querySelector('nav[aria-label="主要导航"] a[href="/"]');
+      const link = document.querySelector('nav[aria-label="主要导航"] a[href="/doodles/punch"]');
+      const pr = panel?.getBoundingClientRect();
+      const hr = home?.getBoundingClientRect();
+      const sr = link?.getBoundingClientRect();
+      const text = link?.querySelector("span:last-child")?.getBoundingClientRect();
+      return {
+        homeBottom: hr?.bottom ?? 0,
+        subTop: sr?.top ?? 0,
+        textBottom: text?.bottom ?? 0,
+        panelBottom: pr?.bottom ?? 0,
+        panelTop: pr?.top ?? 0,
+        textTop: text?.top ?? 0,
+      };
+    });
+    expect(boxes.subTop).toBeGreaterThanOrEqual(boxes.homeBottom - 0.5);
+    expect(boxes.textTop).toBeGreaterThanOrEqual(boxes.panelTop - 0.5);
+    expect(boxes.textBottom).toBeLessThanOrEqual(boxes.panelBottom + 0.5);
 
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
     await expect(nav.locator("a a")).toHaveCount(0);

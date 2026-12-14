@@ -24,7 +24,8 @@ type PunchSubtitleLinkProps = {
 
 /**
  * Header memorial line: whole control links to the Punch story.
- * Visually ~10px; padded to a ≥24px tap target without shifting the lockup.
+ * Visually ~10px; the ≥24px tap target extends downward so it does not
+ * overlap the home link or grow the header lockup past the navbar panel.
  */
 export default function PunchSubtitleLink({ href, className }: PunchSubtitleLinkProps) {
   return (
@@ -34,10 +35,12 @@ export default function PunchSubtitleLink({ href, className }: PunchSubtitleLink
       className={`focus-ring punch-subtitle-link ${className ?? ""}`.trim()}
       style={LINK_STYLE}
       un-inline-flex="~"
-      un-items="center"
+      un-relative="~"
+      un-z="1"
+      un-items="start"
       un-min="h-6"
-      un-p="y-1"
-      un-m="y--1"
+      un-p="t-0.5"
+      un-m="b--3"
       un-text="[10px]"
       un-font="mono medium"
       un-tracking="wider"
