@@ -20,11 +20,7 @@ function PlainSubtitle() {
  * plain footer line. Header stays single-line (`subtitle="none"`); no
  * subtitleLink / dedicated doodle page.
  */
-export default function ChristmasWordmark({
-  variant = "public",
-  className,
-  subtitle = "plain",
-}: DoodleWordmarkProps) {
+export default function ChristmasWordmark({ variant = "public", className, subtitle = "plain" }: DoodleWordmarkProps) {
   if (variant === "admin") {
     return (
       <span className={className} un-text="sm" un-font="mono medium" un-tracking="tight" un-truncate="~">

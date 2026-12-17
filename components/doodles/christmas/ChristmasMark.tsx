@@ -57,23 +57,13 @@ export default function ChristmasMark({ className }: DoodleMarkProps) {
       />
       <rect x="17" y="36" width="66" height="46" rx="9" fill="#120A10" stroke="#FF8593" strokeWidth="2.5" />
       <rect x="23" y="42" width="54" height="34" rx="5" fill="#2A1219" />
-      <path
-        d="M44,49 L60,59 L44,69 Z"
-        fill="#F2C14E"
-        stroke="#F2C14E"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
+      <path d="M44,49 L60,59 L44,69 Z" fill="#F2C14E" stroke="#F2C14E" strokeWidth="2" strokeLinejoin="round" />
       <g transform="translate(36 38) rotate(-14) scale(1.0)">
         <path
           d="M-20,0 C-20,-16 -8,-27 6,-27 C16,-27 22,-20 26,-12 C29,-6 33,-6 34,-10 C36,-14 40,-12 39,-7 C38,-1 31,3 26,1 L-20,0 Z"
           fill="#E5324A"
         />
-        <path
-          d="M-20,0 C-20,-10 -14,-18 -6,-22 C-12,-14 -13,-7 -13,0 Z"
-          fill="#C21F38"
-          opacity=".55"
-        />
+        <path d="M-20,0 C-20,-10 -14,-18 -6,-22 C-12,-14 -13,-7 -13,0 Z" fill="#C21F38" opacity=".55" />
         <rect x="-23" y="-3.5" width="49" height="9" rx="4.5" fill="#FFFFFF" />
         <circle cx="36" cy="-12" r="6" fill="#FFFFFF" />
       </g>
