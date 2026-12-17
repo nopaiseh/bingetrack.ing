@@ -7,10 +7,11 @@ import { FIXTURE_DOODLES } from "@/tests/helpers/doodle-fixtures";
 const windowDoodle = FIXTURE_DOODLES[0]!;
 
 describe("doodle resolver", () => {
-  it("production registry includes punch and is inactive outside its window", () => {
-    expect(DOODLES.map((d) => d.id)).toEqual(["punch"]);
+  it("production registry includes punch then christmas and is inactive outside those windows", () => {
+    expect(DOODLES.map((d) => d.id)).toEqual(["punch", "christmas"]);
     expect(resolveActiveDoodle({ now: new Date("2026-06-01T12:00:00+08:00") })).toBeNull();
     expect(resolveActiveDoodle({ now: new Date("2026-12-13T12:00:00+08:00") })?.id).toBe("punch");
+    expect(resolveActiveDoodle({ now: new Date("2026-12-25T12:00:00+08:00") })?.id).toBe("christmas");
   });
 
   it("activates at the inclusive Singapore start boundary", () => {
