@@ -40,7 +40,7 @@ function PosterSkeleton() {
           <SkeletonBlock className="h-4 w-4/5 rounded-md" />
           <SkeletonBlock className="h-4 w-2/5 rounded-md" />
         </div>
-        <div un-flex="~" un-items="center" un-justify="between" un-p="t-0.5">
+        <div un-flex="~" un-items="center" un-justify="between" un-min="h-6">
           <SkeletonBlock className="h-2.5 w-9 rounded-md" />
           <div un-flex="~" un-items="center" un-gap="1">
             <span
@@ -54,9 +54,9 @@ function PosterSkeleton() {
           </div>
         </div>
         <div un-flex="~" un-items="center" un-gap="1.5" un-overflow="hidden" un-w="full" un-min="h-6">
-          <SkeletonBlock className="h-5 w-11 shrink-0 rounded-md" />
-          <SkeletonBlock className="h-5 w-11 shrink-0 rounded-md" />
-          <SkeletonBlock className="h-5 w-10 shrink-0 rounded-md" />
+          <SkeletonBlock className="h-3 w-8 shrink-0 rounded-md" />
+          <SkeletonBlock className="h-3 w-8 shrink-0 rounded-md" />
+          <SkeletonBlock className="h-3 w-7 shrink-0 rounded-md" />
         </div>
       </div>
     </div>

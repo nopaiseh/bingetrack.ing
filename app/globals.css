@@ -654,10 +654,15 @@ html {
   }
 
   .interactive-media-card:hover {
-    transform: translateY(-0.375rem);
     border-color: var(--accent-border);
     background: var(--card-hover-bg);
-    box-shadow: var(--shadow-pop);
+    box-shadow: var(--shadow-1);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .interactive-media-card:hover {
+      transform: translateY(-0.125rem);
+    }
   }
 
   .interactive-control {
@@ -939,47 +944,61 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   animation-fill-mode: forwards;
 }
 
-/* 首页倒计时展台：直接落在站点画布上，无虚化底图或雾面。
- *
- * --upcoming-poster-width 是海报栏宽度的唯一来源（.upcoming-hero-poster-col 读取它）。
- * 桌面左栏高度 = 该宽度 × 3/2，对齐海报本体（aspect 2/3），不含下方进度条。
- * 改海报宽度只改此变量；不要在 TSX 再写 lg:w-80 / xl:w-[22rem]。 */
+/* 首页展台：主题色表面 + 单张锐利海报，无额外背景图片。
+ * 海报宽度与 UpcomingHero 的 Image sizes 保持同步。 */
 .upcoming-hero {
   isolation: isolate;
-  min-height: min(32rem, 78vh);
-  /* 手机海报约 11.5rem 高（宽×3/2）。底边 = 安全区（#326）+ 区块间距（V1）。 */
-  --upcoming-poster-width: min(100%, 11.5rem);
+  --upcoming-poster-width: min(100%, 9rem);
   padding-bottom: calc(env(safe-area-inset-bottom) + var(--section-gap));
+}
+
+.upcoming-hero-stage {
+  display: grid;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 85% 15%, var(--accent-soft), transparent 65%), var(--surface-panel);
 }
 
 .upcoming-hero-poster {
   box-shadow:
-    0 22px 56px rgb(0 0 0 / 0.55),
-    0 0 0 1px rgb(255 255 255 / 0.14);
+    0 12px 32px rgb(0 0 0 / 0.38),
+    0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 .upcoming-hero-poster-col {
+  order: -1;
   width: var(--upcoming-poster-width);
+  margin-inline: auto;
 }
 
-/* 左侧文案：手机自然高度并保留底线，避免短内容塌陷；桌面高度由海报宽度变量推导。 */
 .upcoming-hero-copy {
-  min-height: 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-/* 中部：占满顶／底之间的剩余空间；溢出裁切，保证底部倒计时不被挤出海报下沿。 */
-.upcoming-hero-copy-body {
-  min-height: 0;
-  overflow: hidden;
+.upcoming-hero-controls,
+.upcoming-hero-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
 }
 
-/* 类型标签最多约两行，多了的由中部 overflow 裁掉。 */
-.upcoming-hero-genres {
-  max-height: 4.5rem;
-  overflow: hidden;
+.upcoming-hero-progress {
+  flex: 1;
+  flex-wrap: wrap;
 }
 
-/* 简介截断：手机约 3 行，桌面约 5 行；短文不硬撑。 */
+.upcoming-hero-progress-button {
+  flex: 1 0 1.5rem;
+  max-width: 2.25rem;
+  min-width: 1.5rem;
+  height: 1.5rem;
+}
+
 .upcoming-hero-summary {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -987,37 +1006,61 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   overflow: hidden;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 768px) {
   .upcoming-hero {
-    --upcoming-poster-width: 16rem; /* 原 sm:w-64 */
+    --upcoming-poster-width: 12rem;
+  }
+
+  .upcoming-hero-stage {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2rem;
+    padding: 1.5rem 2rem;
+  }
+
+  .upcoming-hero-poster-col {
+    order: 0;
+    margin-inline: 0;
+  }
+
+  .upcoming-hero-summary {
+    -webkit-line-clamp: 4;
   }
 }
 
 @media (min-width: 1024px) {
   .upcoming-hero {
-    --upcoming-poster-width: 20rem; /* 原 lg:w-80 */
+    --upcoming-poster-width: 15rem;
   }
 
-  .upcoming-hero-copy {
-    height: calc(var(--upcoming-poster-width) * 3 / 2);
-    min-height: calc(var(--upcoming-poster-width) * 3 / 2);
-  }
-
-  .upcoming-hero-summary {
-    -webkit-line-clamp: 5;
+  .upcoming-hero-stage {
+    gap: 3rem;
+    padding: 1.75rem 2.5rem;
   }
 }
 
 @media (min-width: 1280px) {
   .upcoming-hero {
-    --upcoming-poster-width: 22rem; /* 原 xl:w-[22rem]；桌面目标宽度 */
+    --upcoming-poster-width: 16.5rem;
   }
 }
 
-@media (max-width: 1023.98px) {
-  .upcoming-hero {
-    min-height: 0;
-  }
+/* 目录卡片保留元数据行高，但移除重复的胶囊边框。 */
+.media-card-tags {
+  color: var(--fg-2);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.media-card-tag {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.media-card-tag-separator {
+  flex: none;
+  color: var(--fg-3);
 }
 
 /* 主行动按钮。默认主题白字压在 #d81b66 上只有约 4.9:1，混入画布后到 6:1 以上。深海和金色仍用深色字压在原来的 --accent-dark 上。悬停只加描边。 */
