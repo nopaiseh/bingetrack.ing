@@ -54,13 +54,27 @@ export function validateDoodleRegistry(doodles: readonly DoodleDefinition[]): st
     }
 
     if (doodle.favicons) {
-      for (const [themeId, set] of Object.entries(doodle.favicons)) {
-        if (!set) continue;
-        if (!isSafeFaviconPath(set.svg)) {
-          errors.push(`${doodle.id}: favicons.${themeId}.svg must be a same-site path`);
-        }
-        if (!isSafeFaviconPath(set.png)) {
-          errors.push(`${doodle.id}: favicons.${themeId}.png must be a same-site path`);
+      if (!isSafeFaviconPath(doodle.favicons.svg)) {
+        errors.push(`${doodle.id}: favicons.svg must be a same-site path`);
+      }
+      if (!isSafeFaviconPath(doodle.favicons.png)) {
+        errors.push(`${doodle.id}: favicons.png must be a same-site path`);
+      }
+    }
+
+    if (doodle.palette) {
+      const { canvas, panel, overlay, raised, border, borderStrong, glow } = doodle.palette;
+      for (const [key, color] of Object.entries({
+        canvas,
+        panel,
+        overlay,
+        raised,
+        border,
+        borderStrong,
+        ...(glow === undefined ? {} : { glow }),
+      })) {
+        if (typeof color !== "string" || !/^#[0-9a-fA-F]{6}$/.test(color)) {
+          errors.push(`${doodle.id}: palette.${key} must be a six-digit hex color`);
         }
       }
     }

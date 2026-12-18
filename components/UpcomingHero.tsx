@@ -142,16 +142,8 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
         un-sm="px-6"
         un-lg="px-8"
       >
-        {/* 桌面贴齐海报本体（不含进度条）；手机不强制同高，避免大片空白。 */}
-        <div
-          un-grid="~"
-          un-items="start"
-          un-gap="6"
-          un-sm="gap-8"
-          un-lg="grid-cols-[minmax(0,1fr)_auto] gap-10"
-          un-xl="gap-14"
-        >
-          {/* 左侧三段：顶栏徽标／日期、中部片名简介、底部倒计时与 CTA。 */}
+        <div className="upcoming-hero-stage">
+          {/* 文案自然排布，倒计时紧随简介，不再靠固定高度撑开。 */}
           <div
             id="upcoming-panel"
             key={`panel-${currentItem.id}`}
@@ -161,10 +153,8 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             aria-live={canRotate && !rotationPaused ? "off" : "polite"}
             className="upcoming-hero-copy animate-spotlight-fade"
             un-flex="~ col"
-            un-order="2"
             un-w="full"
             un-min="w-0"
-            un-lg="order-1"
           >
             <div un-flex="~ wrap" un-items="center" un-gap="3" un-shrink="0">
               <span
@@ -179,7 +169,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                 un-border="~ [var(--accent-border)]"
                 un-rounded="full"
               >
-                <span un-size="1.5" un-bg="[var(--accent)]" un-rounded="full" un-animate="pulse" />
+                <span un-size="1.5" un-bg="[var(--accent)]" un-rounded="full" />
                 {labels.badge}
               </span>
               <span un-text="xs fg-secondary" un-font="mono">
@@ -190,7 +180,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               )}
             </div>
 
-            <div className="upcoming-hero-copy-body" un-flex="~ 1 col" un-p="y-4" un-sm="py-5" un-lg="py-6">
+            <div className="upcoming-hero-copy-body" un-flex="~ col" un-p="y-3" un-sm="py-4">
               <h2
                 un-shrink="0"
                 un-text="balance 3xl white"
@@ -199,7 +189,6 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                 un-line-clamp="2"
                 un-sm="text-4xl"
                 un-lg="text-5xl"
-                un-xl="text-6xl"
                 un-max-sm="leading-tight"
                 title={currentItem.title}
               >
@@ -228,7 +217,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                   un-shrink="0"
                   un-m="t-3"
                 >
-                  {currentItem.genres.map((genre) => (
+                  {currentItem.genres.slice(0, 3).map((genre) => (
                     <span
                       key={genre}
                       className="surface-inline"
@@ -249,7 +238,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                 <p
                   className="upcoming-hero-summary"
                   un-min="h-0"
-                  un-m="t-4"
+                  un-m="t-3"
                   un-text="sm fg-secondary"
                   un-font="normal"
                   un-leading="relaxed"
@@ -259,7 +248,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
               )}
             </div>
 
-            <div un-flex="~ wrap" un-items="center" un-gap="x-6 y-3" un-shrink="0" un-m="t-1" un-sm="mt-0">
+            <div un-flex="~ wrap" un-items="center" un-gap="x-4 y-2" un-shrink="0" un-m="t-1" un-sm="mt-0">
               <p un-flex="~" un-items="baseline" un-gap="2">
                 <span un-sr-only="~">
                   {days <= 1 ? `${countdown.value}${labels.verb}` : `距${labels.verb}还有 ${days} 天`}
@@ -270,11 +259,11 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                   </span>
                 )}
                 <span
-                  un-text="4xl white"
+                  un-text="3xl white"
                   un-font="mono black"
                   un-leading="none"
                   un-tabular="nums"
-                  un-sm="text-5xl"
+                  un-sm="text-4xl"
                   aria-hidden="true"
                 >
                   {countdown.value}
@@ -299,15 +288,12 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             </div>
           </div>
 
-          {/* 右侧大海报 + 轮播控件；宽度见 globals.css --upcoming-poster-width，与左栏高度同源。 */}
+          {/* 海报与轮播控件共用响应式宽度。 */}
           <div
             className="upcoming-hero-poster-col"
             un-flex="~ col"
             un-gap="3"
-            un-order="1"
             un-shrink="0"
-            un-m="x-auto"
-            un-lg="order-2 mx-0"
             onTouchStart={(event) => {
               touchStartX.current = event.touches[0]?.clientX ?? null;
             }}
@@ -333,7 +319,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                     preload={prioritizePoster}
                     fetchPriority={prioritizePoster ? "high" : "auto"}
                     un-object="cover"
-                    sizes="(max-width: 640px) 216px, (max-width: 1024px) 240px, 320px"
+                    sizes="(min-width: 1280px) 264px, (min-width: 1024px) 240px, (min-width: 768px) 192px, 144px"
                   />
                 ) : (
                   <LetterTile title={currentItem.title} decorative className="h-full w-full rounded-2xl" />
@@ -396,7 +382,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
             </div>
 
             {hasMultiple && (
-              <div un-flex="~" un-items="center" un-justify="center" un-gap="3">
+              <div className="upcoming-hero-controls">
                 {canRotate && (
                   <button
                     type="button"
@@ -420,7 +406,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                     />
                   </button>
                 )}
-                <div un-flex="~" un-items="center" un-gap="1.5">
+                <div className="upcoming-hero-progress">
                   {upcomingList.map((media, idx) => {
                     const isActive = idx === activeIndex;
                     const thumbDays = daysUntil(media.releaseDate, today);
@@ -432,14 +418,14 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                         aria-label={`切换展台为 ${media.title}（${dayLabel}）`}
                         aria-current={isActive ? "true" : undefined}
                         onClick={() => setSelectedId(media.id)}
-                        className="group focus-ring h-6"
+                        className="group focus-ring upcoming-hero-progress-button"
                         un-flex="~"
                         un-items="center"
                         un-rounded="xs"
                         un-cursor="pointer"
                       >
                         <span
-                          className={`relative block h-1 overflow-hidden rounded-full transition-all duration-300 group-hover:bg-white/40 ${isActive ? "bg-white/40" : "bg-white/20"} ${upcomingList.length > 6 ? "w-4 sm:w-6" : "w-6 sm:w-9"}`}
+                          className={`relative block h-1 overflow-hidden rounded-full transition-all duration-300 group-hover:bg-white/40 ${isActive ? "bg-white/40" : "bg-white/20"} w-full`}
                         >
                           {isActive &&
                             (canRotate ? (

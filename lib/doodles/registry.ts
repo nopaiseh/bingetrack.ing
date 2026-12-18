@@ -19,24 +19,22 @@ export const DOODLES: readonly DoodleDefinition[] = [
     Mark: PunchMark,
     Wordmark: PunchWordmark,
     favicons: {
-      default: {
-        svg: "/doodles/punch/favicon-pink.svg",
-        png: "/doodles/punch/favicon-pink-32.png",
-      },
-      lagoon: {
-        svg: "/doodles/punch/favicon-teal.svg",
-        png: "/doodles/punch/favicon-teal-32.png",
-      },
-      golden: {
-        svg: "/doodles/punch/favicon-amber.svg",
-        png: "/doodles/punch/favicon-amber-32.png",
-      },
+      svg: "/doodles/punch/favicon-amber.svg",
+      png: "/doodles/punch/favicon-amber-32.png",
+    },
+    palette: {
+      canvas: "#120d0a",
+      panel: "#201612",
+      overlay: "#2a1e18",
+      raised: "#36281f",
+      border: "#38271e",
+      borderStrong: "#493225",
+      glow: "#e8b84a",
     },
     accent: {
-      // Warm orange from the Punch memorial art; overrides visitor theme while active.
-      // Contrast vs canvas #0e0a12: #E8722B ≈ 6.4:1 (AA). White on #B84F14 ≈ 5.0:1 (AA).
+      // Warm orange from the Punch memorial art; defines the memorial accent.
+      // Contrast vs canvas #120d0a: #E8722B ≈ 6.4:1 (AA). White on #B84F14 ≈ 5.0:1 (AA).
       color: "#E8722B",
-      overrideUserTheme: true,
       hover: "#F59A4A",
       light: "#FFB070",
       dark: "#B84F14",
@@ -65,25 +63,22 @@ export const DOODLES: readonly DoodleDefinition[] = [
     Mark: ChristmasMark,
     Wordmark: ChristmasWordmark,
     favicons: {
-      // One Christmas mark for every theme slot (Option A 经典圣诞红).
-      default: {
-        svg: "/doodles/christmas/favicon.svg",
-        png: "/doodles/christmas/favicon-32.png",
-      },
-      lagoon: {
-        svg: "/doodles/christmas/favicon.svg",
-        png: "/doodles/christmas/favicon-32.png",
-      },
-      golden: {
-        svg: "/doodles/christmas/favicon.svg",
-        png: "/doodles/christmas/favicon-32.png",
-      },
+      svg: "/doodles/christmas/favicon.svg",
+      png: "/doodles/christmas/favicon-32.png",
+    },
+    palette: {
+      canvas: "#091410",
+      panel: "#14231c",
+      overlay: "#1b2d24",
+      raised: "#1f3027",
+      border: "#25382d",
+      borderStrong: "#3b5445",
+      glow: "#d7ae5c",
     },
     accent: {
-      // Classic Christmas red (Option A); overrides visitor theme while active.
+      // Classic Christmas red on a pine-green canvas.
       // Dark-theme WCAG AA: #FF5A6E / #FF8593 / #FFA3AD; white on #C81E3A.
       color: "#FF5A6E",
-      overrideUserTheme: true,
       hover: "#FF8593",
       light: "#FFA3AD",
       dark: "#C81E3A",

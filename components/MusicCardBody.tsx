@@ -1,7 +1,7 @@
 import type { MediaCard } from "@/lib/types";
-import MediaRatingBadge from "./MediaRatingBadge";
+import MediaCardMeta from "./MediaCardMeta";
 
-/** 与 MediaCardBody 类型芯片同一套样式（音乐卡片方案 A）。 */
+/** 曲目详情页仍使用独立胶囊样式；目录卡片使用 MediaCardMeta。 */
 export const MUSIC_GENRE_CHIP_CLASS =
   "inline-flex min-h-5 shrink items-center truncate rounded-md border border-[var(--border)] bg-[var(--surface-2)] px-1.5 py-0.5 text-xs font-medium tracking-wide text-fg-secondary transition-all duration-300 group-hover:border-[var(--accent-border)] group-hover:bg-[var(--accent-soft)] group-hover:text-fg";
 
@@ -35,7 +35,7 @@ export default function MusicCardBody({
   return (
     <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-2.5">
       <Title
-        className="font-display line-clamp-2 min-h-10 text-sm font-bold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
+        className="font-display line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
         title={title}
       >
         {title}
@@ -49,27 +49,7 @@ export default function MusicCardBody({
           —
         </p>
       ) : null}
-      <div un-flex="~" un-items="center" un-justify="between" un-gap="1.5" un-min="w-0" un-text="xs">
-        <span un-shrink="0" un-text="fg-secondary" un-font="medium" un-whitespace="nowrap">
-          {musicCardYear(item)}
-        </span>
-        <MediaRatingBadge rating={item.rating} size="sm" showTier={item.rating != null} />
-      </div>
-      <div
-        un-flex="~"
-        un-items="center"
-        un-gap="1.5"
-        un-overflow="hidden"
-        un-w="full"
-        un-min="h-6"
-        aria-label={tags.length ? `类型与语言：${tags.join("、")}` : undefined}
-      >
-        {tags.map((tag, index) => (
-          <span key={`${tag}-${index}`} title={tag} className={MUSIC_GENRE_CHIP_CLASS}>
-            {tag}
-          </span>
-        ))}
-      </div>
+      <MediaCardMeta year={musicCardYear(item)} rating={item.rating} tags={tags} />
     </div>
   );
 }

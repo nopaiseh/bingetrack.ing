@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { applyDoodleAccent, applyDoodleFavicons, clearDoodleBrandEffects } from "@/lib/doodles/brand-effects";
-import type { DoodleDefinition } from "@/lib/doodles/types";
+import {
+  applyDoodleAccent,
+  applyDoodleFavicons,
+  applyDoodlePalette,
+  clearDoodleBrandEffects,
+} from "@/lib/doodles/brand-effects";
+import type { DoodleDefinition, DoodlePalette } from "@/lib/doodles/types";
 
 function mountBrandTags() {
   document.head.innerHTML =
@@ -8,66 +13,112 @@ function mountBrandTags() {
     '<link id="favicon-svg" rel="icon" type="image/svg+xml" href="/icons/favicon-pink.svg">' +
     '<link id="favicon-png" rel="icon" type="image/png" href="/icons/favicon-pink-32.png">';
 }
+const palette: DoodlePalette = {
+  canvas: "#091410",
+  panel: "#14231c",
+  overlay: "#1b2d24",
+  raised: "#1f3027",
+  border: "#25382d",
+  borderStrong: "#3b5445",
+  glow: "#d7ae5c",
+};
 
-const doodleWithFavicons: DoodleDefinition = {
+const doodle: DoodleDefinition = {
   id: "fx",
   start: "2020-01-01T00:00:00+08:00",
   end: "2020-01-02T00:00:00+08:00",
-  favicons: {
-    default: { svg: "/icons/doodle-pink.svg", png: "/icons/doodle-pink-32.png" },
-    lagoon: { svg: "/icons/doodle-teal.svg", png: "/icons/doodle-teal-32.png" },
-  },
+  favicons: { svg: "/icons/doodle.svg", png: "/icons/doodle-32.png" },
+  palette,
 };
 
 describe("doodle brand effects", () => {
   beforeEach(() => {
     mountBrandTags();
-    document.documentElement.removeAttribute("data-theme");
     document.documentElement.style.cssText = "";
   });
 
-  afterEach(() => {
-    document.documentElement.style.cssText = "";
+  afterEach(() => clearDoodleBrandEffects());
+
+  it("applies accent tokens and clears omitted overrides", () => {
+    applyDoodleAccent({ color: "#aabbcc", hover: "#bbccee" });
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue("--accent")).toBe("#aabbcc");
+    expect(style.getPropertyValue("--accent-hover")).toBe("#bbccee");
+    expect(style.getPropertyValue("--accent-soft")).toContain("170");
+
+    applyDoodleAccent({ color: "#123456" });
+    expect(style.getPropertyValue("--accent-hover")).toBe("");
+    applyDoodleAccent(undefined);
+    expect(style.getPropertyValue("--accent")).toBe("");
   });
 
-  it("applies accent override CSS vars when overrideUserTheme is true", () => {
-    applyDoodleAccent({
-      color: "#aabbcc",
-      overrideUserTheme: true,
-      hover: "#bbccee",
-    });
-    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#aabbcc");
-    expect(document.documentElement.style.getPropertyValue("--accent-hover")).toBe("#bbccee");
-    expect(document.documentElement.style.getPropertyValue("--accent-soft")).toContain("170");
+  it("applies the whole surface palette and browser theme color", () => {
+    applyDoodlePalette(palette);
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue("--canvas")).toBe(palette.canvas);
+    expect(style.getPropertyValue("--surface-panel")).toBe(palette.panel);
+    expect(style.getPropertyValue("--surface-card")).toBe(palette.panel);
+    expect(style.getPropertyValue("--surface-overlay")).toBe(palette.overlay);
+    expect(style.getPropertyValue("--surface-2")).toBe(palette.overlay);
+    expect(style.getPropertyValue("--surface-3")).toBe(palette.raised);
+    expect(style.getPropertyValue("--border")).toBe(palette.border);
+    expect(style.getPropertyValue("--border-strong")).toBe(palette.borderStrong);
+    expect(style.getPropertyValue("--doodle-background")).toContain("radial-gradient");
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(palette.canvas);
   });
 
-  it("ignores accent when overrideUserTheme is false", () => {
-    applyDoodleAccent({ color: "#aabbcc", overrideUserTheme: false });
-    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
-  });
-
-  it("applies doodle favicons for the active theme and restores on clear", () => {
-    applyDoodleFavicons(doodleWithFavicons, "default");
-    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/doodle-pink.svg");
-
-    document.documentElement.setAttribute("data-theme", "lagoon");
-    applyDoodleFavicons(doodleWithFavicons, "lagoon");
-    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/doodle-teal.svg");
-
+  it("restores every token, browser color and favicon on clear", () => {
+    document.documentElement.style.setProperty("--unrelated", "keep");
+    applyDoodleAccent({ color: "#aabbcc" });
+    applyDoodlePalette(palette);
+    applyDoodleFavicons(doodle);
+    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/doodle.svg");
+    expect(document.getElementById("favicon-png")?.getAttribute("href")).toBe("/icons/doodle-32.png");
     clearDoodleBrandEffects();
-    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/favicon-teal.svg");
+    const style = document.documentElement.style;
+    expect(style.getPropertyValue("--unrelated")).toBe("keep");
+    expect(style.length).toBe(1);
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#0e0a12");
+    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/favicon-pink.svg");
+    expect(document.getElementById("favicon-png")?.getAttribute("href")).toBe("/icons/favicon-pink-32.png");
   });
 
-  it("ignores unsafe favicon paths and keeps the theme pair", () => {
-    const unsafe: DoodleDefinition = {
-      id: "unsafe",
-      start: "2020-01-01T00:00:00+08:00",
-      end: "2020-01-02T00:00:00+08:00",
-      favicons: {
-        default: { svg: "//evil.com/x.svg", png: "https://evil.com/x.png" },
-      },
-    };
-    applyDoodleFavicons(unsafe, "default");
+  it("does not keep a previous glow when the next palette has none", () => {
+    applyDoodlePalette(palette);
+    applyDoodlePalette({ ...palette, glow: undefined, canvas: "#120d0a" });
+    expect(document.documentElement.style.getPropertyValue("--doodle-background")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--canvas")).toBe("#120d0a");
+  });
+
+  it("ignores unsafe favicon paths without changing the palette", () => {
+    applyDoodlePalette(palette);
+    applyDoodleFavicons({ ...doodle, favicons: { svg: "//evil.com/x.svg", png: "https://evil.com/x.png" } });
     expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/favicon-pink.svg");
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(palette.canvas);
+  });
+});
+
+describe("production palette contrast", () => {
+  it("keeps accent and muted text readable on every base surface and white on primary buttons", async () => {
+    const { DOODLES } = await import("@/lib/doodles/registry");
+    const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
+    const luminance = (channels: number[]) =>
+      channels.reduce((sum, value, i) => {
+        const linear = value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        return sum + linear * [0.2126, 0.7152, 0.0722][i]!;
+      }, 0);
+    const contrast = (a: number[], b: number[]) => {
+      const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (high! + 0.05) / (low! + 0.05);
+    };
+    for (const { palette, accent } of DOODLES) {
+      if (!palette || !accent?.dark) continue;
+      for (const surface of [palette.canvas, palette.panel, palette.overlay, palette.raised]) {
+        expect(contrast(rgb(accent.color), rgb(surface))).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(rgb("#a197ab"), rgb(surface))).toBeGreaterThanOrEqual(4.5);
+      }
+      const mixedButton = rgb(accent.dark).map((value, i) => 0.85 * value + 0.15 * rgb(palette.canvas)[i]!);
+      expect(contrast(rgb("#ffffff"), mixedButton)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

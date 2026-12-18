@@ -16,14 +16,8 @@ export function supabaseConnectOrigin(supabaseUrl: string | undefined, isDevelop
 }
 
 /**
- * 根布局 THEME_INIT_SCRIPT 的 SHA-256（base64）。
- * 变更主题脚本后跑测试；失败时用 Node createHash 更新此常量。
- */
-export const THEME_INIT_SCRIPT_SHA256 = "xsLYYf2DqdRoXLkC8g8LV5HDbSoY2nKnU6RitzsDqbM=";
-
-/**
  * 根布局 NAV_LAYOUT_BOOT_SCRIPT 的 SHA-256（base64）。
- * 与主题脚本分开输出，避免拼进同一段内联脚本后管理区 hash 失效。
+ * 脚本变更后需同步更新哈希。
  */
 export const NAV_LAYOUT_BOOT_SCRIPT_SHA256 = "LqYZ8pEKFhak9DVIYWNqMPwUMMKdCDYbx4Q6WIpOEEI=";
 
@@ -117,7 +111,7 @@ export function buildContentSecurityPolicy(options: CspOptions): string {
 
 /**
  * 管理区与认证页 CSP：按请求 nonce + 'strict-dynamic'，script-src 不含 'unsafe-inline'。
- * 根布局主题脚本用固定 sha256 放行；Next 运行时脚本由请求头里的 nonce 自动挂上。
+ * 根布局导航脚本用固定 sha256 放行；Next 运行时脚本由请求头里的 nonce 自动挂上。
  */
 export function buildAdminContentSecurityPolicy(options: CspOptions & { nonce: string }): string {
   const { isDevelopment, nonce } = options;
@@ -130,7 +124,6 @@ export function buildAdminContentSecurityPolicy(options: CspOptions & { nonce: s
       "script-src",
       `'nonce-${nonce}'`,
       "'strict-dynamic'",
-      `'sha256-${THEME_INIT_SCRIPT_SHA256}'`,
       `'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}'`,
       isDevelopment ? "'unsafe-eval'" : "",
     ]

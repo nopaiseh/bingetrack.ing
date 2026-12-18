@@ -46,11 +46,11 @@ describe("MusicCardBody", () => {
     expect(screen.getByLabelText("类型与语言：粤语")).toBeInTheDocument();
   });
 
-  it("shows 未评分 and keeps genre row height when empty", () => {
+  it("hides 未评分 and keeps genre row height when empty", () => {
     const { container } = render(
       <MusicCardBody item={album({ rating: null, genres: [], artists: [] })} artistFallback="dash" />,
     );
-    expect(screen.getByText("未评分")).toBeInTheDocument();
+    expect(screen.queryByText("未评分")).not.toBeInTheDocument();
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(
       [...container.querySelectorAll("[un-min]")].some((el) =>

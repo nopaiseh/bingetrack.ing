@@ -1,5 +1,5 @@
 import type { MediaCard } from "@/lib/types";
-import MediaRatingBadge from "./MediaRatingBadge";
+import MediaCardMeta from "./MediaCardMeta";
 
 /** 类型优先，再补一个语言，卡片上最多三个标签。 */
 export function mediaCardTags(item: Pick<MediaCard, "genres" | "languages">): string[] {
@@ -39,7 +39,7 @@ export default function MediaCardBody({
   return (
     <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-2.5">
       <Title
-        className="font-display line-clamp-2 min-h-10 text-sm font-bold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
+        className="font-display line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-white transition-colors duration-300 group-hover:text-[var(--accent-hover)]"
         title={item.title}
       >
         {item.title}
@@ -50,40 +50,7 @@ export default function MediaCardBody({
         </p>
       ) : null}
 
-      <div un-flex="~" un-items="center" un-justify="between" un-gap="1.5" un-min="w-0" un-text="xs">
-        <span un-shrink="0" un-text="fg-secondary" un-font="medium" un-whitespace="nowrap">
-          {mediaCardYear(item, dbType)}
-        </span>
-        <MediaRatingBadge rating={item.rating} size="sm" showTier={item.rating != null} />
-      </div>
-
-      <div un-flex="~" un-items="center" un-gap="1.5" un-overflow="hidden" un-w="full" un-min="h-6">
-        {tags.map(
-          /* 类型和语言用同一套 12px 徽标，过长时在卡片内截断。 */ (tag, index) => (
-            <span
-              key={`${tag}-${index}`}
-              title={tag}
-              un-inline-flex="~"
-              un-items="center"
-              un-shrink="~"
-              un-min="h-5"
-              un-p="x-1.5 y-0.5"
-              un-text="xs fg-secondary"
-              un-font="medium"
-              un-tracking="wide"
-              un-truncate="~"
-              un-bg="[var(--surface-2)]"
-              un-border="~ [var(--border)]"
-              un-rounded="md"
-              un-transition="all"
-              un-duration="300"
-              un-group-hover="border-[var(--accent-border)] bg-[var(--accent-soft)] text-fg"
-            >
-              {tag}
-            </span>
-          ),
-        )}
-      </div>
+      <MediaCardMeta year={mediaCardYear(item, dbType)} rating={item.rating} tags={tags} />
     </div>
   );
 }

@@ -20,13 +20,12 @@ describe("punch doodle registry", () => {
     expect(punch?.subtitleLink?.href).toBe("/doodles/punch");
     expect(punch?.subtitleLink?.label).toMatch(/RIP PUNCH/);
     expect(punch?.subtitleLink?.Link).toBeTruthy();
-    expect(punch?.favicons?.default?.svg).toMatch(/^\/doodles\/punch\//);
+    expect(punch?.favicons?.svg).toMatch(/^\/doodles\/punch\//);
     expect(DOODLE_PAGES.some((page) => page.id === "punch")).toBe(true);
   });
 
   it("fills every accent token the theme system rewrites", () => {
     const accent = getDoodleById("punch")!.accent!;
-    expect(accent.overrideUserTheme).toBe(true);
     expect(accent.color).toBeTruthy();
     expect(accent.hover).toBeTruthy();
     expect(accent.light).toBeTruthy();
