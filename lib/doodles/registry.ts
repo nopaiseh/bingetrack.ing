@@ -1,3 +1,5 @@
+import ChristmasMark from "@/components/doodles/christmas/ChristmasMark";
+import ChristmasWordmark from "@/components/doodles/christmas/ChristmasWordmark";
 import PunchMark from "@/components/doodles/punch/PunchMark";
 import PunchSubtitleLink, { PUNCH_SUBTITLE_LABEL } from "@/components/doodles/punch/PunchSubtitleLink";
 import PunchWordmark from "@/components/doodles/punch/PunchWordmark";
@@ -52,6 +54,44 @@ export const DOODLES: readonly DoodleDefinition[] = [
     page: {
       title: "纪念 Punch",
       description: "市川市动植物园的日本猕猴 Punch（2025–2026）",
+    },
+  },
+  {
+    id: "christmas",
+    // Inclusive start / exclusive end in Singapore time (SGT, +08:00).
+    // Takes over when Punch ends; active through all of Dec 27 SGT.
+    start: "2026-12-19T00:00:00+08:00",
+    end: "2026-12-28T00:00:00+08:00",
+    Mark: ChristmasMark,
+    Wordmark: ChristmasWordmark,
+    favicons: {
+      // One Christmas mark for every theme slot (Option A 经典圣诞红).
+      default: {
+        svg: "/doodles/christmas/favicon.svg",
+        png: "/doodles/christmas/favicon-32.png",
+      },
+      lagoon: {
+        svg: "/doodles/christmas/favicon.svg",
+        png: "/doodles/christmas/favicon-32.png",
+      },
+      golden: {
+        svg: "/doodles/christmas/favicon.svg",
+        png: "/doodles/christmas/favicon-32.png",
+      },
+    },
+    accent: {
+      // Classic Christmas red (Option A); overrides visitor theme while active.
+      // Dark-theme WCAG AA: #FF5A6E / #FF8593 / #FFA3AD; white on #C81E3A.
+      color: "#FF5A6E",
+      overrideUserTheme: true,
+      hover: "#FF8593",
+      light: "#FFA3AD",
+      dark: "#C81E3A",
+      soft: "rgba(255, 90, 110, 0.16)",
+      border: "rgba(255, 90, 110, 0.5)",
+      borderHover: "#FF8593",
+      contrast: "#ffffff",
+      onAccent: "#ffffff",
     },
   },
 ];

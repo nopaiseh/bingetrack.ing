@@ -57,7 +57,8 @@ describe("punch doodle registry", () => {
   it("activates by Singapore date window and via ?doodle=punch preview", () => {
     expect(resolveActiveDoodle({ now: new Date("2026-12-11T00:00:00+08:00") })?.id).toBe("punch");
     expect(resolveActiveDoodle({ now: new Date("2026-12-18T23:59:59.999+08:00") })?.id).toBe("punch");
-    expect(resolveActiveDoodle({ now: new Date("2026-12-19T00:00:00+08:00") })).toBeNull();
+    // Exclusive end: christmas takes over at this instant (see doodle-christmas tests).
+    expect(resolveActiveDoodle({ now: new Date("2026-12-19T00:00:00+08:00") })?.id).toBe("christmas");
     expect(
       resolveActiveDoodle({
         now: new Date("2099-01-01T00:00:00+08:00"),
