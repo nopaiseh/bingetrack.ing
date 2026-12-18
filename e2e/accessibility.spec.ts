@@ -75,6 +75,18 @@ for (const route of routes) {
   );
 }
 
+test("圣诞主题的桌面详情页当前栏目符合 WCAG AA 对比度", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== "desktop", "桌面当前栏目链接仅在桌面导航显示");
+  // 显式预览，不依赖执行测试时的日期或 Doodle 排期。
+  await page.goto(`/movies/${MOVIE_ID}?doodle=christmas`);
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("main")).toBeVisible();
+  const currentLink = page.locator('.nav-when-desktop a[aria-current="page"]');
+  await expect(currentLink).toBeVisible();
+  await expect(currentLink).toHaveCSS("color", "rgb(255, 163, 173)");
+  expect(await scanPage(page, testInfo)).toEqual([]);
+});
+
 test(
   "键盘用户可以跳到主要内容",
   /* 用 Tab 和 Enter 验证跳到主要内容链接可以获得并转移焦点。 */ async ({ page }) => {

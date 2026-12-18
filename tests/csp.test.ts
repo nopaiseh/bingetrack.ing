@@ -8,10 +8,8 @@ import {
   shouldApplyAdminNonceCsp,
   supabaseConnectOrigin,
   NAV_LAYOUT_BOOT_SCRIPT_SHA256,
-  THEME_INIT_SCRIPT_SHA256,
 } from "@/lib/csp";
 import { NAV_LAYOUT_BOOT_SCRIPT } from "@/lib/nav-breakpoint";
-import { THEME_INIT_SCRIPT } from "@/lib/themes";
 
 describe("supabaseConnectOrigin", () => {
   it("只放行本项目的 HTTPS Supabase 源", () => {
@@ -119,9 +117,7 @@ describe("buildAdminContentSecurityPolicy", () => {
       supabaseUrl: "https://abc.supabase.co",
       sentryOrigin: "https://o1.ingest.sentry.io",
     });
-    expect(csp).toContain(
-      `script-src 'nonce-${nonce}' 'strict-dynamic' 'sha256-${THEME_INIT_SCRIPT_SHA256}' 'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}'`,
-    );
+    expect(csp).toContain(`script-src 'nonce-${nonce}' 'strict-dynamic' 'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}'`);
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).toContain("script-src-attr 'none'");
@@ -130,9 +126,7 @@ describe("buildAdminContentSecurityPolicy", () => {
 
   it("开发模式仍可为 React 调试附带 unsafe-eval", () => {
     const csp = buildAdminContentSecurityPolicy({ nonce, isDevelopment: true });
-    expect(csp).toContain(
-      `'nonce-${nonce}' 'strict-dynamic' 'sha256-${THEME_INIT_SCRIPT_SHA256}' 'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}' 'unsafe-eval'`,
-    );
+    expect(csp).toContain(`'nonce-${nonce}' 'strict-dynamic' 'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}' 'unsafe-eval'`);
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
   });
 
@@ -140,10 +134,6 @@ describe("buildAdminContentSecurityPolicy", () => {
     expect(() => buildAdminContentSecurityPolicy({ nonce: "", isDevelopment: false })).toThrow(/nonce/);
     expect(() => buildAdminContentSecurityPolicy({ nonce: "a b", isDevelopment: false })).toThrow(/nonce/);
     expect(() => buildAdminContentSecurityPolicy({ nonce: "a;b", isDevelopment: false })).toThrow(/nonce/);
-  });
-
-  it("主题脚本 CSP hash 与 THEME_INIT_SCRIPT 保持一致", () => {
-    expect(createHash("sha256").update(THEME_INIT_SCRIPT).digest("base64")).toBe(THEME_INIT_SCRIPT_SHA256);
   });
 
   it("导航布局引导脚本 CSP hash 与 NAV_LAYOUT_BOOT_SCRIPT 保持一致", () => {

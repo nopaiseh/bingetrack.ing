@@ -18,15 +18,14 @@ describe("christmas doodle registry", () => {
     expect(christmas?.end).toBe("2026-12-28T00:00:00+08:00");
     expect(christmas?.subtitleLink).toBeUndefined();
     expect(christmas?.page).toBeUndefined();
-    expect(christmas?.favicons?.default?.svg).toBe("/doodles/christmas/favicon.svg");
-    expect(christmas?.favicons?.default?.png).toBe("/doodles/christmas/favicon-32.png");
+    expect(christmas?.favicons?.svg).toBe("/doodles/christmas/favicon.svg");
+    expect(christmas?.favicons?.png).toBe("/doodles/christmas/favicon-32.png");
     expect(getDoodlesWithPages().map((d) => d.id)).toEqual(["punch"]);
     expect(DOODLE_PAGES.some((page) => page.id === "christmas")).toBe(false);
   });
 
   it("fills every accent token for Option A 经典圣诞红", () => {
     const accent = getDoodleById("christmas")!.accent!;
-    expect(accent.overrideUserTheme).toBe(true);
     expect(accent.color).toBe("#FF5A6E");
     expect(accent.hover).toBe("#FF8593");
     expect(accent.light).toBe("#FFA3AD");

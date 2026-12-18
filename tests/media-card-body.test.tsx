@@ -51,3 +51,17 @@ describe("MediaCardBody book authors", () => {
     expect(screen.queryByText("不应出现")).not.toBeInTheDocument();
   });
 });
+
+describe("MediaCardBody metadata", () => {
+  it("omits the unrated badge and retains genre and language", () => {
+    render(<MediaCardBody item={book({ rating: null })} dbType="book" />);
+    expect(screen.queryByText("未评分")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("类型与语言：小说、日语")).toBeInTheDocument();
+  });
+
+  it("retains a zero rating", () => {
+    render(<MediaCardBody item={book({ rating: 0 })} dbType="book" />);
+    expect(screen.getByText("0.0")).toBeInTheDocument();
+    expect(screen.getByText("神烂")).toBeInTheDocument();
+  });
+});

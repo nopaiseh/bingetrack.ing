@@ -51,13 +51,14 @@ describe("doodle registry validation", () => {
           Link: () => null,
         },
         favicons: {
-          default: { svg: "https://evil/x.svg", png: "/ok.png" },
+          svg: "https://evil/x.svg",
+          png: "/ok.png",
         },
       },
     ];
     const errors = validateDoodleRegistry(doodles);
     expect(errors.some((e) => e.includes("subtitleLink.href"))).toBe(true);
-    expect(errors.some((e) => e.includes("favicons.default.svg"))).toBe(true);
+    expect(errors.some((e) => e.includes("favicons.svg"))).toBe(true);
 
     const controls: DoodleDefinition[] = [
       {
@@ -70,13 +71,31 @@ describe("doodle registry validation", () => {
           Link: () => null,
         },
         favicons: {
-          default: { svg: "/\n/evil.svg", png: "/icons/ok.png" },
+          svg: "/\n/evil.svg",
+          png: "/icons/ok.png",
         },
       },
     ];
     const controlErrors = validateDoodleRegistry(controls);
     expect(controlErrors.some((e) => e.includes("subtitleLink.href"))).toBe(true);
-    expect(controlErrors.some((e) => e.includes("favicons.default.svg"))).toBe(true);
+    expect(controlErrors.some((e) => e.includes("favicons.svg"))).toBe(true);
+  });
+
+  it("rejects non-hex palette colors", () => {
+    const errors = validateDoodleRegistry([
+      {
+        ...FIXTURE_DOODLES[0]!,
+        palette: {
+          canvas: "url(https://example.com)",
+          panel: "#14231c",
+          overlay: "#1b2d24",
+          raised: "#1f3027",
+          border: "#25382d",
+          borderStrong: "#3b5445",
+        },
+      },
+    ]);
+    expect(errors.some((error) => error.includes("palette.canvas"))).toBe(true);
   });
 
   it("requires page meta and DOODLE_PAGES to stay paired", () => {

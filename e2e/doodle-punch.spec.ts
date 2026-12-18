@@ -110,6 +110,31 @@ test.describe("punch memorial doodle", () => {
     await expect(page.getByRole("region", { name: "站点主题提示" })).toHaveCount(0);
   });
 
+  test("seasonal palettes change the entire canvas and clear on doodle=off", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("bingetrack-theme", "lagoon"));
+    for (const [id, canvas, panel, accent, favicon] of [
+      ["punch", "#120d0a", "#201612", "#E8722B", "/doodles/punch/favicon-amber.svg"],
+      ["christmas", "#091410", "#14231c", "#FF5A6E", "/doodles/christmas/favicon.svg"],
+      ["off", "#0e0a12", "#16111b", "#ff5c9d", "/icons/favicon-pink.svg"],
+    ]) {
+      await page.goto("/?doodle=" + id, { waitUntil: "domcontentloaded" });
+      const root = page.locator("html");
+      await expect
+        .poll(() => root.evaluate((el) => getComputedStyle(el).getPropertyValue("--canvas").trim()))
+        .toBe(canvas);
+      await expect
+        .poll(() => root.evaluate((el) => getComputedStyle(el).getPropertyValue("--surface-panel").trim()))
+        .toBe(panel);
+      await expect
+        .poll(() => root.evaluate((el) => getComputedStyle(el).getPropertyValue("--accent").trim()))
+        .toBe(accent);
+      await expect(page.locator("#favicon-svg")).toHaveAttribute("href", favicon);
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", canvas);
+      await expect(page.getByRole("group", { name: "影院氛围主题" })).toHaveCount(0);
+      await expect(root).not.toHaveAttribute("data-theme", /.+/);
+    }
+  });
+
   test("?doodle=off restores the original brand mark", async ({ page }) => {
     test.setTimeout(90_000);
     await page.goto("/?doodle=off", { waitUntil: "domcontentloaded", timeout: 90_000 });

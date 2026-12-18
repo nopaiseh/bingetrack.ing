@@ -7,13 +7,13 @@ Temporary, Google-Doodle-style site-wide makeovers scheduled **in code**. No dat
 | Path                                    | Role                                                                                                               |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | `lib/doodles/types.ts`                  | Typed doodle shape                                                                                                 |
-| `lib/doodles/registry.ts`               | Light **client** site list (`DOODLES`) — brand, favicon, accent, subtitle link, page meta                          |
+| `lib/doodles/registry.ts`               | Light **client** site list (`DOODLES`) — brand, favicon, accent, palette, subtitle link, page meta                 |
 | `lib/doodles/pages.ts`                  | **Server-only** page bodies (`DOODLE_PAGES`) for `/doodles/[id]` — keep Content out of the site-wide client bundle |
 | `lib/doodles/resolver.ts`               | Date-window + `?doodle=` preview resolution (`+08:00` required)                                                    |
 | `lib/doodles/safe-urls.ts`              | Favicon / same-site path allow-list helpers                                                                        |
 | `lib/doodles/validate.ts`               | Registry validation (unique ids, window bounds, safe URLs)                                                         |
 | `components/Brand.tsx`                  | Shared logo/wordmark (Navbar, Footer, ManageNav); owns home link + optional sibling subtitle link                  |
-| `components/doodles/DoodleProvider.tsx` | Client activation, favicon/accent side-effects                                                                     |
+| `components/doodles/DoodleProvider.tsx` | Client activation, favicon/accent/palette side-effects                                                             |
 | `app/doodles/[id]/page.tsx`             | Optional static story page per doodle                                                                              |
 | `tests/helpers/doodle-fixtures.tsx`     | Test-only fixtures (not registered in production)                                                                  |
 
@@ -22,13 +22,35 @@ Temporary, Google-Doodle-style site-wide makeovers scheduled **in code**. No dat
 1. Create the Mark / Wordmark components (colocate under e.g. `components/doodles/<id>/`).
 2. Append a light `DoodleDefinition` to `DOODLES` in `lib/doodles/registry.ts` (no page `Content` here).
 3. Set `start` / `end` as ISO-8601 **ending with `+08:00`** (Singapore). The window is half-open: `start <= now < end`. Other offsets / `Z` are rejected.
-4. Optional site fields: `Mark`, `Wordmark`, `favicons` (same-site paths only), `accent` (`overrideUserTheme: true` replaces the visitor’s theme accent), `subtitleLink` (same-site `/…` href + `Link` component under the header wordmark), `page: { title, description }`.
+4. Optional site fields: `Mark`, `Wordmark`, `favicons: { svg, png }` (same-site paths only), `accent` (overrides the default accent), `palette` (see below), `subtitleLink` (same-site `/…` href + `Link` component under the header wordmark), `page: { title, description }`.
 5. If the doodle has a dedicated page, also append a matching `DOODLE_PAGES` entry in `lib/doodles/pages.ts` with the React `Content` (server-only).
 6. Ship. Outside the window (or with an empty registry) the original brand always wins.
 
 Wordmarks must stay **real text** for screen readers; hide decorative SVG with `aria-hidden`. Prefer the same `size-6` mark box as the default to avoid layout shift after hydration.
 
 Header memorial lines must be **siblings** of the home brand link (never nested `<a>`). Use `Brand` with `homeHref` + `subtitle="link"` in the navbar and `subtitle="plain"` (or omit) in the footer.
+
+## Doodle 2.0 surface palettes
+
+The default night canvas and pink brand are the only ordinary theme. The former footer atmosphere toggle and its localStorage preference are retired; existing stored preferences are ignored.
+
+An optional `palette` controls canvas, panel/card, overlay, raised surfaces, borders and the browser theme-color meta tag. All six base colors are required opaque six-digit hex values. An optional `glow` hex color adds a 9% static radial gradient near the top of the page; no animation, external asset, or pointer-capturing overlay is used. Semantic warning, success, danger and foreground tokens remain unchanged.
+
+For example, Christmas uses:
+
+```ts
+palette: {
+  canvas: "#091410",
+  panel: "#14231c",
+  overlay: "#1b2d24",
+  raised: "#1f3027",
+  border: "#25382d",
+  borderStrong: "#3b5445",
+  glow: "#d7ae5c",
+},
+```
+
+Keep the dark background and text contrast accessible; test accent text on every surface and white text on the primary button. Omitting a palette keeps the default canvas. Off/expired doodles clear all seasonal overrides, including the glow and browser color. PWA installed icons and manifest remain the default brand.
 
 ## Preview
 
@@ -57,6 +79,6 @@ Dedicated `/doodles/[id]` pages remain reachable and stay in the sitemap for as 
 
 ## Constraints
 
-- Do not touch the CSP-hashed theme init script in `app/layout.tsx`, `proxy.ts` security headers, the web manifest / PWA home-screen icons, `apple-touch-icon`, or OG images.
+- The obsolete atmosphere boot script and its CSP hash were removed together. Do not change the remaining CSP-hashed navigation script in `app/layout.tsx`, `proxy.ts` security headers, the web manifest / PWA home-screen icons, `apple-touch-icon`, or OG images.
 - Respect `prefers-reduced-motion` in custom Mark animations (framework adds none by default).
 - Keep page `Content` in `lib/doodles/pages.ts` so it never ships in the site-wide client JS.

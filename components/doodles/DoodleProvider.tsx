@@ -1,6 +1,11 @@
 "use client";
 
-import { applyDoodleAccent, applyDoodleFavicons, clearDoodleBrandEffects } from "@/lib/doodles/brand-effects";
+import {
+  applyDoodleAccent,
+  applyDoodleFavicons,
+  applyDoodlePalette,
+  clearDoodleBrandEffects,
+} from "@/lib/doodles/brand-effects";
 import { DOODLES } from "@/lib/doodles/registry";
 import { resolveDoodlePreview } from "@/lib/doodles/preview";
 import { resolveActiveDoodle } from "@/lib/doodles/resolver";
@@ -71,7 +76,7 @@ function emptySubscribe(): () => void {
   return () => undefined;
 }
 
-/** Applies favicon and accent side-effects without re-rendering page children. */
+/** Applies favicon, accent and palette side-effects without re-rendering page children. */
 function DoodleEffects() {
   const store = useContext(DoodleStoreContext);
   const snapshot = useSyncExternalStore(
@@ -89,19 +94,10 @@ function DoodleEffects() {
     }
 
     applyDoodleAccent(doodle.accent);
+    applyDoodlePalette(doodle.palette);
     applyDoodleFavicons(doodle);
 
-    const root = document.documentElement;
-    const observer = new MutationObserver(() => {
-      applyDoodleFavicons(doodle);
-      applyDoodleAccent(doodle.accent);
-    });
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-
-    return () => {
-      observer.disconnect();
-      clearDoodleBrandEffects();
-    };
+    return clearDoodleBrandEffects;
   }, [doodle, ready]);
 
   return null;
