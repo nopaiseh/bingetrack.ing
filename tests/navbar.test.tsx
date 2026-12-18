@@ -51,7 +51,7 @@ test(
     render(<Navbar />);
 
     const movieLink = screen.getByRole("link", { name: "电影" });
-    expect(movieLink).toHaveClass("text-[var(--accent)]");
+    expect(movieLink).toHaveClass("text-[var(--accent-light)]");
     expect(movieLink).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "音乐" })).toHaveAttribute("href", "/albums");
     expect(screen.getByRole("link", { name: "图书" })).toHaveAttribute("href", "/books");

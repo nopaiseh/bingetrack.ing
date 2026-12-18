@@ -124,7 +124,7 @@ export default function Navbar() {
                     aria-current={isActive(item.href) ? "page" : undefined}
                     className={`focus-ring whitespace-nowrap rounded-lg px-3 py-1.5 transition-all duration-200 ${
                       isActive(item.href)
-                        ? "surface-active text-[var(--accent)] font-semibold"
+                        ? "surface-active text-[var(--accent-light)] font-semibold"
                         : "text-fg-muted hover:text-white hover:bg-white/5"
                     }`}
                   >
