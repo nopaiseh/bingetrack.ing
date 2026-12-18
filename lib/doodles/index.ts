@@ -3,7 +3,7 @@ export {
   applyDoodleAccent,
   applyDoodleFavicons,
   clearDoodleBrandEffects,
-  readDocumentThemeId,
+  applyDoodlePalette,
 } from "@/lib/doodles/brand-effects";
 export {
   DOODLE_PREVIEW_STORAGE_KEY,
@@ -33,6 +33,7 @@ export type {
   DoodleMarkProps,
   DoodlePageDefinition,
   DoodlePageMeta,
+  DoodlePalette,
   DoodlePreviewOverride,
   DoodleSubtitleLink,
   DoodleWordmarkProps,

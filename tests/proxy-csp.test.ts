@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { ACTIVITY_COOKIE, readActivitySecret, signActivityCookie } from "@/lib/auth/activity-cookie";
-import { NAV_LAYOUT_BOOT_SCRIPT_SHA256, THEME_INIT_SCRIPT_SHA256 } from "@/lib/csp";
+import { NAV_LAYOUT_BOOT_SCRIPT_SHA256 } from "@/lib/csp";
 import { proxy } from "@/proxy";
 
 const SECRET = "activity-secret";
@@ -71,7 +71,6 @@ describe("proxy 管理区 CSP", () => {
       const scripts = scriptSrc(csp);
       expect(scripts).toMatch(/'nonce-[A-Za-z0-9+/=_-]+'/);
       expect(scripts).toContain("'strict-dynamic'");
-      expect(scripts).toContain(`'sha256-${THEME_INIT_SCRIPT_SHA256}'`);
       expect(scripts).toContain(`'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}'`);
       expect(scripts).not.toContain("'unsafe-inline'");
       expect(csp).toContain("style-src 'self' 'unsafe-inline'");
