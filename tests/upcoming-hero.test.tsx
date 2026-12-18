@@ -204,10 +204,13 @@ test("有海报时只渲染锐利前景海报，不渲染虚化底图", () => {
   expect(container.querySelectorAll("img")).toHaveLength(1);
   const posterImg = hero.querySelector(".upcoming-hero-poster img");
   expect(posterImg).toBeTruthy();
-  expect(posterImg).not.toHaveAttribute("sizes", "96px");
+  expect(posterImg).toHaveAttribute(
+    "sizes",
+    "(min-width: 1280px) 264px, (min-width: 1024px) 240px, (min-width: 768px) 192px, 144px",
+  );
 });
 
-test("左侧文案为三段分布，用满左栏且简介走专用截断类", () => {
+test("文案自然排布且简介走专用截断类", () => {
   render(<UpcomingHero items={[mockItems[0]]} />);
   const panel = document.getElementById("upcoming-panel");
   expect(panel).toHaveClass("upcoming-hero-copy");
@@ -228,18 +231,19 @@ test("海报栏保留宽高比 2/3，宽度由 upcoming-hero-poster-col 提供",
   expectUn(aspectBox ?? null, "un-aspect", "[2/3]");
 });
 
-test("手机海报宽度变量为 11.5rem，桌面断点仍为 16／20／22rem", async () => {
+test("海报宽度响应式缩减，且桌面文案不强制等高", async () => {
   const { readFileSync } = await import("node:fs");
   const { resolve } = await import("node:path");
   const css = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
-  expect(css).toMatch(/--upcoming-poster-width:\s*min\(100%,\s*11\.5rem\)/);
-  expect(css).toMatch(/--upcoming-poster-width:\s*16rem/);
-  expect(css).toMatch(/--upcoming-poster-width:\s*20rem/);
-  expect(css).toMatch(/--upcoming-poster-width:\s*22rem/);
-  expect(css).not.toMatch(/--upcoming-poster-width:\s*min\(100%,\s*14rem\)/);
+  expect(css).toMatch(/--upcoming-poster-width:\s*min\(100%,\s*9rem\)/);
+  expect(css).toMatch(/--upcoming-poster-width:\s*12rem/);
+  expect(css).toMatch(/--upcoming-poster-width:\s*15rem/);
+  expect(css).toMatch(/--upcoming-poster-width:\s*16\.5rem/);
+  expect(css).not.toMatch(/height:\s*calc\(var\(--upcoming-poster-width\)/);
+  expect(css).toMatch(/\.upcoming-hero-stage/);
 });
 
-test("无简介时文字列仍有最小高度类，不塌陷", () => {
+test("无简介时保留标题与正文容器", () => {
   render(
     <UpcomingHero
       items={[
@@ -257,7 +261,7 @@ test("无简介时文字列仍有最小高度类，不塌陷", () => {
   expect(screen.getByRole("heading", { name: "沙丘3" })).toBeInTheDocument();
 });
 
-test("长标题、多类型与长简介时中部带溢出裁切与标签限制类", () => {
+test("长标题、多类型与长简介时最多展示三个类型", () => {
   const longSummary =
     "第一行简介内容用来撑满截断。第二行继续写下去。第三行还要更长一些。第四行仍然不够停。第五行终于接近尾声。第六行不应整段撑破底部。";
   render(
@@ -276,7 +280,7 @@ test("长标题、多类型与长简介时中部带溢出裁切与标签限制�
   const body = panel?.querySelector(".upcoming-hero-copy-body");
   expect(body).toBeInTheDocument();
   expect(body).toHaveClass("upcoming-hero-copy-body");
-  expect(panel?.querySelector(".upcoming-hero-genres")).toBeInTheDocument();
+  expect(panel?.querySelector(".upcoming-hero-genres")?.children).toHaveLength(3);
   expect(panel?.querySelector(".upcoming-hero-summary")).toHaveTextContent(/第一行简介/);
   expect(screen.getByRole("link", { name: /查看影片/ })).toBeInTheDocument();
 });

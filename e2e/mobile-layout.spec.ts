@@ -154,8 +154,8 @@ test.describe("桌面布局保持不变（1280×800）", () => {
       const posterCol = page.locator(".upcoming-hero-poster-col");
       await expect(posterCol).toBeVisible();
       const width = await posterCol.evaluate((el) => getComputedStyle(el).width);
-      // 1280px 桌面海报宽 22rem = 352px。
-      expect(parseFloat(width)).toBeCloseTo(352, 0);
+      // 1280px 桌面海报宽 16.5rem = 264px。
+      expect(parseFloat(width)).toBeCloseTo(264, 0);
 
       const dashTab = page.getByRole("tablist", { name: "仪表板视图" }).getByRole("tab").first();
       await expect(dashTab).toBeVisible();
