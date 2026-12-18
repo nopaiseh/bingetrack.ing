@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import MediaInformation from "@/components/MediaInformation";
 import MediaRow from "@/components/MediaRow";
@@ -23,21 +23,40 @@ const media: Media = {
 
 const card = { ...media, dbType: "movie" as const };
 
-test.each([0, null])(
-  "rating %s remains distinct from unrated across public views",
-  /* 三种展示位置均区分零分和未评分。 */ (rating) => {
-    const item = { ...card, rating };
-    render(
-      <>
-        <MediaInformation media={{ ...media, rating }} seasons={null} />
+test("a zero rating remains visible across all three public views", () => {
+  const item = { ...card, rating: 0 };
+  render(
+    <>
+      <MediaInformation media={{ ...media, rating: 0 }} seasons={null} />
+      <SearchMediaCard item={item} returnHref="/search" />
+      <MediaRow title="电影" items={[item]} type="movie" />
+    </>,
+  );
+  expect(screen.getAllByText("0.0")).toHaveLength(3);
+  expect(screen.queryByText("未评分")).not.toBeInTheDocument();
+});
+
+test("an unrated item shows 未评分 only on the detail page", () => {
+  const item = { ...card, rating: null };
+  render(
+    <>
+      <div data-testid="detail">
+        <MediaInformation media={{ ...media, rating: null }} seasons={null} />
+      </div>
+      <div data-testid="search-card">
         <SearchMediaCard item={item} returnHref="/search" />
+      </div>
+      <div data-testid="media-row">
         <MediaRow title="电影" items={[item]} type="movie" />
-      </>,
-    );
-    expect(screen.getAllByText(rating === null ? "未评分" : "0.0")).toHaveLength(3);
-    expect(screen.queryByText(rating === null ? "0.0" : "未评分")).not.toBeInTheDocument();
-  },
-);
+      </div>
+    </>,
+  );
+  expect(within(screen.getByTestId("detail")).getByText("未评分")).toBeInTheDocument();
+  expect(within(screen.getByTestId("search-card")).queryByText("未评分")).not.toBeInTheDocument();
+  expect(within(screen.getByTestId("media-row")).queryByText("未评分")).not.toBeInTheDocument();
+  expect(screen.getAllByText("未评分")).toHaveLength(1);
+  expect(screen.queryByText("0.0")).not.toBeInTheDocument();
+});
 
 test.each([
   [9.5, "神作"],
