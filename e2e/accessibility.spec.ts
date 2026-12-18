@@ -75,6 +75,30 @@ for (const route of routes) {
   );
 }
 
+// 在窄屏和桌面分别测量真实展台及其海报，避免固定宽度撑出横向滚动。
+for (const detail of [
+  { path: `/movies/${MOVIE_ID}`, ratio: 2 / 3 },
+  { path: `/shows/${SERIES_ID}`, ratio: 2 / 3 },
+  { path: `/books/${BOOK_ID}`, ratio: 2 / 3 },
+  { path: `/albums/${ALBUM_ID}`, ratio: 1 },
+]) {
+  test(`详情展台在窄屏和桌面无横向溢出：${detail.path}`, async ({ page }, testInfo) => {
+    const width = testInfo.project.name === "desktop" ? 1280 : 320;
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(detail.path);
+    const hero = page.locator(".detail-hero");
+    await expect(hero).toBeVisible();
+    const cover = hero.locator("[data-poster]");
+    await expect(cover).toBeVisible();
+    await expect(hero.getByRole("heading", { level: 1 })).toBeVisible();
+    const box = await cover.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeCloseTo(width === 1280 ? 160 : 80, 0);
+    expect(box!.width / box!.height).toBeCloseTo(detail.ratio, 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 test("圣诞主题的桌面详情页当前栏目符合 WCAG AA 对比度", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "桌面当前栏目链接仅在桌面导航显示");
   // 显式预览，不依赖执行测试时的日期或 Doodle 排期。

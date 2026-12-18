@@ -34,6 +34,8 @@ describe("BookInformation", () => {
     render(<BookInformation media={base} publisher="测试出版社" pageCount={320} />);
 
     expect(screen.getByRole("heading", { name: "测试图书" })).toBeInTheDocument();
+    expect(document.querySelector("[data-poster]")).toHaveAttribute("data-shape", "portrait");
+    expect(screen.getByText("8.5").closest(".detail-rating")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "阅读状态" })).toBeInTheDocument();
     expect(screen.getByText("想读")).toBeInTheDocument();
     expect(screen.getByText("在读")).toBeInTheDocument();
