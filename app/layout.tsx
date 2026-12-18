@@ -12,7 +12,7 @@ import DoodleProvider from "@/components/doodles/DoodleProvider";
 import NavLayoutSync from "@/components/NavLayoutSync";
 import { NAV_LAYOUT_BOOT_SCRIPT } from "@/lib/nav-breakpoint";
 import { SITE_URL } from "@/lib/site";
-import { FAVICON_PNG_ID, FAVICON_SVG_ID, THEME_COLORS, THEME_INIT_SCRIPT } from "@/lib/themes";
+import { DEFAULT_CANVAS, DEFAULT_FAVICONS, FAVICON_PNG_ID, FAVICON_SVG_ID } from "@/lib/themes";
 import "./globals.css";
 
 // 界面与数字都经 next/font 自托管，满足 font-src 'self'。
@@ -32,7 +32,7 @@ const geistMono = Geist_Mono({
 });
 
 export const viewport: Viewport = {
-  themeColor: THEME_COLORS.default,
+  themeColor: DEFAULT_CANVAS,
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -67,12 +67,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
-        {/* 标签页图标随主题切换，初始为默认粉色；THEME_INIT_SCRIPT 与 ThemeToggle 会按 id 改写 href。 */}
+        {/* 默认品牌图标；DoodleProvider 在客户端按活动主题更新。 */}
         <link
           rel="icon"
           id={FAVICON_SVG_ID}
           type="image/svg+xml"
-          href="/icons/favicon-pink.svg"
+          href={DEFAULT_FAVICONS.svg}
           suppressHydrationWarning
         />
         <link
@@ -80,15 +80,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id={FAVICON_PNG_ID}
           type="image/png"
           sizes="32x32"
-          href="/icons/favicon-pink-32.png"
+          href={DEFAULT_FAVICONS.png}
           suppressHydrationWarning
         />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: THEME_INIT_SCRIPT,
-          }}
-        />
         <script
           dangerouslySetInnerHTML={{
             __html: NAV_LAYOUT_BOOT_SCRIPT,

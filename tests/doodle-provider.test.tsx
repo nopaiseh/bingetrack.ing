@@ -15,7 +15,6 @@ beforeEach(() => {
     clear: () => session.clear(),
   });
   window.history.replaceState({}, "", "/");
-  document.documentElement.removeAttribute("data-theme");
   document.documentElement.style.cssText = "";
 });
 
@@ -24,6 +23,26 @@ afterEach(() => {
 });
 
 describe("DoodleProvider preview wiring", () => {
+  it("applies the Christmas palette and restores default tokens when unmounted", async () => {
+    window.history.replaceState({}, "", "/?doodle=christmas");
+    localStorage.setItem("bingetrack-theme", "lagoon");
+    const { unmount } = render(
+      <DoodleProvider>
+        <Brand variant="public" />
+      </DoodleProvider>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 20));
+    });
+    expect(document.documentElement.style.getPropertyValue("--canvas")).toBe("#091410");
+    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#FF5A6E");
+    expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+    unmount();
+    expect(document.documentElement.style.getPropertyValue("--canvas")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
+    localStorage.removeItem("bingetrack-theme");
+  });
+
   it("forces a fixture doodle via ?doodle=<id> and persists to sessionStorage", async () => {
     window.history.replaceState({}, "", "/?doodle=fixture-preview-only");
     render(

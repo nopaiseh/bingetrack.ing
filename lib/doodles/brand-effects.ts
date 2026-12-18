@@ -1,6 +1,6 @@
-import type { DoodleAccent, DoodleDefinition, DoodleFaviconSet } from "@/lib/doodles/types";
+import type { DoodleAccent, DoodleDefinition, DoodlePalette } from "@/lib/doodles/types";
 import { isSafeFaviconPath } from "@/lib/doodles/safe-urls";
-import { FAVICON_PNG_ID, FAVICON_SVG_ID, syncBrandToTheme, THEME_FAVICONS, type ThemeId } from "@/lib/themes";
+import { DEFAULT_CANVAS, DEFAULT_FAVICONS, FAVICON_PNG_ID, FAVICON_SVG_ID } from "@/lib/themes";
 
 const ACCENT_STYLE_KEYS = [
   "--accent",
@@ -37,18 +37,11 @@ function hexToRgba(color: string, alpha: number): string | null {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-/** Read the active theme id from the document. */
-export function readDocumentThemeId(): ThemeId {
-  const raw = document.documentElement.getAttribute("data-theme");
-  if (raw === "lagoon" || raw === "golden") return raw;
-  return "default";
-}
-
 /** Apply or clear doodle accent CSS variables on `:root`. */
 export function applyDoodleAccent(accent: DoodleAccent | undefined): void {
   const root = document.documentElement.style;
   for (const key of ACCENT_STYLE_KEYS) root.removeProperty(key);
-  if (!accent?.overrideUserTheme) return;
+  if (!accent) return;
 
   root.setProperty("--accent", accent.color);
   if (accent.hover) root.setProperty("--accent-hover", accent.hover);
@@ -67,35 +60,51 @@ export function applyDoodleAccent(accent: DoodleAccent | undefined): void {
   }
 }
 
-function faviconForTheme(doodle: DoodleDefinition, themeId: ThemeId): DoodleFaviconSet | null {
-  const set = doodle.favicons?.[themeId];
-  if (!set) return null;
-  if (!isSafeFaviconPath(set.svg) || !isSafeFaviconPath(set.png)) return null;
-  return set;
+const PALETTE_STYLE_KEYS = [
+  "--canvas",
+  "--surface-panel",
+  "--surface-card",
+  "--surface-overlay",
+  "--surface-2",
+  "--surface-3",
+  "--border",
+  "--border-strong",
+  "--doodle-background",
+] as const;
+
+/** Apply the seasonal dark surfaces and synchronize the browser status-bar color. */
+export function applyDoodlePalette(palette: DoodlePalette | undefined): void {
+  const root = document.documentElement.style;
+  for (const key of PALETTE_STYLE_KEYS) root.removeProperty(key);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette?.canvas ?? DEFAULT_CANVAS);
+  if (!palette) return;
+
+  root.setProperty("--canvas", palette.canvas);
+  root.setProperty("--surface-panel", palette.panel);
+  root.setProperty("--surface-card", palette.panel);
+  root.setProperty("--surface-overlay", palette.overlay);
+  root.setProperty("--surface-2", palette.overlay);
+  root.setProperty("--surface-3", palette.raised);
+  root.setProperty("--border", palette.border);
+  root.setProperty("--border-strong", palette.borderStrong);
+
+  const glow = palette.glow && hexToRgba(palette.glow, 0.09);
+  if (glow) {
+    root.setProperty("--doodle-background", `radial-gradient(ellipse 60rem 30rem at 75% 0%, ${glow}, transparent 75%)`);
+  }
 }
 
-/** Prefer doodle favicons when present and safe; otherwise restore the theme pair. */
-export function applyDoodleFavicons(doodle: DoodleDefinition | null, themeId: ThemeId = readDocumentThemeId()): void {
-  if (!doodle?.favicons) {
-    syncBrandToTheme(themeId);
-    return;
-  }
-  const override = faviconForTheme(doodle, themeId);
-  if (!override) {
-    syncBrandToTheme(themeId);
-    return;
-  }
-  document.getElementById(FAVICON_SVG_ID)?.setAttribute("href", override.svg);
-  document.getElementById(FAVICON_PNG_ID)?.setAttribute("href", override.png);
+/** Prefer a safe seasonal favicon pair, otherwise restore the default brand. */
+export function applyDoodleFavicons(doodle: DoodleDefinition | null): void {
+  const set = doodle?.favicons;
+  const icons = set && isSafeFaviconPath(set.svg) && isSafeFaviconPath(set.png) ? set : DEFAULT_FAVICONS;
+  document.getElementById(FAVICON_SVG_ID)?.setAttribute("href", icons.svg);
+  document.getElementById(FAVICON_PNG_ID)?.setAttribute("href", icons.png);
 }
 
-/** Clear doodle brand side-effects and restore the visitor's theme favicons. */
+/** Clear every seasonal side-effect; default CSS and browser branding take over. */
 export function clearDoodleBrandEffects(): void {
   applyDoodleAccent(undefined);
-  syncBrandToTheme(readDocumentThemeId());
-}
-
-/** Theme color name used by default favicon files (for docs / fixtures). */
-export function defaultFaviconColor(themeId: ThemeId): string {
-  return THEME_FAVICONS[themeId];
+  applyDoodlePalette(undefined);
+  applyDoodleFavicons(null);
 }

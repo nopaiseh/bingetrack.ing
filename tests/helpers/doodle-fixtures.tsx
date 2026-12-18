@@ -39,7 +39,6 @@ export const FIXTURE_DOODLES: readonly DoodleDefinition[] = [
     end: "2020-01-02T00:00:00+08:00",
     accent: {
       color: "#aabbcc",
-      overrideUserTheme: true,
       soft: "rgba(170, 187, 204, 0.16)",
       border: "rgba(170, 187, 204, 0.5)",
     },

@@ -1,10 +1,9 @@
 import type { ComponentType, ReactNode } from "react";
-import type { ThemeId } from "@/lib/themes";
 
 /** Singapore (+08:00) instant as ISO-8601 with offset, e.g. `2026-03-20T00:00:00+08:00`. */
 export type SingaporeInstant = string;
 
-/** Per-theme favicon pair; paths are site-root absolute (e.g. `/icons/favicon-pink.svg`). */
+/** Doodle favicon pair; paths are site-root absolute (e.g. `/icons/favicon-pink.svg`). */
 export type DoodleFaviconSet = {
   svg: string;
   png: string;
@@ -12,13 +11,11 @@ export type DoodleFaviconSet = {
 
 /**
  * Optional site-wide accent while a doodle is active.
- * When `overrideUserTheme` is true, CSS `--accent*` vars are rewritten for every theme.
+ * CSS `--accent*` vars are rewritten only while active.
  */
 export type DoodleAccent = {
   /** Primary accent (`--accent`). */
   color: string;
-  /** When true, replaces the visitor's theme accent for the doodle window. */
-  overrideUserTheme: boolean;
   hover?: string;
   light?: string;
   dark?: string;
@@ -27,6 +24,17 @@ export type DoodleAccent = {
   borderHover?: string;
   contrast?: string;
   onAccent?: string;
+};
+
+/** Complete, opaque dark surface palette. All colors are six-digit hex; glow is optional. */
+export type DoodlePalette = {
+  canvas: string;
+  panel: string;
+  overlay: string;
+  raised: string;
+  border: string;
+  borderStrong: string;
+  glow?: string;
 };
 
 /**
@@ -89,9 +97,11 @@ export type DoodleDefinition = {
    * SVG fragments with `aria-hidden`.
    */
   Wordmark?: ComponentType<DoodleWordmarkProps>;
-  /** Optional favicon overrides keyed by theme id (`default` / `lagoon` / `golden`). */
-  favicons?: Partial<Record<ThemeId, DoodleFaviconSet>>;
+  /** Optional site-wide favicon pair. */
+  favicons?: DoodleFaviconSet;
   accent?: DoodleAccent;
+  /** Optional complete surface palette; omit to keep the default dark canvas. */
+  palette?: DoodlePalette;
   /** Header-only sibling link under the wordmark (not nested in the home link). */
   subtitleLink?: DoodleSubtitleLink;
   /** Page metadata only — pair with a `DOODLE_PAGES` entry of the same id. */

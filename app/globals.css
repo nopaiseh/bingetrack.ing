@@ -321,7 +321,7 @@
   --danger-soft: rgba(248, 113, 113, 0.12);
   --image-overlay: rgba(0, 0, 0, 0.45);
   --image-placeholder: var(--surface-2);
-  --image-label: rgba(14, 10, 18, 0.88);
+  --image-label: color-mix(in srgb, var(--canvas) 88%, transparent);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.45);
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-strong);
 
@@ -350,50 +350,10 @@
   }
 }
 
-/* 深海霓虹：同一套实色层级，只换画布和强调色。主按钮仍用深色字压在 --accent-dark 上。 */
-[data-theme="lagoon"] {
-  --canvas: #02111b;
-  --surface-panel: #071820;
-  --surface-overlay: #0c222c;
-  --surface-card: #071820;
-  --surface-2: #0c222c;
-  --surface-3: #14303c;
-  --border: #1a3844;
-  --border-strong: #275566;
-  --accent: #2ee6d6;
-  --accent-contrast: #04201e;
-  --on-accent: #04201e;
-  --accent-hover: #5eead4;
-  --accent-light: #99f6e4;
-  --accent-dark: #14b8a6;
-  --accent-soft: rgba(46, 230, 214, 0.16);
-  --accent-border: rgba(46, 230, 214, 0.5);
-  --accent-border-hover: #5eead4;
-  --image-placeholder: #0c222c;
-  --image-label: rgba(2, 17, 27, 0.88);
-}
-
-/* 金色时刻：暖棕实色表面。主按钮用深色字。 */
-[data-theme="golden"] {
-  --canvas: #160a05;
-  --surface-panel: #1e120c;
-  --surface-overlay: #271810;
-  --surface-card: #1e120c;
-  --surface-2: #271810;
-  --surface-3: #332014;
-  --border: #3a281c;
-  --border-strong: #54402e;
-  --accent: #ffb627;
-  --accent-contrast: #1a0e02;
-  --on-accent: #1a0e02;
-  --accent-hover: #ffc95a;
-  --accent-light: #fde68a;
-  --accent-dark: #f59e0b;
-  --accent-soft: rgba(255, 182, 39, 0.16);
-  --accent-border: rgba(255, 182, 39, 0.5);
-  --accent-border-hover: #ffc95a;
-  --image-placeholder: #271810;
-  --image-label: rgba(22, 10, 5, 0.88);
+/* Doodle 只覆盖色彩变量，不改变布局。默认无装饰；主题可附加静态、低对比度光晕。 */
+body {
+  background-image: var(--doodle-background, none);
+  background-repeat: no-repeat;
 }
 
 /* 搜索框和筛选按钮只在这里定最小高度与圆角。字号变大时控件随内容长高，同一行的 items-stretch 让两者保持等高。不放入 layer，避免被未分层的工具类盖掉后又分叉。 */
@@ -1062,17 +1022,13 @@ select:is(.filter-option, .filter-option-active):focus-visible {
 
 /* 主行动按钮。默认主题白字压在 #d81b66 上只有约 4.9:1，混入画布后到 6:1 以上。深海和金色仍用深色字压在原来的 --accent-dark 上。悬停只加描边。 */
 .button-accent {
-  background: var(--accent-dark);
+  background: color-mix(in srgb, var(--accent-dark) 85%, var(--canvas));
   color: var(--on-accent);
   box-shadow: var(--shadow-1);
   transition:
     box-shadow 200ms,
     transform 200ms,
     scale 200ms;
-}
-
-:root:not([data-theme]) .button-accent {
-  background: color-mix(in srgb, var(--accent-dark) 85%, var(--canvas));
 }
 
 .button-accent:hover {
