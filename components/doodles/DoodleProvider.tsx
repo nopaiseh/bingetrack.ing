@@ -56,8 +56,20 @@ function createDoodleStore(): DoodleStore {
       return snapshot;
     },
     resolve(doodles) {
-      const preview = resolveDoodlePreview(window.location.search, doodles);
-      const active = resolveActiveDoodle({ doodles, preview, now: new Date() });
+      // Reuse the exact parser-time decision (including an explicit off),
+      // rather than re-reading preview storage or crossing a date boundary.
+      // Fixture registries and blocked boot scripts retain the original fallback.
+      const root = document.documentElement;
+      const bootId = doodles === DOODLES ? root.getAttribute("data-doodle-boot") : null;
+      const bootDoodle = doodles.find((doodle) => doodle.id === bootId);
+      let active: DoodleDefinition | null;
+      if (bootId === "off" || bootDoodle) {
+        active = bootDoodle ?? null;
+        root.removeAttribute("data-doodle-boot");
+      } else {
+        const preview = resolveDoodlePreview(window.location.search, doodles);
+        active = resolveActiveDoodle({ doodles, preview, now: new Date() });
+      }
       snapshot = {
         doodle: active,
         ready: true,
@@ -106,9 +118,9 @@ function DoodleEffects() {
 }
 
 /**
- * Client-only doodle activation: SSR always paints the original brand.
- * The date window and `?doodle=` / sessionStorage preview are read once on the
- * initial client load (not re-checked on an interval).
+ * The head boot script applies seasonal colors before paint. React keeps the
+ * default SSR markup for hydration, then adopts the already-resolved doodle.
+ * Without the boot script the provider still resolves once on initial load.
  */
 export default function DoodleProvider({
   children,
@@ -121,7 +133,7 @@ export default function DoodleProvider({
   const [store] = useState(createDoodleStore);
 
   useEffect(() => {
-    // Async resolve keeps the hydration pass on the original brand.
+    // Defer React brand markup updates until after hydration; the palette is already applied.
     const timer = window.setTimeout(() => {
       store.resolve(doodles);
     }, 0);
