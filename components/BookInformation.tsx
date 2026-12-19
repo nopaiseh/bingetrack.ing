@@ -173,6 +173,8 @@ export default function BookInformation({
             <ClampedCopy
               text={media.summary || "暂无简介。"}
               persistClamp
+              fullWidth
+              desktopLines={10}
               expandLabel="展开全文 ↓"
               collapseLabel="收起全文 ↑"
             />
