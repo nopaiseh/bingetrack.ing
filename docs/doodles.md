@@ -82,7 +82,7 @@ always verify the default/off and other doodles too.
 
 ## Preview
 
-Activation is **client-side** (pages stay statically prerendered). The root layout includes a small parser-blocking, CSP-hashed script that reads the date window and per-tab preview before the first paint. It sets the theme's accent, surfaces, favicon and decoration hook from the serialized registry. The React provider adopts that same decision after hydration, so the page does not flash the original colors first. React Mark/Wordmark component markup still hydrates from the default SSR markup; the original mark already uses the prepaint accent and the provider swaps it for the seasonal mark.
+Activation is **client-side** (pages stay statically prerendered). The root layout includes a small parser-blocking, CSP-hashed script that reads the date window and per-tab preview before the first paint. It sets the theme's accent, surfaces and decoration hook from the serialized registry. The React provider adopts that same decision after hydration, so the page does not flash the original colors first. The favicon and browser theme-color meta tag remain at their SSR values until the provider updates them: mutating their href/content before hydration prevents React from matching its hoistable tags and creates duplicates. React Mark/Wordmark component markup also hydrates from the default SSR markup; the original mark already uses the prepaint accent and the provider swaps it for the seasonal mark.
 
 **Resolve once:** the date window and the `?doodle=` / `sessionStorage` preview are read **once on the initial client load** of that tab document. Navigating within the app keeps the already-resolved doodle; a full reload re-reads. There is no interval re-check at window boundaries.
 

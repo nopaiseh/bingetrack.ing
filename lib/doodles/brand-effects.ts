@@ -94,13 +94,9 @@ export function applyDoodleDecorations(doodle: DoodleDefinition | null): void {
 }
 
 /** Prefer a safe seasonal favicon pair, otherwise restore the default brand. */
-export function getDoodleFavicons(doodle: DoodleDefinition | null) {
-  const set = doodle?.favicons;
-  return set && isSafeFaviconPath(set.svg) && isSafeFaviconPath(set.png) ? set : DEFAULT_FAVICONS;
-}
-
 export function applyDoodleFavicons(doodle: DoodleDefinition | null): void {
-  const icons = getDoodleFavicons(doodle);
+  const set = doodle?.favicons;
+  const icons = set && isSafeFaviconPath(set.svg) && isSafeFaviconPath(set.png) ? set : DEFAULT_FAVICONS;
   document.getElementById(FAVICON_SVG_ID)?.setAttribute("href", icons.svg);
   document.getElementById(FAVICON_PNG_ID)?.setAttribute("href", icons.png);
 }

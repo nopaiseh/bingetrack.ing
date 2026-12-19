@@ -78,7 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
-        {/* 默认品牌图标；首屏 Doodle 脚本在绘制前更新。 */}
+        {/* React 水合后由 DoodleProvider 更新品牌图标；提前改 href 会生成重复标签。 */}
         <link
           rel="icon"
           id={FAVICON_SVG_ID}

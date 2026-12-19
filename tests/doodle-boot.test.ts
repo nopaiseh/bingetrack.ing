@@ -40,7 +40,7 @@ describe("parser-time doodle initialization", () => {
     vi.useRealTimers();
   });
 
-  it("sets the Christmas tokens, decoration and browser branding before React runs", () => {
+  it("sets the Christmas tokens and decoration without changing React-owned head tags", () => {
     expect(boot()).toBe("christmas");
     const root = document.documentElement;
     expect(root.style.getPropertyValue("--accent")).toBe("#FF5A6E");
@@ -48,9 +48,11 @@ describe("parser-time doodle initialization", () => {
     expect(root.style.getPropertyValue("--surface-card")).toBe("#14231c");
     expect(root.style.getPropertyValue("--doodle-background")).toContain("radial-gradient");
     expect(root.getAttribute("data-doodle-decoration")).toBe("christmas");
-    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/doodles/christmas/favicon.svg");
-    expect(document.getElementById("favicon-png")?.getAttribute("href")).toBe("/doodles/christmas/favicon-32.png");
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#091410");
+    // React must adopt the original href/content during hydration before the
+    // provider updates the hoistable tags; otherwise React inserts duplicates.
+    expect(document.getElementById("favicon-svg")?.getAttribute("href")).toBe("/icons/favicon-pink.svg");
+    expect(document.getElementById("favicon-png")?.getAttribute("href")).toBe("/icons/favicon-pink-32.png");
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe("#0e0a12");
   });
 
   it("honors off from the URL and from the saved tab preview", () => {

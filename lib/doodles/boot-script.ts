@@ -1,6 +1,8 @@
 /**
  * Parser-blocking head script, mirroring preview.ts and resolver.ts without a JS bundle.
  * The registry payload is React-escaped HTML attribute data, never executable source.
+ * Only mutate the root: React matches hoistable links by href and meta by content,
+ * so editing their SSR values before hydration would create duplicate head tags.
  * Keep the literal stable and update its CSP hash in lib/csp.ts when editing it.
  */
 export const DOODLE_BOOT_SCRIPT = `(function(){
@@ -41,12 +43,6 @@ export const DOODLE_BOOT_SCRIPT = `(function(){
         root.style.setProperty(key, active.styles[key]);
       });
       if (active.decorations) root.setAttribute("data-doodle-decoration", active.id);
-      var svg = document.getElementById(data.faviconSvgId);
-      var png = document.getElementById(data.faviconPngId);
-      if (svg) svg.setAttribute("href", active.favicons.svg);
-      if (png) png.setAttribute("href", active.favicons.png);
-      var meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", active.themeColor);
     }
     root.setAttribute("data-doodle-boot", active ? active.id : "off");
   } catch(e) {

@@ -20,7 +20,7 @@ export function supabaseConnectOrigin(supabaseUrl: string | undefined, isDevelop
  * 脚本变更后需同步更新哈希。
  */
 export const NAV_LAYOUT_BOOT_SCRIPT_SHA256 = "LqYZ8pEKFhak9DVIYWNqMPwUMMKdCDYbx4Q6WIpOEEI=";
-export const DOODLE_BOOT_SCRIPT_SHA256 = "ijG8ZgAMfMMchPgk+3nqSMaLLrKg118XwfUJOU3cc00=";
+export const DOODLE_BOOT_SCRIPT_SHA256 = "mrZv1r7owQzwYbRJFDrCFSEO5fU46WC7mKUlv7pbbkE=";
 
 /** /manage、/settings、/auth 前缀：会话刷新与私有缓存；nonce CSP 另见 shouldApplyAdminNonceCsp。 */
 export function isAdminCspPath(pathname: string): boolean {

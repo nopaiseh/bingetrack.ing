@@ -15,7 +15,10 @@ test.describe("Christmas decorative surfaces", () => {
     await expect(root).toHaveAttribute("data-doodle-decoration", "christmas");
     expect(await root.evaluate((el) => getComputedStyle(el).getPropertyValue("--accent").trim())).toBe("#FF5A6E");
     expect(await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(9, 20, 16)");
-    await expect(page.locator("#favicon-svg")).toHaveAttribute("href", "/doodles/christmas/favicon.svg");
+    // The prepaint script must not alter React-owned head attributes.
+    await expect(page.locator("#favicon-svg")).toHaveAttribute("href", "/icons/favicon-pink.svg");
+    await expect(page.locator("#favicon-png")).toHaveAttribute("href", "/icons/favicon-pink-32.png");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0e0a12");
 
     await page.goto("/?doodle=off", { waitUntil: "domcontentloaded" });
     await expect(root).toHaveAttribute("data-doodle-boot", "off");
