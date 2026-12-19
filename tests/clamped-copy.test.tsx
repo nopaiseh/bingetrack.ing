@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import ClampedCopy, { resolveClampLines } from "@/components/ClampedCopy";
+import ClampedCopy, { resolveClampLines, resolveDesktopClampLines } from "@/components/ClampedCopy";
 import { expectUn } from "./helpers/un-attrs";
 
 function stubResizeObserver() {
@@ -28,6 +28,18 @@ describe("resolveClampLines", () => {
     expect(resolveClampLines(-3, false)).toBe(3);
     expect(resolveClampLines(Number.NaN, true)).toBe(4);
     expect(resolveClampLines(Number.POSITIVE_INFINITY, false)).toBe(3);
+  });
+});
+
+describe("resolveDesktopClampLines", () => {
+  it("接受有限正整数，截断小数；未传或非法为 undefined", () => {
+    expect(resolveDesktopClampLines(undefined)).toBeUndefined();
+    expect(resolveDesktopClampLines(10)).toBe(10);
+    expect(resolveDesktopClampLines(10.9)).toBe(10);
+    expect(resolveDesktopClampLines(0)).toBeUndefined();
+    expect(resolveDesktopClampLines(-2)).toBeUndefined();
+    expect(resolveDesktopClampLines(Number.NaN)).toBeUndefined();
+    expect(resolveDesktopClampLines(Number.POSITIVE_INFINITY)).toBeUndefined();
   });
 });
 
@@ -86,10 +98,11 @@ describe("ClampedCopy", () => {
     expect(screen.getByText(/本季从摸索走到定型/)).toHaveClass("line-clamp-4");
   });
 
-  it("默认仍限制 70ch，详情页 persistClamp 用四行", () => {
+  it("默认仍限制 70ch，persistClamp 用四行", () => {
     stubResizeObserver();
     render(<ClampedCopy text="暂无简介。" persistClamp expandLabel="展开全文 ↓" collapseLabel="收起全文 ↑" />);
     expect(screen.getByText("暂无简介。")).toHaveClass("max-w-[70ch]", "line-clamp-4");
+    expect(screen.getByText("暂无简介。")).not.toHaveClass("clamped-copy-n--lg");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
@@ -113,5 +126,75 @@ describe("ClampedCopy", () => {
     render(<ClampedCopy text="非法行数。" persistClamp lines={0} />);
     expect(screen.getByText("非法行数。")).toHaveClass("line-clamp-4");
     expect(screen.getByText("非法行数。")).not.toHaveClass("clamped-copy-n");
+  });
+
+  it("Option A：persistClamp + desktopLines=10 + fullWidth 为移动四行／桌面十行且不限 70ch", () => {
+    stubResizeObserver();
+    render(
+      <ClampedCopy
+        text="详情页简介。"
+        persistClamp
+        fullWidth
+        desktopLines={10}
+        expandLabel="展开全文 ↓"
+        collapseLabel="收起全文 ↑"
+      />,
+    );
+    const copy = screen.getByText("详情页简介。");
+    expect(copy).toHaveClass("min-w-0", "line-clamp-4", "clamped-copy-n--lg");
+    expect(copy).not.toHaveClass("max-w-[70ch]");
+    expect(copy.style.getPropertyValue("--clamp-lines-lg")).toBe("10");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("desktopLines 非法时不启用桌面覆盖", () => {
+    stubResizeObserver();
+    render(<ClampedCopy text="非法桌面行数。" persistClamp fullWidth desktopLines={0} />);
+    const copy = screen.getByText("非法桌面行数。");
+    expect(copy).toHaveClass("line-clamp-4", "min-w-0");
+    expect(copy).not.toHaveClass("clamped-copy-n--lg");
+    expect(copy.style.getPropertyValue("--clamp-lines-lg")).toBe("");
+  });
+
+  it("未 persistClamp 时忽略 desktopLines（桌面仍取消截断）", () => {
+    stubResizeObserver();
+    render(<ClampedCopy text="非持久截断。" desktopLines={10} />);
+    const copy = screen.getByText("非持久截断。");
+    expect(copy).toHaveClass("line-clamp-3", "lg:line-clamp-none");
+    expect(copy).not.toHaveClass("clamped-copy-n--lg");
+  });
+
+  it("桌面截断高度内不溢出时不显示展开按钮（ResizeObserver 重测）", () => {
+    let observed: Element | null = null;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        callback: ResizeObserverCallback;
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback;
+        }
+        observe(target: Element) {
+          observed = target;
+          Object.defineProperty(target, "scrollHeight", { configurable: true, get: () => 120 });
+          Object.defineProperty(target, "clientHeight", { configurable: true, get: () => 120 });
+          this.callback([], this as unknown as ResizeObserver);
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+
+    render(
+      <ClampedCopy
+        text={"十行以内的简介。".repeat(8)}
+        persistClamp
+        fullWidth
+        desktopLines={10}
+        expandLabel="展开全文 ↓"
+        collapseLabel="收起全文 ↑"
+      />,
+    );
+    expect(observed).toBeTruthy();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

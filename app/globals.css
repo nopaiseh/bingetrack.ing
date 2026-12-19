@@ -798,6 +798,14 @@ html {
       -webkit-line-clamp: unset;
       overflow: visible;
     }
+
+    /* persistClamp + desktopLines：桌面改用 --clamp-lines-lg（如详情页 10 行）。 */
+    .clamped-copy-n--lg {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: var(--clamp-lines-lg);
+      overflow: hidden;
+    }
   }
 
   .episode-blurb {
