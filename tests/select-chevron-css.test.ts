@@ -43,9 +43,7 @@ describe("全站 select 自定义箭头（方案 A）", () => {
     expect(shared).toBeTruthy();
     expect(shared).not.toMatch(/padding\s*:/);
 
-    const inputs = css.match(
-      /\.admin-shell\s+:is\(input:not\(\[type="hidden"\]\),\s*textarea\)\s*\{[^}]+\}/,
-    )?.[0];
+    const inputs = css.match(/\.admin-shell\s+:is\(input:not\(\[type="hidden"\]\),\s*textarea\)\s*\{[^}]+\}/)?.[0];
     expect(inputs).toMatch(/padding:\s*0\.7rem\s+0\.95rem/);
 
     const select = css.match(/\.admin-shell\s+select\s*\{[^}]+\}/)?.[0] ?? "";
