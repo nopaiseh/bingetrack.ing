@@ -15,6 +15,7 @@ const state = vi.hoisted(
       ltes?: Array<{ column: string; value: unknown }>;
       ins?: Array<{ column: string; value: unknown }>;
       ors?: string[];
+      ranges?: Array<{ from: number; to: number }>;
     }>,
     results: {} as Record<
       string,
@@ -47,6 +48,7 @@ vi.mock(
           ltes: Array<{ column: string; value: unknown }>;
           ins: Array<{ column: string; value: unknown }>;
           ors: string[];
+          ranges: Array<{ from: number; to: number }>;
         } = {
           table,
           args: rpcArgs,
@@ -59,6 +61,7 @@ vi.mock(
           ltes: [],
           ins: [],
           ors: [],
+          ranges: [],
         };
         const chain = {
           /** 记录所选字段及是否仅查询计数，并返回链对象继续调用。 */
@@ -92,7 +95,10 @@ vi.mock(
             return chain;
           },
           overlaps: () => chain,
-          range: /* 忽略分页范围并返回同一模拟查询链。 */ () => chain,
+          range: /* 记录分页范围并返回同一模拟查询链。 */ (from: number, to: number) => {
+            request.ranges.push({ from, to });
+            return chain;
+          },
           limit: /* 记录条数限制并返回同一模拟查询链。 */ (value: number) => {
             request.limits.push(value);
             return chain;
@@ -661,6 +667,56 @@ test("unknown or empty seriesName returns empty results without querying cards",
   state.results.media_item_series = { data: [], error: null };
   expect(await countMediaServer({ seriesName: "空系列" })).toBe(0);
   expect(state.executed.map((query) => query.table)).toEqual(["media_series", "media_item_series"]);
+});
+
+test("seriesName membership reads page past the PostgREST 1000-row cap", async () => {
+  const seriesId = "11111111-1111-4111-8111-111111111111";
+  const memberIds = Array.from(
+    { length: 1001 },
+    (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+  );
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = (req: unknown) => {
+    const range = (req as { ranges?: Array<{ from: number; to: number }> }).ranges?.[0] ?? { from: 0, to: 999 };
+    return {
+      data: memberIds.slice(range.from, range.to + 1).map((media_item_id) => ({ media_item_id })),
+      error: null,
+    };
+  };
+  state.results.v_media_cards = { data: [], error: null, count: 0 };
+
+  await countMediaServer({ seriesName: "超长系列" });
+  const membershipQueries = state.executed.filter((query) => query.table === "media_item_series");
+  expect(membershipQueries).toHaveLength(2);
+  expect(membershipQueries[0]?.ranges).toEqual([{ from: 0, to: 999 }]);
+  expect(membershipQueries[1]?.ranges).toEqual([{ from: 1000, to: 1999 }]);
+});
+
+test("seriesName splits large member ID lists across multiple in-filters", async () => {
+  const seriesId = "22222222-2222-4222-8222-222222222222";
+  const memberIds = Array.from(
+    { length: 101 },
+    (_, index) => `10000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+  );
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = {
+    data: memberIds.map((media_item_id) => ({ media_item_id })),
+    error: null,
+  };
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { ins?: Array<{ column: string; value: unknown }>; count?: string };
+    const ids = request.ins?.find((entry) => entry.column === "id")?.value;
+    const size = Array.isArray(ids) ? ids.length : 0;
+    return { data: [], error: null, count: request.count === "exact" ? size : 0 };
+  };
+
+  expect(await countMediaServer({ seriesName: "分块系列" })).toBe(101);
+  const idFilters = state.executed
+    .filter((query) => query.table === "v_media_cards")
+    .flatMap((query) => query.ins ?? [])
+    .filter((entry) => entry.column === "id")
+    .map((entry) => (Array.isArray(entry.value) ? entry.value.length : 0));
+  expect(idFilters.sort((a, b) => a - b)).toEqual([1, 100]);
 });
 
 test("category counts with seriesName apply the same membership filter", async () => {
