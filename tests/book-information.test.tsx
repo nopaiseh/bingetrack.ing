@@ -86,4 +86,13 @@ describe("BookInformation", () => {
     );
     expect(screen.getByTestId("related-books")).toHaveTextContent("《马尔克斯作品》系列");
   });
+
+  it("简介 Option A：fullWidth + 移动四行／桌面十行", () => {
+    render(<BookInformation media={base} publisher="测试出版社" pageCount={320} />);
+    const copy = screen.getByText("一段简介。");
+    expect(copy).toHaveClass("min-w-0", "clamped-copy-n", "clamped-copy-n--lg");
+    expect(copy).not.toHaveClass("max-w-[70ch]", "line-clamp-4");
+    expect(copy.style.getPropertyValue("--clamp-lines")).toBe("4");
+    expect(copy.style.getPropertyValue("--clamp-lines-lg")).toBe("10");
+  });
 });
