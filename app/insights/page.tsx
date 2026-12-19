@@ -80,6 +80,16 @@ export default async function InsightsPage({
           </button>
         </form>
       </section>
+      <Link
+        href={`/insights/connections?type=${type}`}
+        prefetch={false}
+        className="surface-control focus-ring taste-submit"
+        un-inline-flex="~"
+        un-items="center"
+        un-self="start"
+      >
+        人物与系列 →
+      </Link>
       {profile ? (
         <TasteCharts profile={profile} allTime={!year} />
       ) : (
