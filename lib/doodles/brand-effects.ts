@@ -94,6 +94,16 @@ export function applyDoodlePalette(palette: DoodlePalette | undefined): void {
   }
 }
 
+/** Opt-in styling hook for in-code themes. Reset on off, expiry (next load) or unmount. */
+export function applyDoodleDecorations(doodle: DoodleDefinition | null): void {
+  const root = document.documentElement;
+  if (doodle?.decorations) {
+    root.setAttribute("data-doodle-decoration", doodle.id);
+  } else {
+    root.removeAttribute("data-doodle-decoration");
+  }
+}
+
 /** Prefer a safe seasonal favicon pair, otherwise restore the default brand. */
 export function applyDoodleFavicons(doodle: DoodleDefinition | null): void {
   const set = doodle?.favicons;
@@ -107,4 +117,5 @@ export function clearDoodleBrandEffects(): void {
   applyDoodleAccent(undefined);
   applyDoodlePalette(undefined);
   applyDoodleFavicons(null);
+  applyDoodleDecorations(null);
 }
