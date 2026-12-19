@@ -208,6 +208,7 @@ export default function MediaRatingBadge({
       </span>
       {showTier && (
         <span
+          className="media-rating-tier"
           un-p="l-1"
           un-m="l-0.5"
           un-text="xs fg-muted"

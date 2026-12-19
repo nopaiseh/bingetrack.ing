@@ -52,7 +52,7 @@ export default function BooksCatalog({
         un-lg="px-8"
       >
         <h1 un-sr-only="~">图书</h1>
-        <CatalogStatGrid items={statItems} />
+        <CatalogStatGrid items={statItems} showZero />
 
         {isEmpty ? (
           <CatalogEmptyState

@@ -78,6 +78,10 @@ describe("BooksCatalog", () => {
     expect(screen.getByRole("heading", { name: "在读" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "我已读" })).not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "我想读" })).not.toBeInTheDocument();
+    // 固定四张统计卡；空状态仍显示 0，而不是在桌面留空一列。
+    expect(screen.getByRole("heading", { name: "读过的书" }).parentElement?.parentElement).toHaveTextContent("0");
+    expect(screen.getByRole("heading", { name: "想读的书" }).parentElement?.parentElement).toHaveTextContent("0");
+    expect(screen.queryByRole("link", { name: /读过的书/ })).not.toBeInTheDocument();
 
     rerender(<BooksCatalog reading={[]} read={[]} want={[]} stats={{ total: 0, reading: 0, read: 0, want: 0 }} />);
     expect(screen.getByRole("heading", { name: "还没有图书" })).toBeInTheDocument();

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import AlbumDetailHeader from "@/components/AlbumDetailHeader";
+import AlbumTrackSummary from "@/components/AlbumTrackSummary";
 import AlbumTracklist from "@/components/AlbumTracklist";
 import MediaRow from "@/components/MediaRow";
 import SectionHeader from "@/components/SectionHeader";
@@ -62,6 +63,7 @@ export default async function AlbumDetailPage({ params }: { params: Promise<{ id
       />
       <div className="page-bottom" un-container="~" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
         <SectionHeader title="曲目" />
+        <AlbumTrackSummary tracks={album.tracks} />
         <AlbumTracklist tracks={album.tracks} albumId={album.media.id} />
         <AlbumSeriesRows series={album.series} />
       </div>

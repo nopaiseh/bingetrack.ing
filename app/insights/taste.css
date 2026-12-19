@@ -1,3 +1,55 @@
+/* 跨页面链接而非 ARIA tabs；窄屏 Wrapped 独占一行，按钮均保留 44px 点击区。 */
+.insights-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.insights-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  color: var(--fg-2);
+  font-size: 0.875rem;
+}
+.insights-nav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  width: 100%;
+}
+.insights-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  color: var(--fg-2);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.insights-nav a:last-child {
+  grid-column: 1 / -1;
+}
+.insights-nav a:hover,
+.insights-nav a[aria-current="page"] {
+  color: var(--fg);
+  background: var(--accent-soft);
+}
+.insights-nav a[aria-current="page"] {
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+@media (min-width: 640px) {
+  .insights-nav {
+    display: flex;
+    width: auto;
+  }
+}
 .taste-panel {
   min-width: 0;
   padding: 1.25rem;
@@ -38,6 +90,7 @@
 .taste-select {
   width: 100%;
   color-scheme: dark;
+  appearance: auto;
 }
 .taste-submit {
   font-weight: 600;

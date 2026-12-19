@@ -121,6 +121,9 @@ test(
     await expect(page.getByRole("heading", { level: 1, name: "测试专辑：夜航电台" })).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "曲目" })).toBeVisible();
 
+    const summary = page.getByRole("region", { name: "专辑曲目统计" });
+    await expect(summary).toContainText("6 分 35 秒");
+    await expect(summary).toContainText("1 / 2 首");
     const tracklist = page.getByRole("table", { name: "曲目列表" });
     await expect(tracklist).toBeVisible();
     await expect(tracklist.getByText("夜航序曲", { exact: true })).toBeVisible();

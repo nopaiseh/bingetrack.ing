@@ -1,6 +1,6 @@
 import "../taste.css";
 import "./wrapped.css";
-import Link from "next/link";
+import InsightsNavigation from "@/components/insights/InsightsNavigation";
 import { buildPageSocialMetadata } from "@/lib/seo/page";
 import { SITE_URL } from "@/lib/site";
 import { getCachedWrappedArchive } from "@/lib/functions/wrapped-repo";
@@ -63,16 +63,7 @@ export default async function WrappedPage({ searchParams }: Props) {
       un-sm="px-6"
       un-lg="px-8"
     >
-      <Link
-        href="/insights"
-        className="focus-ring"
-        un-inline-flex="~"
-        un-items="center"
-        un-min="h-11"
-        un-text="sm fg-secondary"
-      >
-        ← 品味分析
-      </Link>
+      <InsightsNavigation current="wrapped" year={year} />
       <section className="surface-panel taste-panel">
         <h1 un-text="3xl fg" un-font="semibold" un-sm="text-4xl">
           Bingetrack Wrapped
