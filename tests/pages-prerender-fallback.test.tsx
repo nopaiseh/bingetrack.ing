@@ -12,6 +12,8 @@ const getCachedHomeTopMediaServer = vi.hoisted(() => vi.fn());
 const getCachedMediaDistributionsServer = vi.hoisted(() => vi.fn());
 const getCachedUpcomingReleasesServer = vi.hoisted(() => vi.fn());
 const getCachedHomeContinue = vi.hoisted(() => vi.fn());
+const getCachedListenedSongStats = vi.hoisted(() => vi.fn());
+const getCachedReadBookStats = vi.hoisted(() => vi.fn());
 
 vi.mock("next/server", () => ({
   connection: () => connection(),
@@ -38,6 +40,11 @@ vi.mock("@/lib/functions/cached-media", () => ({
   getCachedMediaDistributionsServer: (...args: unknown[]) => getCachedMediaDistributionsServer(...args),
   getCachedUpcomingReleasesServer: (...args: unknown[]) => getCachedUpcomingReleasesServer(...args),
   getCachedHomeContinue: (...args: unknown[]) => getCachedHomeContinue(...args),
+}));
+
+vi.mock("@/lib/functions/dashboard-supplement-repo", () => ({
+  getCachedListenedSongStats,
+  getCachedReadBookStats,
 }));
 
 vi.mock("@/app/shows/ShowsCatalog", () => ({
@@ -81,6 +88,8 @@ function rejectAll(error: unknown = runtimeOutage) {
   getCachedMediaDistributionsServer.mockRejectedValue(error);
   getCachedUpcomingReleasesServer.mockRejectedValue(error);
   getCachedHomeContinue.mockRejectedValue(error);
+  getCachedListenedSongStats.mockRejectedValue(error);
+  getCachedReadBookStats.mockRejectedValue(error);
 }
 
 async function expectDegradedHomePage(warnSpy: ReturnType<typeof vi.spyOn>) {
@@ -207,6 +216,23 @@ describe("Runtime section degradation", () => {
     await expect(SeriesPage()).rejects.toThrow("Supabase outage");
     await expect(HomePage()).rejects.toThrow("Supabase outage");
     expect(connection).not.toHaveBeenCalled();
+  });
+
+  it("歌曲补充统计失败时保留首页年度统计和图书页数，而非误报零", async () => {
+    getCachedReleaseYearStats.mockResolvedValue([{ release_year: "All Time", listened_tracks: 2, read_books: 1 }]);
+    getCachedHomeTopMediaServer.mockResolvedValue({ movie: [], tv_show: [], album: [], book: [] });
+    getCachedMediaDistributionsServer.mockResolvedValue({ movies: {}, shows: {}, albums: {}, books: {} });
+    getCachedUpcomingReleasesServer.mockResolvedValue([]);
+    getCachedHomeContinue.mockResolvedValue({ watching: [], listening: [], reading: [] });
+    getCachedListenedSongStats.mockRejectedValue(new Error("songs timeout"));
+    getCachedReadBookStats.mockResolvedValue({ "All Time": { read_book_pages: 416, known_book_pages: 1 } });
+    const { getByTestId } = render(await HomePage());
+    const props = JSON.parse(getByTestId("home-dashboard").getAttribute("data-props") || "{}");
+    expect(props.summary).toEqual([
+      { release_year: "All Time", listened_tracks: 2, read_books: 1, read_book_pages: 416, known_book_pages: 1 },
+    ]);
+    expect(connection).toHaveBeenCalled();
+    expect(reportHandledError).toHaveBeenCalled();
   });
 
   it("仅统计失败时降级渲染且 stats 为 null", async () => {

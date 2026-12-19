@@ -12,7 +12,7 @@ function year(release_year: string | number, total_watched_runtime: number, extr
 }
 
 describe("DashboardInsights", () => {
-  it("uses real release years, excludes all-time aggregates, preserves zero, and limits the range", () => {
+  it("uses real release years, excludes all-time aggregates, excludes zero-duration years, and limits the range", () => {
     const summary = [
       year("All Time", 10000),
       ...Array.from({ length: 8 }, (_, index) => year(2016 + index, index * 60)),
@@ -20,22 +20,32 @@ describe("DashboardInsights", () => {
       year("unknown", 1000),
     ];
     expect(recentRuntimeYears(summary, "All Time").map((row) => row.year)).toEqual([
+      "2018",
       "2019",
       "2020",
       "2021",
       "2022",
       "2023",
-      "2025",
     ]);
     expect(recentRuntimeYears(summary, "2020").at(-1)).toEqual({ year: "2020", minutes: 240 });
-    expect(recentRuntimeYears(summary, "2025").at(-1)).toEqual({ year: "2025", minutes: 0 });
+    expect(recentRuntimeYears(summary, "2025").at(-1)).toEqual({ year: "2023", minutes: 420 });
     expect(recentRuntimeYears([year(2024, NaN)], "All Time")).toEqual([]);
   });
 
   it("updates time and rating scope together without treating zero as unrated", () => {
     const summary = [
-      year("All Time", 1500, { movie_avg_rating: 8.2, album_avg_rating: 0 }),
-      year(2024, 120, { movie_avg_rating: 7.5 }),
+      year("All Time", 1500, {
+        movie_avg_rating: 8.2,
+        album_avg_rating: 9,
+        track_avg_rating: 0,
+        listened_track_seconds: 2599,
+        listened_tracks: 10,
+        known_track_durations: 10,
+        read_books: 2,
+        read_book_pages: 240,
+        known_book_pages: 1,
+      }),
+      year(2024, 120, { movie_avg_rating: 7.5, track_avg_rating: null }),
       year(2025, 1380, { movie_avg_rating: 9 }),
     ];
     const { rerender } = render(
@@ -45,18 +55,25 @@ describe("DashboardInsights", () => {
         selectedYear="All Time"
       />,
     );
-    const runtime = screen.getByRole("region", { name: "已看影视时长" });
-    expect(within(runtime).getByText("1 天 1 小时")).toBeInTheDocument();
+    const runtime = screen.getByRole("region", { name: "影视片长 · 发行年份分布" });
+    const activity = screen.getByRole("region", { name: "完成记录" });
+    expect(within(activity).getByText("1 天 1 小时")).toBeInTheDocument();
     expect(within(runtime).getByText("2025")).toBeInTheDocument();
+    expect(within(activity).getByText("43 分钟 19 秒")).toBeInTheDocument();
+    expect(within(activity).getByText("240 页 · 1 本有页数")).toBeInTheDocument();
     const ratings = screen.getByRole("region", { name: "平均评分对比" });
     expect(within(ratings).getByText("8.2")).toBeInTheDocument();
     expect(within(ratings).getByText("0.0")).toBeInTheDocument();
+    expect(within(ratings).getByText("歌曲")).toBeInTheDocument();
+    expect(within(ratings).queryByText("专辑")).not.toBeInTheDocument();
+    expect(within(ratings).queryByText("9.0")).not.toBeInTheDocument();
     expect(within(ratings).getAllByText("暂无评分")).toHaveLength(2);
 
     rerender(
       <DashboardInsights stats={deriveDashboardStats(summary, "2024", empty)} summary={summary} selectedYear="2024" />,
     );
-    expect(within(runtime).getAllByText("2 小时")).toHaveLength(2);
+    expect(within(runtime).getByText("2 小时")).toBeInTheDocument();
+    expect(within(activity).getByText("2 小时")).toBeInTheDocument();
     expect(within(runtime).queryByText("2025")).not.toBeInTheDocument();
     expect(within(runtime).getByText("2024").closest("li")).toHaveAttribute("data-selected", "true");
     expect(within(ratings).getByText("7.5")).toBeInTheDocument();
@@ -67,7 +84,7 @@ describe("DashboardInsights", () => {
     render(
       <DashboardInsights stats={deriveDashboardStats([], "All Time", empty)} summary={[]} selectedYear="All Time" />,
     );
-    expect(screen.getByText("暂无数据")).toBeInTheDocument();
+    expect(screen.getAllByText("暂无数据")).toHaveLength(3);
     expect(screen.getByText("暂无发行年份时长数据")).toBeInTheDocument();
     expect(screen.getAllByText("暂无评分")).toHaveLength(4);
   });

@@ -314,7 +314,7 @@ export default function HomeDashboard({
           totalSeries={stats.totalSeries}
           totalTracks={stats.totalTracks}
           totalBooks={stats.totalBooks}
-          runtimePercent={stats.runtimePercent}
+          completionPercent={stats.completionPercent}
           tabs={tabs}
           tabIds={tabIds}
           activeTab={activeTab}

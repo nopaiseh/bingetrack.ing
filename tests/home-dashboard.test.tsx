@@ -738,7 +738,7 @@ describe("HomeDashboard", () => {
     expect(musicStat?.parentElement).not.toHaveTextContent("5");
     expect(screen.getByLabelText("42")).toHaveAttribute("title", "42");
     expect(screen.getByLabelText("67")).toHaveTextContent("67");
-    const runtime = screen.getByRole("region", { name: "已看影视时长" });
+    const runtime = screen.getByRole("region", { name: "完成记录" });
     expect(runtime).toHaveTextContent("1 小时 6 分钟");
     expect(runtime).toHaveTextContent("全时段");
 

@@ -4,6 +4,8 @@ import type { Connections } from "@/lib/functions/taste-connections";
 import type { WrappedSnapshot } from "@/lib/functions/wrapped-profile";
 import type { TasteType } from "@/lib/functions/taste-profile";
 
+const MEDIA_UNITS: Record<TasteType, string> = { movie: "部", tv_show: "部", album: "张", music: "首", book: "本" };
+
 export type WrappedPeople = { type: TasteType; label: string; data: Connections | null }[];
 
 function Rankings({ snapshot, heading }: { snapshot: WrappedSnapshot; heading: string }) {
@@ -72,7 +74,7 @@ export default function WrappedReport({
         <div>
           <p className="wrapped-scope">{year ? `${year} 年发行作品` : "全时段媒体档案"}</p>
           <p className="wrapped-big-number">{snapshot.total}</p>
-          <p un-text="lg fg-secondary">收录作品</p>
+          <p un-text="lg fg-secondary">收录条目</p>
         </div>
         <dl className="wrapped-metrics">
           <div>
@@ -95,7 +97,7 @@ export default function WrappedReport({
                 <div className="taste-preference-label">
                   <span>{group.label}</span>
                   <span un-text="sm fg-secondary">
-                    {group.total} 部 · 已完成 {group.completed}
+                    {group.total} {MEDIA_UNITS[group.type]} · 已完成 {group.completed}
                   </span>
                 </div>
                 <div className="taste-track" aria-hidden="true">
@@ -111,7 +113,7 @@ export default function WrappedReport({
       <section className="surface-panel taste-panel" aria-label="媒体品味画像">
         <h2 className="wrapped-heading">媒体品味画像</h2>
         <p un-text="sm fg-secondary" un-m="t-2">
-          每类媒体按平均分展示偏好第一名，每项至少 3 部已完成且有评分的作品。
+          每类媒体按平均分展示偏好第一名，每项至少 3 个已完成且有评分的条目。
         </p>
         {preferences.length ? (
           <div className="wrapped-grid" un-m="t-4">
@@ -127,7 +129,7 @@ export default function WrappedReport({
                       <div className="taste-preference-label">
                         <span un-font="semibold">{item.name}</span>
                         <span un-text="sm fg-secondary">
-                          {item.average.toFixed(1)} 分 · {item.count} 部
+                          {item.average.toFixed(1)} 分 · {item.count} {MEDIA_UNITS[group.type]}
                         </span>
                       </div>
                     </li>
@@ -145,7 +147,7 @@ export default function WrappedReport({
       <section className="surface-panel taste-panel" aria-label="全时段人物偏好">
         <h2 className="wrapped-heading">全时段人物偏好</h2>
         <p un-text="sm fg-secondary" un-m="t-2">
-          各角色平均分最高的人物，至少 3 部已完成且有评分的作品；不受发行年份筛选影响。
+          各角色平均分最高的人物，至少 3 个已完成且有评分的条目；不受发行年份筛选影响。
         </p>
         {people.some((group) => group.data === null) && (
           <p role="status" un-text="sm fg-secondary" un-m="t-3">
@@ -173,7 +175,7 @@ export default function WrappedReport({
                               {entry.alternateName ? `（${entry.alternateName}）` : ""}
                             </span>
                             <span un-text="sm fg-secondary">
-                              {entry.average.toFixed(1)} 分 · {entry.count} 部
+                              {entry.average.toFixed(1)} 分 · {entry.count} {MEDIA_UNITS[type]}
                             </span>
                           </div>
                         </li>
@@ -196,7 +198,7 @@ export default function WrappedReport({
         <h2 className="wrapped-heading">全时段收藏成就</h2>
         <dl className="wrapped-metrics wrapped-achievements" un-m="t-4">
           <div>
-            <dt>收录作品</dt>
+            <dt>收录条目</dt>
             <dd>{allTime.total}</dd>
           </div>
           <div>

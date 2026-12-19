@@ -73,6 +73,11 @@ export function deriveDashboardStats(summary: Summary[], selectedYear: string, d
   const albumsPercent = percent(listenedAlbums, totalAlbums);
   const booksPercent = percent(readBooks, totalBooks);
 
+  const completionPercent = percent(
+    watchedMovies + watchedSeries + listenedTracks + readBooks,
+    totalMovies + totalSeries + totalTracks + totalBooks,
+  );
+  const avgTracksRating = readNullableRating(currentYearData?.track_avg_rating);
   const avgAlbumsRating = readNullableRating(currentYearData?.album_avg_rating);
   const avgAlbumsRatingPercent = avgAlbumsRating == null ? 0 : percent(avgAlbumsRating, 10);
   const avgBooksRating = readNullableRating(currentYearData?.book_avg_rating);
@@ -108,6 +113,8 @@ export function deriveDashboardStats(summary: Summary[], selectedYear: string, d
     seriesUnwatchedRuntime,
     totalSeriesRuntime,
     runtimePercent,
+    completionPercent,
+    avgTracksRating,
     totalAlbums,
     listenedAlbums,
     wantAlbums,

@@ -151,6 +151,13 @@ export interface Summary {
   listened_tracks: number;
   want_tracks: number;
 
+  /** 由已听歌曲独立聚合；未返回表示该统计暂不可用。 */
+  track_avg_rating?: number | null;
+  listened_track_seconds?: number | null;
+  known_track_durations?: number;
+  read_book_pages?: number | null;
+  known_book_pages?: number;
+
   album_avg_rating: number;
   book_avg_rating: number;
 }
