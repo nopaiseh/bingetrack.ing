@@ -25,13 +25,17 @@ describe("全站 select 自定义箭头（方案 A）", () => {
 
     expect(globals).not.toMatch(/\.season-compact-navigation\s+select\s*\{[^}]*appearance:\s*auto/);
     expect(taste).not.toMatch(/\.taste-select\s*\{[^}]*appearance:\s*auto/);
+    expect(taste).not.toMatch(/select\.taste-select\s*\{[^}]*appearance:\s*auto/);
 
     const seasonPadding = [...globals.matchAll(/\.season-compact-navigation\s+select\s*\{[^}]+\}/g)].map(
       (match) => match[0],
     );
     expect(seasonPadding.some((rule) => /padding-right:\s*2\.5rem/.test(rule))).toBe(true);
 
-    const tasteSelect = taste.match(/\.taste-select\s*\{[^}]+\}/)?.[0] ?? "";
+    const tasteInput = taste.match(/(?<!select)\.taste-select\s*\{[^}]+\}/)?.[0] ?? "";
+    expect(tasteInput).not.toMatch(/padding-right:\s*2\.5rem/);
+
+    const tasteSelect = taste.match(/select\.taste-select\s*\{[^}]+\}/)?.[0] ?? "";
     expect(tasteSelect).toMatch(/padding-right:\s*2\.5rem/);
   });
 

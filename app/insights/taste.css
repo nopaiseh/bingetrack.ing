@@ -90,7 +90,9 @@
 .taste-select {
   width: 100%;
   color-scheme: dark;
-  /* 覆盖上方 padding 简写，保留全站自定义箭头与右侧留白。 */
+}
+/* Wrapped 分享输入框也用 .taste-select；右侧箭头留白只加在真正的 select 上。 */
+select.taste-select {
   padding-right: 2.5rem;
 }
 .taste-submit {
