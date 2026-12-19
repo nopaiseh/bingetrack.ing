@@ -799,7 +799,8 @@ html {
       overflow: visible;
     }
 
-    /* persistClamp + desktopLines：桌面改用 --clamp-lines-lg（如详情页 10 行）。 */
+    /* persistClamp + desktopLines：桌面改用 --clamp-lines-lg（如详情页 10 行）。
+       须与 .clamped-copy-n 同层；勿与未分层的 Uno line-clamp-* 叠用。 */
     .clamped-copy-n--lg {
       display: -webkit-box;
       -webkit-box-orient: vertical;

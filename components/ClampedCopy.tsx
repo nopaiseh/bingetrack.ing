@@ -30,7 +30,8 @@ export function resolveDesktopClampLines(desktopLines: number | undefined): numb
  *
  * 行数 3／4 继续用 Uno 静态类（`line-clamp-3`／`line-clamp-4`），保证现有页面像素一致；
  * 其他正整数用 `--clamp-lines` + `.clamped-copy-n`，避开工具类静态提取限制。
- * 桌面覆盖用 `--clamp-lines-lg` + `.clamped-copy-n--lg`。
+ * 桌面覆盖用 `--clamp-lines-lg` + `.clamped-copy-n--lg`；此时不用 Uno `line-clamp-*`，
+ * 因为工具类未分层，会压过 `@layer components` 里的桌面覆盖。
  */
 export default function ClampedCopy({
   text,
@@ -78,22 +79,19 @@ export default function ClampedCopy({
     return () => observer.disconnect();
   }, [text, expanded, clampLines, desktopClampLines, persistClamp]);
 
-  const useStaticClamp = clampLines === 3 || clampLines === 4;
   const useDesktopOverride = desktopClampLines != null;
+  // 桌面覆盖不能叠 Uno 静态截断类：未分层工具类会盖掉 @layer components 的 10 行规则。
+  const useStaticClamp = !useDesktopOverride && (clampLines === 3 || clampLines === 4);
 
   const clampClass = expanded
     ? ""
     : useStaticClamp
       ? clampLines === 4
         ? persistClamp
-          ? useDesktopOverride
-            ? "line-clamp-4 clamped-copy-n--lg"
-            : "line-clamp-4"
+          ? "line-clamp-4"
           : "line-clamp-4 lg:line-clamp-none"
         : persistClamp
-          ? useDesktopOverride
-            ? "line-clamp-3 clamped-copy-n--lg"
-            : "line-clamp-3"
+          ? "line-clamp-3"
           : "line-clamp-3 lg:line-clamp-none"
       : persistClamp
         ? useDesktopOverride
