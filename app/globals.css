@@ -1468,14 +1468,8 @@ a.surface-recessed {
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-}
-
-.dashboard-completion-ring::after {
-  position: absolute;
-  inset: 0.4rem;
-  border-radius: inherit;
-  background: var(--surface-card);
-  content: "";
+  /* 真正挖空中心，兼容降低透明度偏好与任意 Doodle 卡片底色。 */
+  mask-image: radial-gradient(circle closest-side, transparent calc(100% - 0.4rem), #000 calc(100% - 0.4rem + 1px));
 }
 
 .dashboard-insights {

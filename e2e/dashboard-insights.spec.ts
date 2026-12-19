@@ -16,6 +16,7 @@ test("媒体全景图表在窄屏和桌面保持可读并与年份筛选一致",
   const ring = page.locator(".dashboard-completion-ring").first();
   await ring.scrollIntoViewIfNeeded();
   await expect(ring).toBeVisible();
+  await expect(ring).toHaveCSS("mask-image", /radial-gradient/);
   await charts.scrollIntoViewIfNeeded();
   const boxes = await charts.locator("section").evaluateAll((nodes) =>
     nodes.map((node) => {
