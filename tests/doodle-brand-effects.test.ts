@@ -70,15 +70,15 @@ describe("doodle brand effects", () => {
   });
 
   it("opts into a decorative CSS hook and clears it when switching to a plain doodle", () => {
-    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
+    expect(document.documentElement.getAttribute("data-doodle-decoration")).toBeNull();
     applyDoodleDecorations({ ...doodle, decorations: true });
-    expect(document.documentElement).toHaveAttribute("data-doodle-decoration", "fx");
+    expect(document.documentElement.getAttribute("data-doodle-decoration")).toBe("fx");
     applyDoodleDecorations(doodle);
-    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
+    expect(document.documentElement.getAttribute("data-doodle-decoration")).toBeNull();
     applyDoodleDecorations({ ...doodle, decorations: true, id: "other" });
-    expect(document.documentElement).toHaveAttribute("data-doodle-decoration", "other");
+    expect(document.documentElement.getAttribute("data-doodle-decoration")).toBe("other");
     clearDoodleBrandEffects();
-    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
+    expect(document.documentElement.getAttribute("data-doodle-decoration")).toBeNull();
   });
 
   it("restores every token, browser color and favicon on clear", () => {
