@@ -463,6 +463,46 @@ export async function countMediaCategoriesServer(
   return Object.fromEntries(entries) as Record<(typeof SEARCH_DB_TYPES)[number], number>;
 }
 
+/**
+ * 按精确系列名解析成员媒体 ID：先查 media_series.name，再取 media_item_series。
+ * 系列不存在或无成员时返回空数组（调用方短路为空结果，不抛 500）。
+ */
+async function resolveSeriesMemberIds(
+  db: ReturnType<typeof getSupabasePublicServer>,
+  seriesName: string,
+): Promise<string[]> {
+  const { data: seriesRows, error: seriesError } = await db
+    .from("media_series")
+    .select("id")
+    .eq("name", seriesName)
+    .limit(1);
+
+  if (seriesError) {
+    console.error("Failed to look up media series:", seriesError);
+    throw new MediaRepositoryError("look up media series", seriesError);
+  }
+  const seriesId = seriesRows?.[0]?.id;
+  if (!seriesId) return [];
+
+  const { data: memberships, error: membershipError } = await db
+    .from("media_item_series")
+    .select("media_item_id")
+    .eq("series_id", seriesId);
+
+  if (membershipError) {
+    console.error("Failed to fetch series members:", membershipError);
+    throw new MediaRepositoryError("fetch series members", membershipError);
+  }
+
+  return [
+    ...new Set(
+      (memberships ?? [])
+        .map(/* 提取系列成员媒体 ID。 */ (row: { media_item_id: unknown }) => String(row.media_item_id ?? ""))
+        .filter(Boolean),
+    ),
+  ];
+}
+
 /** 按关键词与分类取得候选条目，统一应用属性筛选与稳定排序，再分页读取卡片并按需查询总数。 */
 async function fetchMediaList(
   opts: FetchMediaListOptions,
@@ -473,6 +513,7 @@ async function fetchMediaList(
   const {
     type,
     seriesOnly = false,
+    seriesName,
     creditRole,
     status,
     upcoming = false,
@@ -512,6 +553,14 @@ async function fetchMediaList(
     p_series_only: seriesOnly,
     p_credit_roles: creditRoles,
   };
+
+  // 精确系列名：解析成员 ID；找不到或无成员时短路为空结果（列表与分类计数均为 0）。
+  const trimmedSeriesName = typeof seriesName === "string" ? seriesName.trim() : "";
+  const seriesMemberIds = trimmedSeriesName ? await resolveSeriesMemberIds(db, trimmedSeriesName) : null;
+  if (seriesMemberIds && seriesMemberIds.length === 0) {
+    return { rows: [], total: 0 };
+  }
+
   /** 搜索函数返回 v_all_media 行；普通目录浏览读瘦视图 v_media_cards。卡片列与筛选列对齐，后续逻辑共用。 */
   const source = (columns: string, options?: { count: "exact" }) =>
     usesSearchFunction
@@ -538,6 +587,9 @@ async function fetchMediaList(
     let q = query;
     if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
       q = q.in("type", types);
+    }
+    if (seriesMemberIds) {
+      q = q.in("id", seriesMemberIds);
     }
     if (upcomingDate) {
       const upcomingFilter = `last_air_date.gte.${upcomingDate}`;

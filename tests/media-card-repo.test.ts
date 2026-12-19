@@ -10,6 +10,7 @@ const state = vi.hoisted(
       count?: string;
       limits: number[];
       orders?: Array<{ column: string; ascending?: boolean; nullsFirst?: boolean }>;
+      eqs?: Array<{ column: string; value: unknown }>;
       gtes?: Array<{ column: string; value: unknown }>;
       ltes?: Array<{ column: string; value: unknown }>;
       ins?: Array<{ column: string; value: unknown }>;
@@ -41,6 +42,7 @@ vi.mock(
           count?: string;
           limits: number[];
           orders: Array<{ column: string; ascending?: boolean; nullsFirst?: boolean }>;
+          eqs: Array<{ column: string; value: unknown }>;
           gtes: Array<{ column: string; value: unknown }>;
           ltes: Array<{ column: string; value: unknown }>;
           ins: Array<{ column: string; value: unknown }>;
@@ -52,6 +54,7 @@ vi.mock(
           count: rpcOptions?.count,
           limits: [],
           orders: [],
+          eqs: [],
           gtes: [],
           ltes: [],
           ins: [],
@@ -65,7 +68,10 @@ vi.mock(
             request.count = options?.count ?? request.count;
             return chain;
           },
-          eq: /* 忽略等值筛选并返回同一模拟查询链。 */ () => chain,
+          eq: /* 记录等值筛选并返回同一模拟查询链。 */ (column: string, value: unknown) => {
+            request.eqs.push({ column, value });
+            return chain;
+          },
           in: /* 记录集合筛选并返回同一模拟查询链。 */ (column: string, value: unknown) => {
             request.ins.push({ column, value });
             return chain;
@@ -609,6 +615,73 @@ test("series-only browsing uses the database function; plain catalogs keep the v
   await searchMediaServer({ type: "movie" });
   expect(state.executed.every((query) => query.table === "v_media_cards")).toBe(true);
   expect(state.executed[0].ins).toEqual([{ column: "type", value: ["movie"] }]);
+});
+
+test("seriesName filters list and counts by exact media_series membership", async () => {
+  const seriesId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const memberA = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const memberB = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = {
+    data: [{ media_item_id: memberA }, { media_item_id: memberB }],
+    error: null,
+  };
+  state.results.v_media_cards = {
+    data: [{ id: memberA, type: "movie", title: "钢铁侠" }],
+    error: null,
+    count: 2,
+  };
+
+  const result = await searchMediaServer({ seriesName: "漫威电影宇宙", type: "movie" });
+  expect(result.total).toBe(2);
+  expect(result.rows).toHaveLength(1);
+
+  const seriesLookup = state.executed.find((query) => query.table === "media_series");
+  expect(seriesLookup?.eqs).toEqual([{ column: "name", value: "漫威电影宇宙" }]);
+  const membership = state.executed.find((query) => query.table === "media_item_series");
+  expect(membership?.eqs).toEqual([{ column: "series_id", value: seriesId }]);
+  const listQueries = state.executed.filter((query) => query.table === "v_media_cards");
+  expect(listQueries.length).toBeGreaterThanOrEqual(1);
+  expect(listQueries.every((query) => (query.ins ?? []).some((entry) => entry.column === "id"))).toBe(true);
+  expect(listQueries[0]?.ins).toEqual(
+    expect.arrayContaining([
+      { column: "type", value: ["movie"] },
+      { column: "id", value: [memberA, memberB] },
+    ]),
+  );
+});
+
+test("unknown or empty seriesName returns empty results without querying cards", async () => {
+  state.results.media_series = { data: [], error: null };
+  expect(await searchMediaServer({ seriesName: "不存在的系列", type: "movie" })).toEqual({ rows: [], total: 0 });
+  expect(state.executed.map((query) => query.table)).toEqual(["media_series"]);
+
+  state.executed = [];
+  state.results.media_series = { data: [{ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null };
+  state.results.media_item_series = { data: [], error: null };
+  expect(await countMediaServer({ seriesName: "空系列" })).toBe(0);
+  expect(state.executed.map((query) => query.table)).toEqual(["media_series", "media_item_series"]);
+});
+
+test("category counts with seriesName apply the same membership filter", async () => {
+  const seriesId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const memberId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = { data: [{ media_item_id: memberId }], error: null };
+  state.results.v_media_cards = { data: [], error: null, count: 1 };
+
+  const counts = await countMediaCategoriesServer(new URLSearchParams({ seriesName: "漫威电影宇宙" }));
+  expect(Object.keys(counts).sort()).toEqual([...SEARCH_DB_TYPES].sort());
+  expect(Object.values(counts).every((total) => total === 1)).toBe(true);
+  const cardCounts = state.executed.filter((query) => query.table === "v_media_cards");
+  expect(cardCounts.length).toBe(SEARCH_DB_TYPES.length);
+  expect(
+    cardCounts.every((query) =>
+      (query.ins ?? []).some(
+        (entry) => entry.column === "id" && Array.isArray(entry.value) && entry.value.includes(memberId),
+      ),
+    ),
+  ).toBe(true);
 });
 
 test("series and type without person are ANDed via PostgREST type filter", async () => {

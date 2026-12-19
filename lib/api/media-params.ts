@@ -59,6 +59,15 @@ function parseYear(value: string | null, name: string): string | undefined {
   return value;
 }
 
+/** 精确系列名：去空白后保留原文；过长拒绝。与布尔 `series=true`（seriesOnly）分开。 */
+function parseSeriesName(value: string | null): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.length > 200) throw new ApiValidationError("seriesName is too long");
+  return trimmed;
+}
+
 /**
  * `count=only`：只返回五类精确总数，不拉行。
  * 缺省为列表模式；其他值视为无效参数。
@@ -85,6 +94,7 @@ export function parseMediaSearchParams(searchParams: URLSearchParams): FetchMedi
     q,
     type: parseList(searchParams.get("type"), "media type", MEDIA_TYPES),
     seriesOnly: searchParams.get("series") === "true",
+    seriesName: parseSeriesName(searchParams.get("seriesName")),
     creditRole: parseList(searchParams.get("creditRole"), "credit role", CREDIT_ROLES),
     status: parseList(searchParams.get("status"), "status", STATUSES),
     upcoming: searchParams.get("upcoming") === "true",

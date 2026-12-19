@@ -18,12 +18,14 @@ import type { FetchMediaListOptions, MediaCard } from "@/lib/types";
 
 /**
  * 只缓存第一页、无关键词、无年份范围，且类型／地区／语言各至多一个值的查询，对应详情页标签链接等常见入口；取值已在上游核对为现有选项。
+ * 带 seriesName 时不走数据缓存（成员集合随编辑变动，且避免与其它系列结果键碰撞以外的额外缓存条目）。
  * 其余组合（翻页、年份、多选）直接查询：页面本身按请求渲染，不缓存不会产生写入，缓存它们反而让每个组合各写一条数据缓存。
  */
 function isCacheableSearch(params: FetchMediaListOptions): boolean {
   const single = (value: string | null | undefined) => !value?.includes(",");
   return (
     !params.q &&
+    !params.seriesName &&
     !params.offset &&
     !params.startYear &&
     !params.endYear &&

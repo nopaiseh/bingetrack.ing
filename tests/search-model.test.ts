@@ -80,6 +80,7 @@ describe("search model helpers", () => {
         sort: ["rating_asc"],
       }),
     ).toBe(5);
+    expect(countActiveFilters({ ...EMPTY_FILTERS, seriesName: ["漫威电影宇宙"] })).toBe(1);
     expect(countActiveFilters({ sort: [] })).toBe(0);
   });
 

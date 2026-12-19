@@ -95,6 +95,7 @@ export const EMPTY_FILTERS = Object.freeze({
   genre: Object.freeze([] as const),
   region: Object.freeze([] as const),
   language: Object.freeze([] as const),
+  seriesName: Object.freeze([] as const),
   year: Object.freeze([] as const),
   sort: Object.freeze(["date_desc"] as const),
 } as const);
@@ -109,7 +110,7 @@ export function optionLabel(options: { value: string; label: string }[], value: 
  * 分类由标签栏单选，不计入；排序只在离开默认日期降序时计入。
  */
 export function countActiveFilters(filters: SearchFilters) {
-  const listed = ["creditRole", "status", "genre", "region", "language"].reduce(
+  const listed = ["creditRole", "status", "genre", "region", "language", "seriesName"].reduce(
     (sum, key) => sum + (filters[key]?.length ?? 0),
     0,
   );

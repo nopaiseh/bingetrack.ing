@@ -33,6 +33,7 @@ test(
       type: "movie,tv_show",
       creditRole: "director,actor,author",
       seriesOnly: true,
+      seriesName: undefined,
       status: "watched,want_to_watch,watching",
       genre: "剧情,喜剧",
       region: "香港",
@@ -46,6 +47,53 @@ test(
     });
   },
 );
+
+test(
+  "seriesName is forwarded to the API query separately from series=true",
+  /* 验证精确系列名进入 API，且不设置布尔 seriesOnly。 */ () => {
+    const query = buildMediaSearchQuery(
+      new URLSearchParams({
+        seriesName: " 漫威电影宇宙 ",
+        type: "movie",
+        genre: "动作",
+      }),
+    );
+    const params = new URLSearchParams(query);
+    expect(params.get("seriesName")).toBe("漫威电影宇宙");
+    expect(params.get("series")).toBeNull();
+    expect(params.get("type")).toBe("movie");
+    expect(parseMediaSearchParams(params)).toMatchObject({
+      seriesName: "漫威电影宇宙",
+      seriesOnly: false,
+      type: "movie",
+      genre: "动作",
+    });
+
+    expect(readFilters(new URLSearchParams({ seriesName: "漫威电影宇宙" })).seriesName).toEqual(["漫威电影宇宙"]);
+    const rewritten = new URLSearchParams({ q: "x", seriesName: "旧系列" });
+    writeFilters(rewritten, { ...EMPTY_FILTERS, type: ["movie"], seriesName: [] });
+    expect(rewritten.get("seriesName")).toBeNull();
+    expect(rewritten.get("type")).toBe("movie");
+  },
+);
+
+test("buildCategoryCountQuery and counts-only keep seriesName", () => {
+  const pageParams = new URLSearchParams(
+    "seriesName=%E6%BC%AB%E5%A8%81%E7%94%B5%E5%BD%B1%E5%AE%87%E5%AE%99&type=movie&page=2",
+  );
+  const perType = parseMediaSearchParams(new URLSearchParams(buildCategoryCountQuery(pageParams, "tv_show")));
+  expect(perType).toMatchObject({
+    seriesName: "漫威电影宇宙",
+    type: "tv_show",
+    seriesOnly: false,
+    limit: 1,
+    offset: 0,
+  });
+  const countsOnly = new URLSearchParams(buildCategoryCountsOnlyQuery(pageParams));
+  expect(countsOnly.get("seriesName")).toBe("漫威电影宇宙");
+  expect(countsOnly.get("count")).toBe("only");
+  expect(countsOnly.has("type")).toBe(false);
+});
 
 test(
   "readFilters and writeFilters round-trip creditRole independently of type",

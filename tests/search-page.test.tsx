@@ -188,6 +188,16 @@ describe("SearchPage", () => {
     await renderSearch({ genre: "剧情", type: "movie" });
     expect(countCachedMedia).toHaveBeenCalledTimes(5);
     expect(countMediaServer).not.toHaveBeenCalled();
+
+    vi.mocked(countMediaServer).mockClear();
+    vi.mocked(countCachedMedia).mockClear();
+    vi.mocked(searchCachedMedia).mockClear();
+    vi.mocked(searchMediaServer).mockClear();
+    await renderSearch({ seriesName: "漫威电影宇宙", type: "movie" });
+    expect(countCachedMedia).not.toHaveBeenCalled();
+    expect(searchCachedMedia).not.toHaveBeenCalled();
+    expect(countMediaServer).toHaveBeenCalledTimes(5);
+    expect(searchMediaServer).toHaveBeenCalled();
   });
 
   it("无参数搜索页可索引，任意查询参数则为 noindex 且允许跟随", async () => {

@@ -122,3 +122,19 @@ test("rejects invalid integers without reflecting raw input", () => {
     (err: unknown) => err instanceof ApiValidationError && err.message === "Invalid integer",
   );
 });
+
+test("parses seriesName separately from series=true and rejects overlong names", () => {
+  assert.equal(
+    parseMediaSearchParams(new URLSearchParams({ seriesName: " 漫威电影宇宙 ", series: "true" })).seriesName,
+    "漫威电影宇宙",
+  );
+  assert.equal(
+    parseMediaSearchParams(new URLSearchParams({ seriesName: " 漫威电影宇宙 ", series: "true" })).seriesOnly,
+    true,
+  );
+  assert.equal(parseMediaSearchParams(new URLSearchParams({ seriesName: "   " })).seriesName, undefined);
+  assert.throws(
+    () => parseMediaSearchParams(new URLSearchParams({ seriesName: "x".repeat(201) })),
+    (err: unknown) => err instanceof ApiValidationError && err.message === "seriesName is too long",
+  );
+});

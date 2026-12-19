@@ -147,4 +147,35 @@ describe("ActiveFilterBar", () => {
       sort: ["rating_desc"],
     });
   });
+
+  it("renders a removable seriesName pill matching genre/region styling", () => {
+    const setFilters = vi.fn();
+    const filters = {
+      ...EMPTY_FILTERS,
+      type: ["movie"],
+      genre: ["动作"],
+      seriesName: ["漫威电影宇宙"],
+    };
+    render(
+      <ActiveFilterBar
+        filters={filters}
+        setFilters={setFilters}
+        genreOptions={["动作"]}
+        regionOptions={[]}
+        languageOptions={[]}
+      />,
+    );
+
+    expect(screen.getByText("系列:")).toBeInTheDocument();
+    expect(screen.getByText("漫威电影宇宙")).toBeInTheDocument();
+    expect(screen.getByText("类型:")).toBeInTheDocument();
+    expect(screen.getByText("动作")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "移除系列筛选：漫威电影宇宙" }));
+    const removeSeries = setFilters.mock.calls[0][0] as (previous: SearchFilters) => SearchFilters;
+    expect(removeSeries(filters)).toEqual({
+      ...filters,
+      seriesName: [],
+    });
+  });
 });

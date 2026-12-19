@@ -222,6 +222,8 @@ export interface ViewAllMediaRow {
 export interface FetchMediaListOptions {
   type?: string | null;
   seriesOnly?: boolean;
+  /** 精确系列名（media_series.name）；与布尔 seriesOnly／series=true 互不混用。 */
+  seriesName?: string | null;
   creditRole?: string | null;
   status?: string | null;
   // 只保留仍有未上映内容的条目；与 status 同选时按“任一满足”合并。
