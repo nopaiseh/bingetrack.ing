@@ -21,7 +21,10 @@ export default function ConnectionsCharts({ result }: { result: Connections }) {
                   {entries.map((entry) => (
                     <li key={entry.id}>
                       <div className="taste-preference-label">
-                        <span un-text="fg">{entry.name}</span>
+                        <span un-text="fg">
+                          {entry.name}
+                          {entry.alternateName && <span un-text="sm fg-secondary">（{entry.alternateName}）</span>}
+                        </span>
                         <span un-text="sm fg-secondary">
                           {entry.average.toFixed(1)} 分 · {entry.count} 部
                         </span>

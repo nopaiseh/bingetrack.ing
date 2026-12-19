@@ -22,7 +22,13 @@ export const CONNECTION_ROLES = {
 } as const satisfies Record<TasteType, readonly { code: string; label: string }[]>;
 
 export type ConnectionWork = { id: string; status: string | null; rating: string | number | null };
-export type CreditLink = { media_item_id: string; role: string; personId: string; name: string };
+export type CreditLink = {
+  media_item_id: string;
+  role: string;
+  personId: string;
+  name: string;
+  alternateName?: string | null;
+};
 export type SeriesLink = { media_item_id: string; seriesId: string; name: string };
 
 export function completedScore(work: ConnectionWork): number | null {
@@ -40,13 +46,18 @@ export function buildConnections(
   const byId = new Map(works.map((work) => [work.id, work]));
   const roles = CONNECTION_ROLES[type];
   const people = roles.map(({ code, label }) => {
-    const groups = new Map<string, { name: string; scores: Map<string, number> }>();
+    const groups = new Map<string, { name: string; alternateName: string | null; scores: Map<string, number> }>();
     for (const link of credits) {
       if (link.role !== code || !link.personId || !link.name.trim()) continue;
       const work = byId.get(link.media_item_id);
       const score = work ? completedScore(work) : null;
       if (score == null) continue;
-      const group = groups.get(link.personId) ?? { name: link.name, scores: new Map() };
+      const alternateName = link.alternateName?.trim();
+      const group = groups.get(link.personId) ?? {
+        name: link.name,
+        alternateName: alternateName && alternateName !== link.name.trim() ? alternateName : null,
+        scores: new Map(),
+      };
       group.scores.set(link.media_item_id, score);
       groups.set(link.personId, group);
     }
@@ -55,6 +66,7 @@ export function buildConnections(
       .map(([id, group]) => ({
         id,
         name: group.name,
+        alternateName: group.alternateName,
         count: group.scores.size,
         average: [...group.scores.values()].reduce((sum, score) => sum + score, 0) / group.scores.size,
       }))

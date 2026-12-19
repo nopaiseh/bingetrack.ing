@@ -7,6 +7,7 @@ import {
   type ConnectionWork,
 } from "@/lib/functions/taste-connections";
 import ConnectionsCharts from "@/components/insights/ConnectionsCharts";
+import ConnectionsLoading from "@/app/insights/connections/loading";
 
 const works: ConnectionWork[] = [
   { id: "a", status: "watched", rating: 0 },
@@ -30,9 +31,37 @@ describe("taste connections", () => {
     );
     const result = buildConnections(works, credits, [], "movie");
     expect(result.people[0].entries).toEqual([]);
-    expect(result.people[1].entries).toEqual([{ id: "1", name: "同名", average: 6, count: 3 }]);
+    expect(result.people[1].entries).toEqual([{ id: "1", name: "同名", alternateName: null, average: 6, count: 3 }]);
     expect(completedScore({ ...works[0], rating: " " })).toBeNull();
     expect(completedScore({ ...works[0], rating: 11 })).toBeNull();
+  });
+
+  it("shows distinct people with their alternate names without duplicating the primary name", () => {
+    const credits = [
+      { personId: "1", alternateName: "第一位" },
+      { personId: "2", alternateName: "第二位" },
+      { personId: "3", alternateName: " 同名 " },
+      { personId: "4", alternateName: " " },
+    ].flatMap((person) =>
+      ["a", "b", "c"].map((media_item_id) => ({
+        ...person,
+        media_item_id,
+        role: "actor",
+        name: "同名",
+      })),
+    );
+    const result = buildConnections(works, credits, [], "movie");
+    expect(result.people[1].entries.map((entry) => entry.alternateName)).toEqual(["第一位", "第二位", null, null]);
+    render(<ConnectionsCharts result={result} />);
+    expect(screen.getByText("（第一位）")).toBeVisible();
+    expect(screen.getByText("（第二位）")).toBeVisible();
+    expect(screen.queryByText("（同名）")).not.toBeInTheDocument();
+  });
+
+  it("has a dedicated loading state for the connections route", () => {
+    render(<ConnectionsLoading />);
+    expect(screen.getByRole("status", { name: "正在加载人物与系列" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("正在加载品味分析")).not.toBeInTheDocument();
   });
 
   it("counts completed unrated works and excludes duplicate and unrecorded series members", () => {

@@ -14,7 +14,7 @@ import {
 } from "./taste-connections";
 import type { TasteType } from "./taste-profile";
 
-type NamedPerson = { id: string; name: string };
+type NamedPerson = { id: string; name: string; alternate_name: string | null };
 type NamedSeries = { name: string };
 function first<T>(value: T | T[] | null): T | undefined {
   return Array.isArray(value) ? value[0] : (value ?? undefined);
@@ -47,7 +47,7 @@ async function fetchConnections(type: TasteType) {
         ? readConnectionPages(async (offset, size) => {
             const { data, error } = await db
               .from("media_credits")
-              .select("media_item_id,role,people!inner(id,name)")
+              .select("media_item_id,role,people!inner(id,name,alternate_name)")
               .in("media_item_id", rated)
               .in("role", roles)
               .order("id")
@@ -73,7 +73,13 @@ async function fetchConnections(type: TasteType) {
     for (const row of creditRows) {
       const person = first(row.people as NamedPerson | NamedPerson[] | null);
       if (person)
-        credits.push({ media_item_id: row.media_item_id, role: row.role, personId: person.id, name: person.name });
+        credits.push({
+          media_item_id: row.media_item_id,
+          role: row.role,
+          personId: person.id,
+          name: person.name,
+          alternateName: person.alternate_name,
+        });
     }
     for (const row of seriesRows) {
       const series = first(row.media_series as NamedSeries | NamedSeries[] | null);
@@ -84,7 +90,7 @@ async function fetchConnections(type: TasteType) {
   return buildConnections(works, credits, memberships, type);
 }
 
-export const getCachedConnections = unstable_cache(fetchConnections, ["public-media-connections-v1"], {
+export const getCachedConnections = unstable_cache(fetchConnections, ["public-media-connections-v2"], {
   revalidate: 86400,
   tags: [MEDIA_TAG, MEDIA_LISTS_TAG, PERSON_TAG],
 });
