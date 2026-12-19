@@ -540,8 +540,9 @@ html {
     border: 1px solid var(--border);
   }
 
+  /* 用 background-color，避免简写清掉 <select> 的自定义箭头背景图。 */
   .surface-control {
-    background: var(--control-bg);
+    background-color: var(--control-bg);
     border: 1px solid var(--control-border);
     box-shadow: none;
     transition:
@@ -552,13 +553,13 @@ html {
 
   .surface-control:hover:not(:disabled) {
     border-color: var(--control-border-hover);
-    background: var(--control-bg-hover);
+    background-color: var(--control-bg-hover);
   }
 
   .surface-control:focus-within,
   .surface-control:focus {
     border-color: var(--accent);
-    background: var(--control-bg-focus);
+    background-color: var(--control-bg-focus);
     box-shadow:
       0 0 0 2px var(--canvas),
       0 0 0 4px var(--accent);
@@ -1353,7 +1354,6 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   width: 100%;
   min-width: 0;
   color-scheme: dark;
-  appearance: auto;
 }
 
 .season-compact-navigation select,
@@ -1363,6 +1363,11 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   padding: 0.5rem 0.75rem;
   border-radius: 0.75rem;
   font-size: 0.875rem;
+}
+
+/* 覆盖上方 padding 简写，为全站自定义箭头留出右侧空间。 */
+.season-compact-navigation select {
+  padding-right: 2.5rem;
 }
 
 .season-compact-navigation button {
