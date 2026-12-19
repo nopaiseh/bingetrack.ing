@@ -174,3 +174,23 @@ jobs:
             test-results/
           if-no-files-found: ignore
           retention-days: 7
+
+  # 汇总门禁：保持与 Branch Protection Required Check 名称一致，两个并行 Job 全绿才放行。
+  quality-gate:
+    name: Lint, types, build, unit, browser & database tests
+    needs: [checks, test]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Require all quality checks to succeed
+        env:
+          CHECKS_RESULT: ${{ needs.checks.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+        run: |
+          echo "checks=${CHECKS_RESULT} test=${TEST_RESULT}"
+          if [ "${CHECKS_RESULT}" != "success" ] || [ "${TEST_RESULT}" != "success" ]; then
+            echo "::error::One or more required quality jobs did not succeed."
+            exit 1
+          fi
