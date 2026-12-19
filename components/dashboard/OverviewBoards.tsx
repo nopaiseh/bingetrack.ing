@@ -1,13 +1,23 @@
 "use client";
 
 import type { ReactNode } from "react";
+import DashboardInsights from "@/components/dashboard/DashboardInsights";
 import MediaStatusCard from "@/components/dashboard/MediaStatusCard";
 import { getStatusSearchLink } from "@/components/dashboard/dashboard-links";
+import type { Summary } from "@/lib/types";
 import type { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import { WATCH_STATUSES } from "@/components/watch-status";
 
 /** 总览四格：电影／电视／音乐（首）／图书（本）；空类弱化并标「暂无收录」。 */
-export default function OverviewBoards({ stats, selectedYear }: { stats: DashboardStats; selectedYear: string }) {
+export default function OverviewBoards({
+  stats,
+  selectedYear,
+  summary = [],
+}: {
+  stats: DashboardStats;
+  selectedYear: string;
+  summary?: readonly Summary[];
+}) {
   const {
     watchedMovies,
     unwatchedMovies,
@@ -192,6 +202,7 @@ export default function OverviewBoards({ stats, selectedYear }: { stats: Dashboa
           )}
         </TypeBoardShell>
       </div>
+      <DashboardInsights stats={stats} summary={summary} selectedYear={selectedYear} />
     </div>
   );
 }
@@ -255,26 +266,23 @@ function ProgressFooter({
   unit: string;
   percent: number;
 }) {
-  const safeDone = Number.isFinite(done) ? done : 0;
-  const safeTotal = Number.isFinite(total) ? total : 0;
-  const safePercent = Number.isFinite(percent) ? percent : 0;
+  const safeDone = Number.isFinite(done) ? Math.max(0, done) : 0;
+  const safeTotal = Number.isFinite(total) ? Math.max(0, total) : 0;
+  const safePercent = Number.isFinite(percent) ? Math.max(0, Math.min(100, percent)) : 0;
   return (
-    <div un-flex="~ col" un-gap="2" un-m="t-auto">
-      <div un-flex="~" un-items="center" un-justify="between" un-text="xs fg-secondary" un-font="medium">
-        <span>{label}</span>
-        <span un-text="fg" un-font="mono">
+    <div className="dashboard-completion">
+      <span
+        className="dashboard-completion-ring"
+        aria-hidden="true"
+        style={{ background: `conic-gradient(var(--accent-light) ${safePercent}%, var(--surface-3) 0)` }}
+      />
+      <div un-min="w-0">
+        <p un-text="xs fg-secondary" un-font="medium">
+          {label}
+        </p>
+        <p un-text="sm fg" un-font="mono">
           {safeDone} / {safeTotal} {unit} · {safePercent}%
-        </span>
-      </div>
-      <div className="progress-track" un-overflow="hidden" un-w="full" un-h="2" un-rounded="full">
-        <div
-          className="progress-fill"
-          un-h="full"
-          un-rounded="full"
-          un-transition="all"
-          un-duration="500"
-          style={{ width: `${safePercent}%` }}
-        />
+        </p>
       </div>
     </div>
   );

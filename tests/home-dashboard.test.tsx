@@ -738,6 +738,9 @@ describe("HomeDashboard", () => {
     expect(musicStat?.parentElement).not.toHaveTextContent("5");
     expect(screen.getByLabelText("42")).toHaveAttribute("title", "42");
     expect(screen.getByLabelText("67")).toHaveTextContent("67");
+    const runtime = screen.getByRole("region", { name: "已看影视时长" });
+    expect(runtime).toHaveTextContent("1 小时 6 分钟");
+    expect(runtime).toHaveTextContent("全时段");
 
     await act(async () => {
       fireEvent.click(screen.getByText("year-2024"));
@@ -747,6 +750,9 @@ describe("HomeDashboard", () => {
     expect(intro).toHaveTextContent("2024 年度档案");
     expect(intro).toHaveTextContent("3");
     expect(intro).not.toHaveTextContent("67");
+    expect(runtime).toHaveTextContent("2024 年");
+    expect(runtime).not.toHaveTextContent("1 小时 6 分钟");
+    expect(runtime).toHaveTextContent("1 分钟");
     const musicStatYear = Array.from(intro.querySelectorAll("dt")).find((dt) => dt.textContent === "音乐");
     expect(musicStatYear?.parentElement).toHaveTextContent("8");
     expect(screen.getByLabelText("8")).toHaveAttribute("title", "8");
