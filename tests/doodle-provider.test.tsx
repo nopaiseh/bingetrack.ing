@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Brand from "@/components/Brand";
 import DoodleProvider from "@/components/doodles/DoodleProvider";
 import { FIXTURE_DOODLES } from "@/tests/helpers/doodle-fixtures";
+import { applyDoodleAccent, applyDoodlePalette } from "@/lib/doodles/brand-effects";
+import { DOODLES } from "@/lib/doodles/registry";
 
 let session: Map<string, string>;
 
@@ -16,6 +18,7 @@ beforeEach(() => {
   });
   window.history.replaceState({}, "", "/");
   document.documentElement.style.cssText = "";
+  document.documentElement.removeAttribute("data-doodle-boot");
 });
 
 afterEach(() => {
@@ -23,6 +26,52 @@ afterEach(() => {
 });
 
 describe("DoodleProvider preview wiring", () => {
+  it("adopts the parser-time theme without clearing or reapplying the color tokens", async () => {
+    const root = document.documentElement;
+    const christmas = DOODLES.find((doodle) => doodle.id === "christmas")!;
+    applyDoodleAccent(christmas.accent);
+    applyDoodlePalette(christmas.palette);
+    root.setAttribute("data-doodle-boot", "christmas");
+    window.history.replaceState({}, "", "/?doodle=off");
+    const setProperty = vi.spyOn(root.style, "setProperty");
+    try {
+      render(
+        <DoodleProvider>
+          <Brand variant="public" />
+        </DoodleProvider>,
+      );
+      await act(async () => {
+        await new Promise((resolve) => window.setTimeout(resolve, 20));
+      });
+      expect(root.style.getPropertyValue("--canvas")).toBe("#091410");
+      expect(root.style.getPropertyValue("--accent")).toBe("#FF5A6E");
+      expect(root).toHaveAttribute("data-doodle-decoration", "christmas");
+      expect(root).not.toHaveAttribute("data-doodle-boot");
+      expect(session.has("bingetrack-doodle-preview")).toBe(false);
+      expect(setProperty).not.toHaveBeenCalled();
+    } finally {
+      setProperty.mockRestore();
+    }
+  });
+
+  it("adopts an explicit off boot decision instead of resolving the preview again", async () => {
+    const root = document.documentElement;
+    root.setAttribute("data-doodle-boot", "off");
+    window.history.replaceState({}, "", "/?doodle=christmas");
+    render(
+      <DoodleProvider>
+        <Brand variant="public" />
+      </DoodleProvider>,
+    );
+    await act(async () => {
+      await new Promise((resolve) => window.setTimeout(resolve, 20));
+    });
+    expect(root).not.toHaveAttribute("data-doodle-boot");
+    expect(root).not.toHaveAttribute("data-doodle-decoration");
+    expect(root.style.getPropertyValue("--canvas")).toBe("");
+    expect(session.has("bingetrack-doodle-preview")).toBe(false);
+  });
+
   it("applies the Christmas palette and restores default tokens when unmounted", async () => {
     window.history.replaceState({}, "", "/?doodle=christmas");
     localStorage.setItem("bingetrack-theme", "lagoon");

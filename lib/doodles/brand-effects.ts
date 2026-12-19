@@ -2,17 +2,17 @@ import type { DoodleAccent, DoodleDefinition, DoodlePalette } from "@/lib/doodle
 import { isSafeFaviconPath } from "@/lib/doodles/safe-urls";
 import { DEFAULT_CANVAS, DEFAULT_FAVICONS, FAVICON_PNG_ID, FAVICON_SVG_ID } from "@/lib/themes";
 
-const ACCENT_STYLE_KEYS = [
-  "--accent",
-  "--accent-hover",
-  "--accent-light",
-  "--accent-dark",
-  "--accent-soft",
-  "--accent-border",
-  "--accent-border-hover",
-  "--accent-contrast",
-  "--on-accent",
-] as const;
+type DoodleStyles = Record<string, string | undefined>;
+
+function applyStyles(styles: DoodleStyles): void {
+  const root = document.documentElement.style;
+  for (const [key, value] of Object.entries(styles)) {
+    // On hydration the boot script has already set these exact values.
+    // Do not remove and re-add them, or restart CSS transitions.
+    if (value === undefined) root.removeProperty(key);
+    else if (root.getPropertyValue(key) !== value) root.setProperty(key, value);
+  }
+}
 
 function hexToRgba(color: string, alpha: number): string | null {
   const hex = color.trim();
@@ -37,61 +37,50 @@ function hexToRgba(color: string, alpha: number): string | null {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-/** Apply or clear doodle accent CSS variables on `:root`. */
-export function applyDoodleAccent(accent: DoodleAccent | undefined): void {
-  const root = document.documentElement.style;
-  for (const key of ACCENT_STYLE_KEYS) root.removeProperty(key);
-  if (!accent) return;
-
-  root.setProperty("--accent", accent.color);
-  if (accent.hover) root.setProperty("--accent-hover", accent.hover);
-  if (accent.light) root.setProperty("--accent-light", accent.light);
-  if (accent.dark) root.setProperty("--accent-dark", accent.dark);
-  if (accent.contrast) root.setProperty("--accent-contrast", accent.contrast);
-  if (accent.onAccent) root.setProperty("--on-accent", accent.onAccent);
-  if (accent.borderHover) root.setProperty("--accent-border-hover", accent.borderHover);
-
-  const soft = accent.soft ?? hexToRgba(accent.color, 0.16);
-  if (soft) root.setProperty("--accent-soft", soft);
-  const border = accent.border ?? hexToRgba(accent.color, 0.5);
-  if (border) root.setProperty("--accent-border", border);
-  if (!accent.borderHover && accent.hover) {
-    root.setProperty("--accent-border-hover", accent.hover);
-  }
+/** Pure token mapping shared by parser-time initialization and React. */
+export function getDoodleAccentStyles(accent: DoodleAccent | undefined): DoodleStyles {
+  const soft = accent ? (accent.soft ?? hexToRgba(accent.color, 0.16)) : null;
+  const border = accent ? (accent.border ?? hexToRgba(accent.color, 0.5)) : null;
+  return {
+    "--accent": accent?.color,
+    "--accent-hover": accent?.hover || undefined,
+    "--accent-light": accent?.light || undefined,
+    "--accent-dark": accent?.dark || undefined,
+    "--accent-soft": soft || undefined,
+    "--accent-border": border || undefined,
+    "--accent-border-hover": accent?.borderHover || accent?.hover || undefined,
+    "--accent-contrast": accent?.contrast || undefined,
+    "--on-accent": accent?.onAccent || undefined,
+  };
 }
 
-const PALETTE_STYLE_KEYS = [
-  "--canvas",
-  "--surface-panel",
-  "--surface-card",
-  "--surface-overlay",
-  "--surface-2",
-  "--surface-3",
-  "--border",
-  "--border-strong",
-  "--doodle-background",
-] as const;
+/** Apply or clear doodle accent CSS variables on `:root`. */
+export function applyDoodleAccent(accent: DoodleAccent | undefined): void {
+  applyStyles(getDoodleAccentStyles(accent));
+}
+
+/** Pure surface token mapping; keys with undefined values restore the default CSS. */
+export function getDoodlePaletteStyles(palette: DoodlePalette | undefined): DoodleStyles {
+  const glow = palette?.glow && hexToRgba(palette.glow, 0.09);
+  return {
+    "--canvas": palette?.canvas,
+    "--surface-panel": palette?.panel,
+    "--surface-card": palette?.panel,
+    "--surface-overlay": palette?.overlay,
+    "--surface-2": palette?.overlay,
+    "--surface-3": palette?.raised,
+    "--border": palette?.border,
+    "--border-strong": palette?.borderStrong,
+    "--doodle-background": glow
+      ? `radial-gradient(ellipse 60rem 30rem at 75% 0%, ${glow}, transparent 75%)`
+      : undefined,
+  };
+}
 
 /** Apply the seasonal dark surfaces and synchronize the browser status-bar color. */
 export function applyDoodlePalette(palette: DoodlePalette | undefined): void {
-  const root = document.documentElement.style;
-  for (const key of PALETTE_STYLE_KEYS) root.removeProperty(key);
+  applyStyles(getDoodlePaletteStyles(palette));
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette?.canvas ?? DEFAULT_CANVAS);
-  if (!palette) return;
-
-  root.setProperty("--canvas", palette.canvas);
-  root.setProperty("--surface-panel", palette.panel);
-  root.setProperty("--surface-card", palette.panel);
-  root.setProperty("--surface-overlay", palette.overlay);
-  root.setProperty("--surface-2", palette.overlay);
-  root.setProperty("--surface-3", palette.raised);
-  root.setProperty("--border", palette.border);
-  root.setProperty("--border-strong", palette.borderStrong);
-
-  const glow = palette.glow && hexToRgba(palette.glow, 0.09);
-  if (glow) {
-    root.setProperty("--doodle-background", `radial-gradient(ellipse 60rem 30rem at 75% 0%, ${glow}, transparent 75%)`);
-  }
 }
 
 /** Opt-in styling hook for in-code themes. Reset on off, expiry (next load) or unmount. */
@@ -105,9 +94,13 @@ export function applyDoodleDecorations(doodle: DoodleDefinition | null): void {
 }
 
 /** Prefer a safe seasonal favicon pair, otherwise restore the default brand. */
-export function applyDoodleFavicons(doodle: DoodleDefinition | null): void {
+export function getDoodleFavicons(doodle: DoodleDefinition | null) {
   const set = doodle?.favicons;
-  const icons = set && isSafeFaviconPath(set.svg) && isSafeFaviconPath(set.png) ? set : DEFAULT_FAVICONS;
+  return set && isSafeFaviconPath(set.svg) && isSafeFaviconPath(set.png) ? set : DEFAULT_FAVICONS;
+}
+
+export function applyDoodleFavicons(doodle: DoodleDefinition | null): void {
+  const icons = getDoodleFavicons(doodle);
   document.getElementById(FAVICON_SVG_ID)?.setAttribute("href", icons.svg);
   document.getElementById(FAVICON_PNG_ID)?.setAttribute("href", icons.png);
 }
