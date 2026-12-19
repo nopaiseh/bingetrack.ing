@@ -176,7 +176,8 @@ export default function MediaForm({
           {locked ? <input type="hidden" name="type" value={type} /> : null}
 
           <div className="edit-toolbar">
-            <div un-min="w-0">
+            {/* 方案 B：返回与操作按钮独占顶栏，标题再换行，避免长标题把按钮挤下去。 */}
+            <div className="edit-toolbar-nav">
               <div className="edit-back">
                 {parent ? (
                   <Link href={`/manage/media/${parent.id}?type=${parent.type}`}>← {parent.name}</Link>
@@ -184,6 +185,24 @@ export default function MediaForm({
                   <Link href={listBackHref}>← {listBackLabel}</Link>
                 )}
               </div>
+              <div className="edit-toolbar-actions">
+                {publicHref ? (
+                  <Link className="admin-button" href={publicHref}>
+                    {publicLabel}
+                  </Link>
+                ) : null}
+                <button type="button" onClick={discard} disabled={!dirty}>
+                  放弃更改
+                </button>
+                <button type="submit" className="admin-primary">
+                  {pending ? "正在保存…" : "保存"}
+                  <kbd className="edit-kbd" aria-hidden="true">
+                    ⌘S
+                  </kbd>
+                </button>
+              </div>
+            </div>
+            <div className="edit-toolbar-heading">
               <div className="edit-title-row">
                 <h1 className="admin-heading" un-break="words">
                   {heading}
@@ -192,27 +211,7 @@ export default function MediaForm({
                 {locked ? <span className="sr-only">媒体类型</span> : null}
                 {dirty ? <span className="edit-dirty">有未保存的更改</span> : null}
               </div>
-              {meta ? (
-                <p className="edit-hint" un-m="t-1">
-                  {meta}
-                </p>
-              ) : null}
-            </div>
-            <div className="edit-toolbar-actions">
-              {publicHref ? (
-                <Link className="admin-button" href={publicHref}>
-                  {publicLabel}
-                </Link>
-              ) : null}
-              <button type="button" onClick={discard} disabled={!dirty}>
-                放弃更改
-              </button>
-              <button type="submit" className="admin-primary">
-                {pending ? "正在保存…" : "保存"}
-                <kbd className="edit-kbd" aria-hidden="true">
-                  ⌘S
-                </kbd>
-              </button>
+              {meta ? <p className="edit-hint">{meta}</p> : null}
             </div>
           </div>
 
