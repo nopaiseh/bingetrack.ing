@@ -90,6 +90,16 @@ export default async function InsightsPage({
       >
         人物与系列 →
       </Link>
+      <Link
+        href={year ? `/insights/wrapped?year=${year}` : "/insights/wrapped"}
+        prefetch={false}
+        className="surface-control focus-ring taste-submit"
+        un-inline-flex="~"
+        un-items="center"
+        un-self="start"
+      >
+        Bingetrack Wrapped →
+      </Link>
       {profile ? (
         <TasteCharts profile={profile} allTime={!year} />
       ) : (
