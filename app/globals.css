@@ -1634,11 +1634,13 @@ a.surface-recessed {
 .dashboard-insights {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
   gap: 1rem;
 }
 
 .dashboard-insight-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   min-width: 0;
   padding: 1.25rem;
   border-radius: 1.5rem;
@@ -1729,6 +1731,12 @@ a.surface-recessed {
   }
   .dashboard-insight-panel {
     padding: 1.5rem;
+  }
+  /* 桌面并排时填满等高卡片，少行一侧把多余纵向空间均匀分到行间距。 */
+  .dashboard-chart-list,
+  .dashboard-rating-list {
+    flex: 1;
+    align-content: space-evenly;
   }
   .dashboard-activity-metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
