@@ -33,6 +33,14 @@ export default function DashboardYearPicker({
     [query, years],
   );
 
+  const activeOption = isOpen && listPosition != null && activeIndex >= 0 && activeIndex < options.length;
+
+  function closeList() {
+    setIsOpen(false);
+    setQuery("");
+    setActiveIndex(-1);
+  }
+
   useEffect(
     /* 注册点击外部关闭的监听，并在卸载时清理。 */ () => {
       /** 点击选择框外部时关闭列表，清空查询和键盘定位状态。 */
@@ -80,7 +88,7 @@ export default function DashboardYearPicker({
   return (
     <div un-relative="~" ref={pickerRef}>
       <label
-        className="surface-control group"
+        className="surface-control group dashboard-year-control"
         un-flex="~"
         un-items="center"
         un-gap="2"
@@ -110,8 +118,9 @@ export default function DashboardYearPicker({
             }
           }
           onFocus={/* 输入框获得焦点时展开年份列表。 */ () => setIsOpen(true)}
+          onBlur={closeList}
           onKeyDown={
-            /* 用上下键定位年份、回车确认；Escape 关闭列表、清空查询并移开焦点。 */ (event) => {
+            /* 用上下键定位年份、回车确认；Escape 关闭列表、清空查询并保留焦点。 */ (event) => {
               if (event.key === "ArrowDown") {
                 event.preventDefault();
                 setIsOpen(true);
@@ -120,15 +129,14 @@ export default function DashboardYearPicker({
                 );
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
-                setActiveIndex(/* 向上移动一项，最少停在首个候选年份。 */ (index) => Math.max(index - 1, 0));
+                setIsOpen(true);
+                setActiveIndex((index) => (options.length ? Math.max(index - 1, 0) : -1));
               } else if (event.key === "Enter" && activeIndex >= 0 && options[activeIndex]) {
                 event.preventDefault();
                 selectYear(options[activeIndex]);
               } else if (event.key === "Escape") {
-                setIsOpen(false);
-                setQuery("");
-                setActiveIndex(-1);
-                event.currentTarget.blur();
+                event.preventDefault();
+                closeList();
               }
             }
           }
@@ -138,13 +146,12 @@ export default function DashboardYearPicker({
           aria-expanded={isOpen}
           aria-controls={isOpen ? "dashboard-year-options" : undefined}
           aria-autocomplete="list"
-          aria-activedescendant={activeIndex >= 0 ? `dashboard-year-option-${activeIndex}` : undefined}
-          className="bg-transparent"
+          aria-activedescendant={activeOption ? `dashboard-year-option-${activeIndex}` : undefined}
+          className="bg-transparent dashboard-year-input"
           un-w="full"
           un-text="sm white"
           un-outline="hidden"
           un-cursor="pointer"
-          un-placeholder="text-fg-subtle"
         />
         <span
           className={`i-material-symbols-expand-more-rounded inline-block size-3 text-fg-subtle transition-transform duration-300 ${isOpen ? "rotate-180 text-white" : "group-hover:text-white"}`}
@@ -184,6 +191,8 @@ export default function DashboardYearPicker({
                       key={year}
                       type="button"
                       role="option"
+                      tabIndex={-1}
+                      onMouseDown={(event) => event.preventDefault()}
                       aria-selected={selectedYear === year}
                       onMouseEnter={/* 将鼠标指向的年份设为当前活动选项。 */ () => setActiveIndex(index)}
                       onClick={/* 确认点击的年份并关闭选择列表。 */ () => selectYear(year)}
@@ -196,7 +205,13 @@ export default function DashboardYearPicker({
                   ),
                 )
               ) : (
-                <div un-p="x-5 y-4" un-text="center sm fg-subtle">
+                <div
+                  role="option"
+                  aria-disabled="true"
+                  aria-selected="false"
+                  un-p="x-5 y-4"
+                  un-text="center sm fg-subtle"
+                >
                   无结果
                 </div>
               )}

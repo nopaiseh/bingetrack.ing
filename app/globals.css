@@ -907,6 +907,17 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   outline-offset: 3px;
 }
 
+/* 年份组合框的输入无独立边框，焦点环包住整个控制器。 */
+.dashboard-year-control:focus-within {
+  outline: 2px solid var(--accent-light);
+  outline-offset: 2px;
+}
+
+.dashboard-year-input::placeholder {
+  color: var(--fg-3);
+  opacity: 1;
+}
+
 /* 紧凑键盘焦点环（偏移 2px）；保持未分层以覆盖上方 :where(...) 的 3px 默认偏移。 */
 .focus-ring:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.7);
