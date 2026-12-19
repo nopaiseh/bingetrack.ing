@@ -130,6 +130,7 @@ export async function loadAlbumDetail(id: string): Promise<DetailFetchResult<Alb
     }
     if (ownershipResult.error) {
       reportHandledError(`Failed to fetch ownership for album ${id}:`, ownershipResult.error);
+      seriesDegraded = true;
     }
     if (tracksResult.error) {
       console.error(`Failed to fetch album tracks for ${id}:`, tracksResult.error);
@@ -168,34 +169,53 @@ export async function loadAlbumDetail(id: string): Promise<DetailFetchResult<Alb
       genresByTrack.set(trackId, []);
     }
 
-    if (trackIds.length > 0) {
-      const [creditsResult, genresResult] = await Promise.all([
-        // 多曲目 × 多角色可能超过 PostgREST 1000 行上限，翻页读完。
-        fetchAllPages<CreditJoinRow>((from, to) =>
-          db
-            .from("media_credits")
-            .select("media_item_id,role,credit_order,people(name)")
-            .in("media_item_id", trackIds)
-            .in("role", ["artist", "lyricist", "composer"])
-            .order("media_item_id", { ascending: true })
-            .order("credit_order", { ascending: true, nullsFirst: false })
-            .order("role", { ascending: true })
-            .order("person_id", { ascending: true })
-            .range(from, to),
-        ),
-        fetchAllPages<GenreJoinRow>((from, to) =>
-          db
-            .from("media_genres")
-            .select("media_item_id,genres(name)")
-            .in("media_item_id", trackIds)
-            .order("media_item_id", { ascending: true })
-            .order("genre_id", { ascending: true })
-            .range(from, to),
-        ),
-      ]);
+    // 曲目演职员／类型与同系列查询都只依赖第一波结果，并行执行以减少串行往返。
+    const [trackExtras, relatedGroups] = await Promise.all([
+      trackIds.length > 0
+        ? Promise.all([
+            // 多曲目 × 多角色可能超过 PostgREST 1000 行上限，翻页读完。
+            fetchAllPages<CreditJoinRow>((from, to) =>
+              db
+                .from("media_credits")
+                .select("media_item_id,role,credit_order,people(name)")
+                .in("media_item_id", trackIds)
+                .in("role", ["artist", "lyricist", "composer"])
+                .order("media_item_id", { ascending: true })
+                .order("credit_order", { ascending: true, nullsFirst: false })
+                .order("role", { ascending: true })
+                .order("person_id", { ascending: true })
+                .range(from, to),
+            ),
+            fetchAllPages<GenreJoinRow>((from, to) =>
+              db
+                .from("media_genres")
+                .select("media_item_id,genres(name)")
+                .in("media_item_id", trackIds)
+                .order("media_item_id", { ascending: true })
+                .order("genre_id", { ascending: true })
+                .range(from, to),
+            ),
+          ])
+        : Promise.resolve(null),
+      // 复用影视／图书的 loadRelatedBySeries；同系列查询失败标记 seriesDegraded。
+      Promise.all(
+        memberships.map(async (membership): Promise<AlbumSeriesMembership> => {
+          const related = await loadRelatedBySeries(membership.name, id);
+          if (related.seriesDegraded) seriesDegraded = true;
+          return {
+            name: membership.name,
+            position: membership.position,
+            items: related.value,
+          };
+        }),
+      ),
+    ]);
 
+    if (trackExtras) {
+      const [creditsResult, genresResult] = trackExtras;
       if (creditsResult.error) {
         reportHandledError(`Failed to fetch track credits for album ${id}:`, creditsResult.error);
+        seriesDegraded = true;
       } else {
         for (const row of creditsResult.data ?? []) {
           const bucket = creditsByTrack.get(row.media_item_id);
@@ -209,6 +229,7 @@ export async function loadAlbumDetail(id: string): Promise<DetailFetchResult<Alb
 
       if (genresResult.error) {
         reportHandledError(`Failed to fetch track genres for album ${id}:`, genresResult.error);
+        seriesDegraded = true;
       } else {
         for (const row of genresResult.data ?? []) {
           const bucket = genresByTrack.get(row.media_item_id);
@@ -239,19 +260,6 @@ export async function loadAlbumDetail(id: string): Promise<DetailFetchResult<Alb
         rating,
       };
     });
-
-    // 复用影视／图书的 loadRelatedBySeries；同系列查询失败标记 seriesDegraded。
-    const relatedGroups = await Promise.all(
-      memberships.map(async (membership): Promise<AlbumSeriesMembership> => {
-        const related = await loadRelatedBySeries(membership.name, id);
-        if (related.seriesDegraded) seriesDegraded = true;
-        return {
-          name: membership.name,
-          position: membership.position,
-          items: related.value,
-        };
-      }),
-    );
 
     return {
       value: {

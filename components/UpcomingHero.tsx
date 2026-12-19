@@ -5,7 +5,8 @@ import Image from "next/image";
 import HoverPrefetchLink from "@/components/HoverPrefetchLink";
 import LetterTile from "@/components/LetterTile";
 import type { UpcomingRelease } from "@/lib/types";
-import { daysUntil, pickUpcoming, sgtDateKey } from "@/lib/upcoming";
+import { useSgtToday } from "@/hooks/useSgtToday";
+import { daysUntil, pickUpcoming } from "@/lib/upcoming";
 
 interface UpcomingHeroProps {
   items: UpcomingRelease[];
@@ -21,21 +22,6 @@ const KIND_LABELS: Record<UpcomingRelease["kind"], { badge: string; verb: string
   movie: { badge: "即将上映", verb: "上映", cta: "查看影片" },
   episode: { badge: "即将播出", verb: "播出", cta: "查看本季" },
 };
-
-/** 每分钟检查一次日期，并在页面重新可见时立即检查，让跨过午夜的页面自动刷新倒计时。 */
-function subscribeToToday(onChange: () => void) {
-  const timer = window.setInterval(onChange, 60_000);
-  document.addEventListener("visibilitychange", onChange);
-  return () => {
-    window.clearInterval(timer);
-    document.removeEventListener("visibilitychange", onChange);
-  };
-}
-
-/** 读取新加坡当天的日期键。 */
-function getToday() {
-  return sgtDateKey();
-}
 
 /** 订阅系统“减少动态效果”偏好。 */
 function subscribeToReducedMotion(onChange: () => void) {
@@ -87,7 +73,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
   const [interacting, setInteracting] = useState(false);
   // 记录触摸起点，用于手机上左右滑动切换。
   const touchStartX = useRef<number | null>(null);
-  const today = useSyncExternalStore(subscribeToToday, getToday, () => renderedOn ?? getToday());
+  const today = useSgtToday(renderedOn);
   const reducedMotion = useSyncExternalStore(subscribeToReducedMotion, getReducedMotion, () => false);
   const hidden = useSyncExternalStore(subscribeToVisibility, getHidden, () => false);
 
@@ -388,7 +374,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                     type="button"
                     onClick={() => setUserPaused((paused) => !paused)}
                     aria-label={userPaused ? "继续自动切换" : "暂停自动切换"}
-                    className="focus-ring"
+                    className="focus-ring tap-target-expand"
                     un-flex="~"
                     un-items="center"
                     un-justify="center"
@@ -418,7 +404,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                         aria-label={`切换展台为 ${media.title}（${dayLabel}）`}
                         aria-current={isActive ? "true" : undefined}
                         onClick={() => setSelectedId(media.id)}
-                        className="group focus-ring upcoming-hero-progress-button"
+                        className="group focus-ring tap-target-expand upcoming-hero-progress-button"
                         un-flex="~"
                         un-items="center"
                         un-rounded="xs"
@@ -438,7 +424,6 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
                                 un-left="0"
                                 un-bg="[var(--accent)]"
                                 un-rounded="full"
-                                un-shadow="[0_0_8px_var(--accent-glow)]"
                                 style={{
                                   animationDuration: `${ROTATE_SECONDS}s`,
                                   animationPlayState: rotationPaused ? "paused" : "running",

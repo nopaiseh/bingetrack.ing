@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { fetchSessionStatus, fetchSessionStatusWithRetry } from "@/lib/auth/session-status";
 

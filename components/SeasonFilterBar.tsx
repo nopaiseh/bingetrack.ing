@@ -34,7 +34,9 @@ function scrollFilterBar(el: HTMLElement, direction: "left" | "right") {
  */
 export default function SeasonFilterBar({ chips, trailing, measureKey }: SeasonFilterBarProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const { canScrollLeft, canScrollRight } = useHorizontalScrollEdges(scrollerRef, measureKey ?? "");
+  const { canScrollLeft, canScrollRight } = useHorizontalScrollEdges(scrollerRef, measureKey ?? "", {
+    observeChildren: true,
+  });
 
   const onScrollerKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;

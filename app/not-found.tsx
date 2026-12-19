@@ -1,14 +1,14 @@
-import { BackLink } from "@/components/MediaBackLink";
+import { BackLink } from "@/components/BackLink";
 
 /** 展示未找到页面提示，并提供返回首页的入口。 */
 export default function NotFound() {
   return (
     <div
-      un-flex="~ col"
+      un-flex="~ 1 col"
       un-items="center"
       un-justify="center"
       un-w="full"
-      un-min="h-screen"
+      un-min="h-[70vh]"
       un-text="white"
       un-bg="[var(--canvas)]"
     >

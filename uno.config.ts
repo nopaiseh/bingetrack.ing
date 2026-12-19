@@ -22,7 +22,7 @@ export default defineConfig({
     },
     // 与 app/globals.css 的 --font-sans / --font-mono 保持一致
     font: {
-      sans: 'var(--font-geist), "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans", ui-sans-serif, system-ui, sans-serif',
+      sans: 'var(--font-geist), "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif',
       mono: 'var(--font-geist-mono), "Noto Sans Mono CJK SC", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
       // 勿写成 var(--font-display)：Wind4 会输出自引用循环
       display: "var(--font-sans)",
@@ -33,12 +33,12 @@ export default defineConfig({
     },
     colors: {
       ...wind3Colors,
-      // 实色文字，不跟背景透明度复合。fg-3 在 surface 上约 6.3:1。
+      // 与 app/globals.css 的 --fg* 保持单一来源。fg-3 在 surface 上约 6.3:1。
       fg: {
-        DEFAULT: "#f5f2f7",
-        secondary: "#c9c0d1",
-        muted: "#a197ab",
-        subtle: "#a197ab",
+        DEFAULT: "var(--fg)",
+        secondary: "var(--fg-2)",
+        muted: "var(--fg-3)",
+        subtle: "var(--fg-3)",
         faint: "rgb(255 255 255 / 0.3)", // 仅装饰性占位图标，不可用于文字
       },
     },

@@ -19,22 +19,13 @@ import {
 } from "@/components/dashboard/dashboard-url";
 import { TAB_TOP_MEDIA_TYPES, topMediaCacheKey, type TopMediaType } from "@/components/dashboard/top-media-fetch";
 import type { MediaCard, MediaDistributions, Summary, UpcomingRelease } from "@/lib/types";
-import { pickUpcoming, sgtDateKey } from "@/lib/upcoming";
+import { useSgtToday } from "@/hooks/useSgtToday";
+import { pickUpcoming } from "@/lib/upcoming";
 
 // 与 UpcomingHero 的轮播上限一致，用来判断展台是否真的会渲染。
 const UPCOMING_HERO_MAX_ITEMS = 10;
 
 const TOP_MEDIA_ERROR_MESSAGE = "年度精选暂时无法加载，请稍后重试。";
-
-/** 每分钟与可见性变化时刷新新加坡日期，与展台跨午夜行为对齐。 */
-function subscribeToToday(onChange: () => void) {
-  const timer = window.setInterval(onChange, 60_000);
-  document.addEventListener("visibilitychange", onChange);
-  return () => {
-    window.clearInterval(timer);
-    document.removeEventListener("visibilitychange", onChange);
-  };
-}
 
 /** 根据年份和总览、电影、电视节目、音乐、图书标签组织统计、分布及榜单；按当前标签按需加载年度榜单。 */
 export default function HomeDashboard({
@@ -64,7 +55,7 @@ export default function HomeDashboard({
 }) {
   const tabs = TABS;
   const tabIds = TAB_IDS;
-  const today = useSyncExternalStore(subscribeToToday, sgtDateKey, () => renderedOn ?? sgtDateKey());
+  const today = useSgtToday(renderedOn);
 
   // 从查询串派生当前视图与年份；无效值回退为总览与全时段。
   const searchParams = new URLSearchParams(useSyncExternalStore(subscribeToUrl, getUrlSnapshot, getServerUrlSnapshot));

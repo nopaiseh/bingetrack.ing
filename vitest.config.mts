@@ -8,11 +8,39 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
     globals: true,
-    setupFiles: ["./tests/setup.ts"],
-    include: ["tests/**/*.test.{ts,tsx}"],
     restoreMocks: true,
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["tests/**/*.test.ts"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "dom",
+          environment: "jsdom",
+          pool: "vmThreads",
+          setupFiles: ["./tests/setup.ts"],
+          include: ["tests/**/*.test.tsx"],
+          exclude: ["tests/auth-confirm-page.test.tsx"],
+        },
+      },
+      {
+        // auth-confirm-page.test.tsx 需要重定义 window.location，在 vmThreads 中该属性不可配置，单独走默认 forks 池。
+        extends: true,
+        test: {
+          name: "dom-forks",
+          environment: "jsdom",
+          setupFiles: ["./tests/setup.ts"],
+          include: ["tests/auth-confirm-page.test.tsx"],
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       reporter: ["text"],

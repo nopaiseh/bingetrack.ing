@@ -18,7 +18,7 @@ export default function DashboardYearPicker({
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [listPosition, setListPosition] = useState<{ top: number; right: number } | null>(null);
+  const [listPosition, setListPosition] = useState<{ top?: number; bottom?: number; right: number } | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const options = useMemo(
@@ -61,10 +61,18 @@ export default function DashboardYearPicker({
   useLayoutEffect(
     /* 展开时把列表定位到触发器下方，并随滚动与缩放同步。 */ () => {
       if (!isOpen) return;
-      /** 读取触发器位置，换算为视口右对齐的固定定位坐标。 */
+      /** 读取触发器位置，换算为视口右对齐的固定定位坐标；下方空间不足时向上翻转。 */
       function updatePosition() {
         const rect = pickerRef.current?.getBoundingClientRect();
-        if (rect) setListPosition({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
+        if (!rect) return;
+        const right = window.innerWidth - rect.right;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const estimatedHeight = 272;
+        if (spaceBelow < estimatedHeight && rect.top > spaceBelow) {
+          setListPosition({ bottom: window.innerHeight - rect.top + 8, right });
+        } else {
+          setListPosition({ top: rect.bottom + 8, right });
+        }
       }
       updatePosition();
       window.addEventListener("resize", updatePosition);
@@ -167,11 +175,11 @@ export default function DashboardYearPicker({
             ref={listRef}
             className="surface-overlay"
             un-fixed="~"
-            un-z="50"
+            un-z="[var(--z-popover,60)]"
             un-overflow="hidden"
             un-w="36"
             un-rounded="2xl"
-            style={{ top: listPosition.top, right: listPosition.right }}
+            style={{ top: listPosition.top, bottom: listPosition.bottom, right: listPosition.right }}
           >
             <div
               id="dashboard-year-options"

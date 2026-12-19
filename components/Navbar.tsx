@@ -181,7 +181,7 @@ export default function Navbar() {
                   un-duration="500"
                   un-ease="out"
                   un-lg="focus:w-56"
-                  un-placeholder="white/50"
+                  un-placeholder="[var(--fg-3)]"
                 />
                 <kbd
                   className="text-[10px]"

@@ -15,10 +15,10 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Lint, types, build, unit, browser & database tests
+  checks:
+    name: Lint, types & unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
 
     steps:
       - name: Check out repository
@@ -32,26 +32,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
-
-      # Apt mirrors on the runner sometimes never resolve. Try the full install once,
-      # then fall back to the browser binary so lint and unit tests can still run.
-      - name: Install Chromium
-        run: |
-          set +e
-          timeout --kill-after=15s 90s npx playwright install --with-deps chromium
-          code=$?
-          if [ "$code" -ne 0 ]; then
-            echo "Dependency install failed (exit ${code}); installing the browser only"
-            sudo pkill -9 -f apt-get || true
-            sudo pkill -9 -f dpkg || true
-            sleep 2
-            npx playwright install chromium
-            code=$?
-          fi
-          exit "$code"
 
       - name: Check formatting (Prettier)
         run: npm run format:check
@@ -69,14 +49,69 @@ jobs:
       - name: Test units and components (Vitest coverage)
         run: npm run test:coverage
 
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+  test:
+    name: Build, browser & database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # Apt mirrors on the runner sometimes never resolve. Try installing system deps with a timeout,
+      # and only download the browser binary on cache miss.
+      - name: Install Chromium
+        run: |
+          set +e
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            timeout --kill-after=15s 90s npx playwright install-deps chromium
+            code=$?
+            if [ "$code" -ne 0 ]; then
+              echo "System dependency install failed (exit ${code}); continuing with cached Chromium binary"
+              sudo pkill -9 -f apt-get || true
+              sudo pkill -9 -f dpkg || true
+            fi
+            exit 0
+          fi
+          timeout --kill-after=15s 90s npx playwright install --with-deps chromium
+          code=$?
+          if [ "$code" -ne 0 ]; then
+            echo "Dependency install failed (exit ${code}); installing the browser only"
+            sudo pkill -9 -f apt-get || true
+            sudo pkill -9 -f dpkg || true
+            sleep 2
+            npx playwright install chromium
+            code=$?
+          fi
+          exit "$code"
+
       - name: Set up Supabase CLI
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 2.115.0
 
-      # supabase start 会按顺序应用 supabase/migrations/，同时验证迁移可从零重建。
+      # supabase start 会按顺序应用 supabase/migrations/，同时验证迁移可从零重建；排除 E2E／pgTAP 不用的服务以加速启动。
       - name: Start local Supabase and apply migrations
-        run: supabase start
+        run: supabase start -x studio,realtime,storage-api,imgproxy,edge-runtime,logflare,vector
 
       - name: Load deterministic browser-test data
         env:
@@ -98,6 +133,14 @@ jobs:
 
       - name: Validate application environment
         run: npm run env:check
+
+      - name: Cache Next.js build
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'lib/**', 'hooks/**', 'uno.config.ts', 'next.config.ts') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Verify production build (Next.js)
         run: npm run build

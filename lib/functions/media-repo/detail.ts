@@ -8,7 +8,31 @@ import { reportHandledError } from "@/lib/report-error";
 import { nextUnwatchedEpisodeNumber } from "@/lib/season-browse";
 import type { DetailFetchResult } from "@/lib/functions/cache-degrade";
 import { skipFullRouteCacheForSeriesDegrade, throwIfSeriesDegraded } from "@/lib/functions/cache-degrade";
-import { MEDIA_CARD_COLUMNS, MediaRepositoryError, firstRelated, formatYearRange } from "./shared";
+import { MEDIA_CARD_COLUMNS, MEDIA_CARD_VIEW, MediaRepositoryError, firstRelated, formatYearRange } from "./shared";
+
+export type BookMeta = {
+  publisher: string | null;
+  pageCount: number | null;
+};
+
+/** 读取 books 表上的可空出版社／页数；查不到行返回空值。 */
+export async function getBookMeta(id: string): Promise<BookMeta> {
+  if (!isMediaId(id)) return { publisher: null, pageCount: null };
+
+  return withRetry(async () => {
+    const db = getSupabasePublicServer();
+    const { data, error } = await db.from("books").select("page_count,publisher").eq("media_item_id", id).maybeSingle();
+    if (error) {
+      console.error(`Failed to fetch book meta for id ${id}:`, error);
+      throw new MediaRepositoryError("fetch book meta", error);
+    }
+    if (!data) return { publisher: null, pageCount: null };
+    return {
+      publisher: data.publisher ?? null,
+      pageCount: data.page_count != null ? Number(data.page_count) : null,
+    };
+  });
+}
 
 /**
  * 详情读取完整视图；找不到记录返回 null，硬失败抛错。
@@ -20,20 +44,21 @@ export async function loadMediaById(id: string): Promise<DetailFetchResult<Media
   return withRetry(async () => {
     const db = getSupabasePublicServer();
 
-    const { data: viewData, error: viewError } = await db.from("v_all_media").select("*").eq("id", id).maybeSingle();
+    const [{ data: viewData, error: viewError }, { data: seriesData, error: seriesError }] = await Promise.all([
+      db.from("v_all_media").select("*").eq("id", id).maybeSingle(),
+      // 视图未提供作品所属系列，并行读取关联表；映射函数会将系列名称排序后展示。
+      db
+        .from("media_item_series")
+        .select("position, media_series(name)")
+        .eq("media_item_id", id)
+        .order("position", { ascending: true, nullsFirst: false }),
+    ]);
 
     if (viewError) {
       console.error(`Failed to fetch media details for id ${id}:`, viewError);
       throw new MediaRepositoryError("fetch media details", viewError);
     }
     if (!viewData) return { value: null, seriesDegraded: false };
-
-    // 视图未提供作品所属系列，额外读取关联表；映射函数会将系列名称排序后展示。
-    const { data: seriesData, error: seriesError } = await db
-      .from("media_item_series")
-      .select("position, media_series(name)")
-      .eq("media_item_id", id)
-      .order("position", { ascending: true, nullsFirst: false });
 
     let seriesDegraded = false;
     if (seriesError) {
@@ -125,7 +150,7 @@ export async function loadRelatedBySeries(
     );
 
     const { data, error } = await db
-      .from("v_all_media")
+      .from(MEDIA_CARD_VIEW)
       .select(MEDIA_CARD_COLUMNS)
       .in("id", relatedIds)
       .order("sort_date", { ascending: true, nullsFirst: false })

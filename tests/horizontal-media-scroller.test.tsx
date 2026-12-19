@@ -29,7 +29,7 @@ describe("HorizontalMediaScroller", () => {
     expect(heading.closest("div")!.parentElement!).not.toHaveClass("mb-3");
     const viewAll = screen.getByRole("link", { name: /查看全部/ });
     expect(viewAll).toHaveAttribute("href", "/shows");
-    expect(viewAll).toHaveClass("min-h-6");
+    expect(viewAll).toHaveClass("min-h-10");
     const scroller = screen.getByRole("group", { name: "我已看列表" });
     expect(scroller).toHaveAttribute("tabindex", "0");
     expect(scroller).toHaveAttribute("aria-label", "我已看列表");

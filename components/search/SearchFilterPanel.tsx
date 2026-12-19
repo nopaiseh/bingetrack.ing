@@ -133,7 +133,7 @@ export default function SearchFilterPanel({
         <div
           id="search-filters"
           hidden={!advancedVisible}
-          className={advancedVisible ? "flex flex-col origin-top animate-in slide-in-from-top-2 fade-in" : "hidden"}
+          className={advancedVisible ? "flex flex-col origin-top animate-fade-in" : "hidden"}
         >
           {advancedCategories.map(
             /* 渲染高级分类选项。 */ (category) => (

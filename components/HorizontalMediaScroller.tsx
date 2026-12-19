@@ -107,7 +107,7 @@ export default function HorizontalMediaScroller({
           viewAllLink ? (
             <HoverPrefetchLink
               href={viewAllLink}
-              className="focus-ring inline-flex min-h-6 items-center rounded-xs text-sm uppercase tracking-wider text-fg-secondary transition-all duration-300 hover:text-[var(--accent-hover)]"
+              className="focus-ring inline-flex min-h-10 items-center rounded-xs text-sm uppercase tracking-wider text-fg-secondary transition-all duration-300 hover:text-[var(--accent-hover)]"
             >
               查看全部 &rarr;
             </HoverPrefetchLink>

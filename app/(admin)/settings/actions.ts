@@ -40,7 +40,7 @@ export async function createAgentLoginLink(): Promise<AgentLinkResult> {
   const { user } = await requireOwner();
   const email = user.email?.trim() || process.env.OWNER_EMAIL?.trim();
   if (!email) {
-    return { error: "请先在服务端环境变量中配置 SUPABASE_SECRET_KEY。" };
+    return { error: "请先在服务端环境变量中配置 OWNER_EMAIL。" };
   }
 
   try {
@@ -93,9 +93,9 @@ export async function finishPasskeyRegistration(input: {
   challengeId: string;
   credential: unknown;
 }): Promise<PasskeyKeysResult> {
-  const challengeId = typeof input.challengeId === "string" ? input.challengeId.trim() : "";
-  if (!challengeId || input.credential == null) return { error: "注册参数无效。" };
   const { db } = await requireOwner();
+  const challengeId = typeof input?.challengeId === "string" ? input.challengeId.trim() : "";
+  if (!challengeId || input?.credential == null) return { error: "注册参数无效。" };
   try {
     const { error } = await db.auth.passkey.verifyRegistration({
       challengeId,
@@ -110,12 +110,11 @@ export async function finishPasskeyRegistration(input: {
 
 /** 重命名本人凭证；名称 1–120 字符。 */
 export async function renamePasskey(input: { passkeyId: string; friendlyName: string }): Promise<PasskeyKeysResult> {
-  const passkeyId = typeof input.passkeyId === "string" ? input.passkeyId.trim() : "";
-  const friendlyName = typeof input.friendlyName === "string" ? input.friendlyName.trim() : "";
+  const { db } = await requireOwner();
+  const passkeyId = typeof input?.passkeyId === "string" ? input.passkeyId.trim() : "";
+  const friendlyName = typeof input?.friendlyName === "string" ? input.friendlyName.trim() : "";
   if (!passkeyId) return { error: "凭证无效。" };
   if (!friendlyName || friendlyName.length > 120) return { error: "凭证名称应为 1–120 个字符。" };
-
-  const { db } = await requireOwner();
   try {
     const owned = await db.auth.passkey.list();
     if (owned.error) return { error: "无法读取凭证，请重试。" };
@@ -151,11 +150,10 @@ export async function deletePasskeyAfterReauth(input: {
   credential: unknown;
   passkeyId: string;
 }): Promise<PasskeyKeysResult> {
-  const challengeId = typeof input.challengeId === "string" ? input.challengeId.trim() : "";
-  const passkeyId = typeof input.passkeyId === "string" ? input.passkeyId.trim() : "";
-  if (!challengeId || !passkeyId || input.credential == null) return { error: "删除参数无效。" };
-
   const { db, user } = await requireOwner();
+  const challengeId = typeof input?.challengeId === "string" ? input.challengeId.trim() : "";
+  const passkeyId = typeof input?.passkeyId === "string" ? input.passkeyId.trim() : "";
+  if (!challengeId || !passkeyId || input?.credential == null) return { error: "删除参数无效。" };
   try {
     const verified = await db.auth.passkey.verifyAuthentication({
       challengeId,

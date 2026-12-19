@@ -1,14 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
 import HoverPrefetchLink from "@/components/HoverPrefetchLink";
 import HorizontalMediaScroller, {
   HORIZONTAL_MEDIA_CARD_CLASS,
   HORIZONTAL_MEDIA_SCROLL_BTN_TOP_POSTER,
 } from "@/components/HorizontalMediaScroller";
-import LetterTile from "@/components/LetterTile";
-import { RAIL_POSTER_SIZES } from "@/lib/poster-image-sizes";
+import { RailCardTitle, RailCover, RailProgressBar } from "@/components/ContinueRailShared";
 
 /**
  * 首页「继续观看」卡片。只保留展示需要的字段。
@@ -77,54 +74,6 @@ export function continueWatchingHref(item: Pick<ContinueWatchingCard, "href" | "
   return item.nextEpisode?.href ?? item.href;
 }
 
-/** 进度条宽度。总数不是正数时保持空条。 */
-function progressPercent(progress: ContinueWatchingCard["seasonProgress"]): number {
-  if (progress.total <= 0) return 0;
-  return Math.min(100, Math.max(0, Math.round((progress.watched / progress.total) * 100)));
-}
-
-/** 进度条的 aria 最大值至少为 1，避免 0/0 时最大值小于最小值。 */
-function progressMax(total: number): number {
-  return total > 0 ? total : 1;
-}
-
-function progressNow(progress: ContinueWatchingCard["seasonProgress"]): number {
-  if (progress.total <= 0) return 0;
-  return Math.min(progress.total, Math.max(0, progress.watched));
-}
-
-/** 无海报，或图片加载失败时，用和全站相同的字块渐变，格子仍是 2:3。 */
-function PosterFallback({ title }: { title: string }) {
-  return (
-    <div un-relative="~" un-overflow="hidden" un-aspect="2/3" un-w="full" data-poster-fallback="">
-      <LetterTile title={title} decorative className="h-full w-full" />
-    </div>
-  );
-}
-
-/** 2:3 海报。首张立即加载，其余懒加载；失败后回到首字占位。 */
-function ContinueWatchingPoster({ item, eager }: { item: ContinueWatchingCard; eager: boolean }) {
-  const [failed, setFailed] = useState(false);
-  const title = continueWatchingTitle(item.title);
-  const src = failed ? null : continueWatchingPosterSrc(item.posterPath);
-
-  if (!src) return <PosterFallback title={title} />;
-
-  return (
-    <div className="image-placeholder" un-relative="~" un-overflow="hidden" un-aspect="2/3" un-w="full">
-      <Image
-        src={src}
-        alt=""
-        fill
-        sizes={RAIL_POSTER_SIZES}
-        un-object="cover"
-        loading={eager ? "eager" : "lazy"}
-        onError={() => setFailed(true)}
-      />
-    </div>
-  );
-}
-
 /** 一条正在看的节目。整张卡片链到季页面或节目页。 */
 function ContinueWatchingCardLink({ item, eager }: { item: ContinueWatchingCard; eager: boolean }) {
   const title = continueWatchingTitle(item.title);
@@ -134,21 +83,9 @@ function ContinueWatchingCardLink({ item, eager }: { item: ContinueWatchingCard;
 
   return (
     <HoverPrefetchLink href={continueWatchingHref(item)} className={HORIZONTAL_MEDIA_CARD_CLASS}>
-      <ContinueWatchingPoster item={item} eager={eager} />
+      <RailCover src={continueWatchingPosterSrc(item.posterPath)} title={title} aspect="2/3" eager={eager} />
       <div un-flex="~ col" un-gap="1.5" un-grow="~" un-min="w-0" un-p="x-3 y-3">
-        <h3
-          un-min="h-10"
-          un-text="sm fg"
-          un-font="semibold"
-          un-leading="5"
-          un-line-clamp="2"
-          un-transition="colors"
-          un-duration="300"
-          un-group-hover="text-[var(--accent-hover)]"
-          title={title}
-        >
-          {title}
-        </h3>
+        <RailCardTitle title={title} />
         <p un-min="h-10" un-text="sm fg-secondary" un-leading="5" un-line-clamp="2" title={episodeLine}>
           {next ? (
             <>
@@ -168,24 +105,11 @@ function ContinueWatchingCardLink({ item, eager }: { item: ContinueWatchingCard;
             第 <span un-font="mono">{progress.seasonNumber}</span> 季{" "}
             <span un-font="mono">{`${progress.watched}/${progress.total}`}</span>
           </p>
-          <div
-            className="progress-track"
-            un-overflow="hidden"
-            un-h="1"
-            un-rounded="full"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={progressMax(progress.total)}
-            aria-valuenow={progressNow(progress)}
-            aria-label={continueWatchingProgressLabel(progress)}
-          >
-            <div
-              className="progress-fill"
-              un-h="full"
-              un-rounded="full"
-              style={{ width: `${progressPercent(progress)}%` }}
-            />
-          </div>
+          <RailProgressBar
+            watched={progress.watched}
+            total={progress.total}
+            label={continueWatchingProgressLabel(progress)}
+          />
         </div>
       </div>
     </HoverPrefetchLink>

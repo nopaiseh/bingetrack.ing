@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import { getRelatedBySeries } from "@/lib/functions/media-repo";
 import MediaInformation from "@/components/MediaInformation";
-import MediaRow from "@/components/MediaRow";
+import RelatedSeriesSection from "@/components/RelatedSeriesSection";
 import { RelatedMediaLoadingSkeleton } from "@/components/LoadingSkeletons";
 import { Suspense } from "react";
 import { getCachedMediaById } from "@/lib/functions/cached-media";
@@ -26,27 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 /** 并行读取各作品系列的相关条目，按系列分组展示横向卡片列表（开启「第 N 部」角标）。 */
 export async function RelatedMovies({ seriesNames, currentId }: { seriesNames: string[]; currentId: string }) {
-  const relatedGroups = await Promise.all(
-    seriesNames.map(
-      /* 读取该作品系列中除当前作品外的条目，并保留系列名作为分组标题。 */ async (seriesName) => ({
-        seriesName,
-        items: await getRelatedBySeries(seriesName, currentId),
-      }),
-    ),
-  );
-  // 系列里没有其他条目时不渲染任何节点，外层留白容器随之隐藏。
-  const groups = relatedGroups.filter(/* 只保留有其他条目的系列分组。 */ ({ items }) => items.length > 0);
-  if (groups.length === 0) return null;
-
-  return (
-    <div className="section-stack">
-      {groups.map(
-        /* 为一个作品系列渲染相关媒体横向列表；开启系列序号角标（字段缺失时不显示）。 */ ({ seriesName, items }) => (
-          <MediaRow key={seriesName} title={`《${seriesName}》系列`} items={items} showSeriesPosition />
-        ),
-      )}
-    </div>
-  );
+  return RelatedSeriesSection({ seriesNames, currentId });
 }
 
 /** 读取电影详情，缺失或类型不符时进入 404；输出详情、结构化数据及异步相关作品区。 */

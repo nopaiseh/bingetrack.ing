@@ -12,7 +12,9 @@ export type HorizontalScrollEdges = {
 export function useHorizontalScrollEdges(
   scrollerRef: RefObject<HTMLElement | null>,
   measureKey: string | number = "",
+  options?: { observeChildren?: boolean },
 ): HorizontalScrollEdges {
+  const observeChildren = options?.observeChildren ?? false;
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
@@ -28,28 +30,35 @@ export function useHorizontalScrollEdges(
     const el = scrollerRef.current;
     if (!el) return;
 
-    const run = () => refresh();
+    let cancelled = false;
+    let innerRaf: number | null = null;
+
+    const run = () => {
+      if (!cancelled) refresh();
+    };
+
     run();
-    // 字体 / 图标加载会拉长内容但不改变容器 clientWidth，需观察子节点并补帧重测。
-    const raf = window.requestAnimationFrame(() => {
+    const outerRaf = window.requestAnimationFrame(() => {
       run();
-      window.requestAnimationFrame(run);
+      innerRaf = window.requestAnimationFrame(run);
     });
-    const timeouts = [50, 150, 400].map((ms) => window.setTimeout(run, ms));
     el.addEventListener("scroll", run, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(run);
     observer?.observe(el);
-    for (const child of el.children) observer?.observe(child);
+    if (observeChildren) {
+      for (const child of el.children) observer?.observe(child);
+    }
     if (!observer) window.addEventListener("resize", run);
     void document.fonts?.ready?.then(run);
     return () => {
-      window.cancelAnimationFrame(raf);
-      for (const id of timeouts) window.clearTimeout(id);
+      cancelled = true;
+      window.cancelAnimationFrame(outerRaf);
+      if (innerRaf !== null) window.cancelAnimationFrame(innerRaf);
       el.removeEventListener("scroll", run);
       observer?.disconnect();
       if (!observer) window.removeEventListener("resize", run);
     };
-  }, [refresh, scrollerRef, measureKey]);
+  }, [refresh, scrollerRef, measureKey, observeChildren]);
 
   return { canScrollLeft, canScrollRight, refresh };
 }

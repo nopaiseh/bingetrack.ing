@@ -388,7 +388,7 @@ describe("专辑详情查询 getAlbumDetail", () => {
     const siblingB = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
     let membershipPass = 0;
     state.handle = (query) => {
-      if (query.table === "v_all_media") {
+      if (query.table === "v_all_media" || query.table === "v_media_cards") {
         if (args(query, "eq")?.[0] === "id" && args(query, "eq")?.[1] === albumId) {
           return { data: albumViewRow() };
         }

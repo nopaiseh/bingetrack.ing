@@ -7,10 +7,14 @@ vi.mock("next/server", () => ({
   connection: () => connection(),
 }));
 
-vi.mock("@/lib/functions/cached-media", () => ({
-  getCachedMediaById: vi.fn(),
-  getCachedAlbumDetail: vi.fn(),
-}));
+vi.mock("@/lib/functions/cached-media", async () => {
+  const { getBookMeta } = await import("@/lib/functions/media-repo");
+  return {
+    getCachedMediaById: vi.fn(),
+    getCachedAlbumDetail: vi.fn(),
+    getCachedBookMeta: vi.fn((bookId: string) => getBookMeta(bookId)),
+  };
+});
 
 vi.mock("@/lib/supabase/public-server", () => ({
   getSupabasePublicServer: vi.fn(),
@@ -102,7 +106,9 @@ describe("图书详情 loadBookMeta", () => {
     vi.mocked(getCachedMediaById).mockResolvedValue(media({ type: "books", title: "失败书" }));
     mockBooksQuery({ data: null, error: { message: "db down" } });
 
-    await expect(BookDetailPage({ params: Promise.resolve({ id }) })).rejects.toMatchObject({ message: "db down" });
+    await expect(BookDetailPage({ params: Promise.resolve({ id }) })).rejects.toMatchObject({
+      operation: "fetch book meta",
+    });
   });
 
   it("构建期 schema cache 缺失时降级为空元数据", async () => {
