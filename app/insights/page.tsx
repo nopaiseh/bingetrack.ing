@@ -1,5 +1,5 @@
 import "./taste.css";
-import Link from "next/link";
+import InsightsNavigation from "@/components/insights/InsightsNavigation";
 import TasteCharts from "@/components/insights/TasteCharts";
 import { buildPageSocialMetadata } from "@/lib/seo/page";
 import { getCachedTasteProfiles } from "@/lib/functions/taste-repo";
@@ -36,16 +36,7 @@ export default async function InsightsPage({
       un-sm="px-6"
       un-lg="px-8"
     >
-      <Link
-        href="/"
-        className="focus-ring"
-        un-inline-flex="~"
-        un-items="center"
-        un-min="h-11"
-        un-text="sm fg-secondary"
-      >
-        ← 媒体全景
-      </Link>
+      <InsightsNavigation current="taste" type={type} year={year} />
       <section className="surface-panel taste-panel">
         <h1 un-text="3xl fg" un-font="semibold" un-sm="text-4xl">
           品味分析
@@ -80,26 +71,6 @@ export default async function InsightsPage({
           </button>
         </form>
       </section>
-      <Link
-        href={`/insights/connections?type=${type}`}
-        prefetch={false}
-        className="surface-control focus-ring taste-submit"
-        un-inline-flex="~"
-        un-items="center"
-        un-self="start"
-      >
-        人物与系列 →
-      </Link>
-      <Link
-        href={year ? `/insights/wrapped?year=${year}` : "/insights/wrapped"}
-        prefetch={false}
-        className="surface-control focus-ring taste-submit"
-        un-inline-flex="~"
-        un-items="center"
-        un-self="start"
-      >
-        Bingetrack Wrapped →
-      </Link>
       {profile ? (
         <TasteCharts profile={profile} allTime={!year} />
       ) : (

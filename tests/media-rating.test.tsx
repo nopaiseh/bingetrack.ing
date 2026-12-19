@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import MediaCardMeta from "@/components/MediaCardMeta";
 import MediaInformation from "@/components/MediaInformation";
 import MediaRow from "@/components/MediaRow";
 import { SearchMediaCard } from "@/components/SearchMediaCard";
@@ -80,4 +81,14 @@ test.each([
   );
   expect(screen.getAllByText(expectedTier)).toHaveLength(3);
   expect(screen.getAllByText(Number(rating).toFixed(1))).toHaveLength(3);
+});
+
+test("跨年元信息保留完整年份和高分、零分的紧凑评级", () => {
+  const { container, rerender } = render(<MediaCardMeta year="1999–2026" rating={10} tags={[]} />);
+  expect(container.querySelector(".media-card-meta .media-card-year")).toHaveTextContent("1999–2026");
+  expect(container.querySelector(".media-card-meta .media-card-rating")).toHaveAttribute("title", "10.0 分 · 神作");
+  expect(screen.getByText("10.0")).toBeInTheDocument();
+  rerender(<MediaCardMeta year="2023–2024" rating={0} tags={[]} />);
+  expect(screen.getByText("0.0")).toBeInTheDocument();
+  expect(container.querySelector(".media-card-rating")).toHaveAttribute("title", "0.0 分 · 神烂");
 });

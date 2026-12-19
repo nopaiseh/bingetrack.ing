@@ -13,11 +13,11 @@ export default function MediaCardMeta({
 }) {
   return (
     <>
-      <div un-flex="~ wrap" un-items="center" un-justify="between" un-gap="1.5" un-min="w-0 h-6" un-text="xs">
-        <span un-shrink="0" un-text="fg-secondary" un-font="medium" un-whitespace="nowrap">
+      <div className="media-card-meta" un-text="xs">
+        <span className="media-card-year" title={year} un-text="fg-secondary" un-font="medium">
           {year}
         </span>
-        {rating != null && <MediaRatingBadge rating={rating} size="sm" showTier />}
+        {rating != null && <MediaRatingBadge rating={rating} size="sm" showTier className="media-card-rating" />}
       </div>
       <div
         className="media-card-tags"

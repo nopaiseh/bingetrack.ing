@@ -17,7 +17,8 @@ export function visibleCatalogStats(items: CatalogStat[]): CatalogStat[] {
 function gridClass(count: number): string {
   if (count >= 5) return "grid-cols-2 md:grid-cols-3 lg:grid-cols-5";
   if (count === 3) return "grid-cols-2 sm:grid-cols-3";
-  if (count === 1) return "grid-cols-1 sm:grid-cols-2";
+  if (count === 1) return "grid-cols-1";
+  if (count === 2) return "grid-cols-2";
   return "grid-cols-2 lg:grid-cols-4";
 }
 
@@ -27,10 +28,9 @@ function orphanClass(count: number): string {
   return count >= 5 ? "max-md:col-span-2" : "max-sm:col-span-2";
 }
 
-/** 电影和电视目录共用的统计卡片。数量为 0 的项不渲染；null 显示「暂不可用」且不可点。 */
-export default function CatalogStatGrid({ items }: { items: CatalogStat[] }) {
-  const visible = visibleCatalogStats(items);
-  const mutedTotal = visible.length === 1 && (visible[0].value ?? 0) <= 0 && visible[0].value !== null;
+/** 电影和电视目录共用的统计卡片。默认隐藏零项；图书可固定显示四种状态，零与 null 均不可点。 */
+export default function CatalogStatGrid({ items, showZero = false }: { items: CatalogStat[]; showZero?: boolean }) {
+  const visible = showZero ? items : visibleCatalogStats(items);
 
   return (
     <div className={`section-bottom card-gap grid ${gridClass(visible.length)}`}>
@@ -38,7 +38,7 @@ export default function CatalogStatGrid({ items }: { items: CatalogStat[] }) {
         /* 一项统计：有数量时可点进对应列表；不可用或全零时只作说明。 */ (stat, index) => {
           const span = index === visible.length - 1 ? orphanClass(visible.length) : "";
           const unavailable = stat.value === null;
-          const muted = mutedTotal || unavailable;
+          const muted = unavailable || stat.value === 0;
           const body = (
             <>
               <div un-flex="~" un-items="center" un-justify="between" un-m="b-1.5">

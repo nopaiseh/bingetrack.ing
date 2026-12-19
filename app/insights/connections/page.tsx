@@ -1,5 +1,5 @@
 import "../taste.css";
-import Link from "next/link";
+import InsightsNavigation from "@/components/insights/InsightsNavigation";
 import { buildPageSocialMetadata } from "@/lib/seo/page";
 import { getCachedConnections } from "@/lib/functions/taste-connections-repo";
 import { parseTasteType, TASTE_TYPES } from "@/lib/functions/taste-profile";
@@ -31,16 +31,7 @@ export default async function ConnectionsPage({
       un-sm="px-6"
       un-lg="px-8"
     >
-      <Link
-        href={`/insights?type=${type}`}
-        className="focus-ring"
-        un-inline-flex="~"
-        un-items="center"
-        un-min="h-11"
-        un-text="sm fg-secondary"
-      >
-        ← 品味分析
-      </Link>
+      <InsightsNavigation current="connections" type={type} />
       <section className="surface-panel taste-panel">
         <h1 un-text="3xl fg" un-font="semibold" un-sm="text-4xl">
           人物与系列
