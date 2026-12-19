@@ -90,7 +90,8 @@
 .taste-select {
   width: 100%;
   color-scheme: dark;
-  appearance: auto;
+  /* 覆盖上方 padding 简写，保留全站自定义箭头与右侧留白。 */
+  padding-right: 2.5rem;
 }
 .taste-submit {
   font-weight: 600;
