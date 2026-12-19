@@ -325,6 +325,7 @@ export default function HomeDashboard({
 
         <DashboardPanels
           stats={stats}
+          summary={summary}
           activeTab={activeTab}
           selectedYear={selectedYear}
           topMediaErrors={visibleErrors}
