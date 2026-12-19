@@ -739,17 +739,26 @@ async function fetchMediaList(
     data = merged.slice(offset, offset + limit);
   } else {
     const dataQuery = applyListOrder(applyMediaFilters(source(MEDIA_CARD_COLUMNS))).range(offset, offset + limit - 1);
-    const [dataRes, counted] = await Promise.all([
+    // 列表与计数并行，但先判定列表失败：两边同时失败时保留「fetch media list」，列表瞬时错误仍可按默认策略重试。
+    const [dataRes, countRes] = await Promise.all([
       dataQuery,
-      includeTotal ? countMatching(seriesMemberIds) : Promise.resolve(0),
+      includeTotal
+        ? applyMediaFilters(source("id", { count: "exact" }).limit(0), seriesMemberIds)
+        : Promise.resolve({ count: null, error: null, status: undefined as number | undefined }),
     ]);
 
     if (dataRes.error) {
       console.error("Failed to fetch media list:", dataRes.error);
       throw new MediaRepositoryError("fetch media list", attachDbErrorStatus(dataRes.error, dataRes.status));
     }
+    if (countRes.error) {
+      const countStatus = "status" in countRes ? countRes.status : undefined;
+      console.error("Failed to fetch media list:", countRes.error);
+      // 操作名用 count media，便于 searchMediaServer 对计数失败禁用文案重试（与旧 HEAD 对齐）。
+      throw new MediaRepositoryError("count media", attachDbErrorStatus(countRes.error, countStatus));
+    }
 
-    total = includeTotal ? counted : (dataRes.count ?? 0);
+    total = includeTotal ? (countRes.count ?? 0) : (dataRes.count ?? 0);
     data = dataRes.data;
   }
 

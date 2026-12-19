@@ -957,6 +957,35 @@ test("searchMediaServer count failure carries httpStatus/code/message without ex
   expect(countCalls).toBe(1);
 });
 
+test("searchMediaServer prefers list failure over a simultaneous count failure", async () => {
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { limits: number[]; columns?: string };
+    if (request.columns === "id" && request.limits?.[0] === 0) {
+      return {
+        data: null,
+        error: { code: "57014", message: "canceling statement due to statement timeout", details: null, hint: null },
+        count: null,
+        status: 500,
+      };
+    }
+    return {
+      data: null,
+      error: { code: "42501", message: "permission denied", details: null, hint: null },
+      count: null,
+      status: 401,
+    };
+  };
+
+  const err = await searchMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "fetch media list",
+    httpStatus: 401,
+    code: "42501",
+    dbMessage: "permission denied",
+  });
+});
+
 test("searchMediaServer data query failure carries httpStatus", async () => {
   state.results.v_media_cards = (req: unknown) => {
     const request = req as { limits: number[]; columns?: string };
