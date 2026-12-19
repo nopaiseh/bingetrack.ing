@@ -7,14 +7,14 @@ import AnimatedNumber from "@/components/AnimatedNumber";
 import type { DashboardTab } from "@/components/dashboard/dashboard-url";
 import { formatCompactCount, normalizeCount } from "@/lib/format-compact-count";
 
-/** 展示看板标题、四类数量（音乐为曲目数）、影视完成进度、视图标签和年份选择器。 */
+/** 展示看板标题、四类数量（音乐为曲目数）、作品完成率、视图标签和年份选择器。 */
 export default function DashboardIntro({
   selectedYear,
   totalMovies,
   totalSeries,
   totalTracks,
   totalBooks,
-  runtimePercent,
+  completionPercent,
   tabs,
   tabIds,
   activeTab,
@@ -28,7 +28,7 @@ export default function DashboardIntro({
   /** 页头「音乐」按曲目数（total_tracks），与音乐标签卡片的专辑计数不同。 */
   totalTracks: number;
   totalBooks: number;
-  runtimePercent: number;
+  completionPercent: number;
   tabs: readonly DashboardTab[];
   tabIds: Record<DashboardTab, string>;
   activeTab: DashboardTab;
@@ -41,7 +41,7 @@ export default function DashboardIntro({
     { label: "电视节目", value: totalSeries },
     { label: "音乐", value: totalTracks },
     { label: "图书", value: totalBooks },
-    { label: "完成进度", value: runtimePercent, accent: true as const },
+    { label: "作品完成率", value: completionPercent, accent: true as const },
   ] as const;
 
   const tablistRef = useRef<HTMLDivElement>(null);

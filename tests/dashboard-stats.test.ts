@@ -41,6 +41,7 @@ describe("deriveDashboardStats", () => {
     expect(stats.seriesPercent).toBe(0);
     expect(stats.seriesEpisodesPercent).toBe(0);
     expect(stats.runtimePercent).toBe(0);
+    expect(stats.completionPercent).toBe(0);
     expect(stats.avgMoviesRatingPercent).toBe(0);
     expect(stats.avgAlbumsRating).toBeNull();
     expect(stats.avgAlbumsRatingPercent).toBe(0);
@@ -91,6 +92,7 @@ describe("deriveDashboardStats", () => {
     expect(stats.avgMoviesRatingPercent).toBe(82);
     expect(stats.totalSeries).toBe(2);
     expect(stats.seriesPercent).toBe(50);
+    expect(stats.completionPercent).toBe(42);
     expect(stats.totalEpisodes).toBe(10);
     expect(stats.seriesEpisodesPercent).toBe(40);
     expect(stats.runtimePercent).toBe(0);
@@ -143,6 +145,8 @@ describe("deriveDashboardStats", () => {
     expect(stats.listenedTracks).toBe(4);
     expect(stats.wantTracks).toBe(3);
     expect(stats.tracksPercent).toBe(33);
+    // 专辑不额外纳入分子或分母。
+    expect(stats.completionPercent).toBe(37);
     expect(stats.albumsPercent).toBe(40);
     expect(stats.booksPercent).toBe(43);
     expect(stats.avgAlbumsRating).toBe(8.5);

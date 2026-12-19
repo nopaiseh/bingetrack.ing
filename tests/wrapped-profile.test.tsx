@@ -80,6 +80,21 @@ describe("wrapped report", () => {
     expect(within(screen.getByRole("region", { name: "全时段人物偏好" })).getByText("演员甲（别名）")).toBeVisible();
   });
 
+  it("uses media-specific units and labels the mixed archive as entries", () => {
+    const snapshot = buildWrappedSnapshot([
+      row("movie", { type: "movie" }),
+      row("album", { type: "album" }),
+      row("song", { type: "music" }),
+      row("book", { type: "book" }),
+    ]);
+    render(<WrappedReport snapshot={snapshot} allTime={snapshot} year={null} people={[]} />);
+    const overview = screen.getByRole("region", { name: "收藏概况" });
+    expect(within(overview).getByText("收录条目")).toBeVisible();
+    for (const unit of ["部", "张", "首", "本"]) {
+      expect(within(overview).getByText(`1 ${unit} · 已完成 1`)).toBeVisible();
+    }
+  });
+
   it("handles empty data and failed people gracefully, without treating failures as no preference", () => {
     const snapshot = buildWrappedSnapshot([]);
     render(
