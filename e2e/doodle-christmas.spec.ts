@@ -1,6 +1,35 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("Christmas decorative surfaces", () => {
+  test("applies the seasonal colors on the initial document even with hydration blocked", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-19T00:00:00+08:00"));
+    await page.route("**/_next/static/**", (route) =>
+      route.request().resourceType() === "script" ? route.abort() : route.continue(),
+    );
+
+    await page.goto("/?doodle=", { waitUntil: "domcontentloaded" });
+    const root = page.locator("html");
+    // The marker is consumed by the provider, so its presence confirms that
+    // the assertion is observing parser-time initialization, not a late effect.
+    await expect(root).toHaveAttribute("data-doodle-boot", "christmas");
+    await expect(root).toHaveAttribute("data-doodle-decoration", "christmas");
+    expect(await root.evaluate((el) => getComputedStyle(el).getPropertyValue("--accent").trim())).toBe("#FF5A6E");
+    expect(await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(9, 20, 16)");
+    // The prepaint script must not alter React-owned head attributes.
+    await expect(page.locator("#favicon-svg")).toHaveAttribute("href", "/icons/favicon-pink.svg");
+    await expect(page.locator("#favicon-png")).toHaveAttribute("href", "/icons/favicon-pink-32.png");
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#0e0a12");
+
+    await page.goto("/?doodle=off", { waitUntil: "domcontentloaded" });
+    await expect(root).toHaveAttribute("data-doodle-boot", "off");
+    await expect(root).not.toHaveAttribute("data-doodle-decoration");
+    expect(await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(14, 10, 18)");
+
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(root).toHaveAttribute("data-doodle-boot", "off");
+    expect(await root.evaluate((el) => getComputedStyle(el).getPropertyValue("--accent").trim())).toBe("#ff5c9d");
+  });
+
   test("decorates public surfaces, respects reduced motion and never intercepts navigation", async ({
     page,
   }, testInfo) => {

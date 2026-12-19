@@ -11,6 +11,9 @@ import NavigationProgressBar from "@/components/NavigationProgressBar";
 import DoodleProvider from "@/components/doodles/DoodleProvider";
 import NavLayoutSync from "@/components/NavLayoutSync";
 import { NAV_LAYOUT_BOOT_SCRIPT } from "@/lib/nav-breakpoint";
+import { getDoodleBootData } from "@/lib/doodles/boot-data";
+import { DOODLE_BOOT_SCRIPT } from "@/lib/doodles/boot-script";
+import { DOODLES } from "@/lib/doodles/registry";
 import { SITE_URL } from "@/lib/site";
 import { DEFAULT_CANVAS, DEFAULT_FAVICONS, FAVICON_PNG_ID, FAVICON_SVG_ID } from "@/lib/themes";
 import "./globals.css";
@@ -75,7 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://image.tmdb.org" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://image.tmdb.org" />
-        {/* 默认品牌图标；DoodleProvider 在客户端按活动主题更新。 */}
+        {/* React 水合后由 DoodleProvider 更新品牌图标；提前改 href 会生成重复标签。 */}
         <link
           rel="icon"
           id={FAVICON_SVG_ID}
@@ -93,6 +96,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <script
+          data-doodles={JSON.stringify(getDoodleBootData(DOODLES))}
+          dangerouslySetInnerHTML={{ __html: DOODLE_BOOT_SCRIPT }}
+        />
+        <script
           dangerouslySetInnerHTML={{
             __html: NAV_LAYOUT_BOOT_SCRIPT,
           }}
@@ -107,8 +114,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         un-leading="normal"
         un-tracking="normal"
         un-bg="[var(--canvas)]"
-        un-transition="colors"
-        un-duration="500"
         un-selection="bg-[var(--accent-soft)] text-white"
       >
         <Suspense fallback={null}>

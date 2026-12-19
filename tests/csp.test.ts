@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   buildAdminContentSecurityPolicy,
+  DOODLE_BOOT_SCRIPT_SHA256,
   buildContentSecurityPolicy,
   HSTS_HEADER_VALUE,
   isAdminCspPath,
@@ -10,6 +11,7 @@ import {
   NAV_LAYOUT_BOOT_SCRIPT_SHA256,
 } from "@/lib/csp";
 import { NAV_LAYOUT_BOOT_SCRIPT } from "@/lib/nav-breakpoint";
+import { DOODLE_BOOT_SCRIPT } from "@/lib/doodles/boot-script";
 
 describe("supabaseConnectOrigin", () => {
   it("只放行本项目的 HTTPS Supabase 源", () => {
@@ -118,6 +120,7 @@ describe("buildAdminContentSecurityPolicy", () => {
       sentryOrigin: "https://o1.ingest.sentry.io",
     });
     expect(csp).toContain(`script-src 'nonce-${nonce}' 'strict-dynamic' 'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}'`);
+    expect(csp).toContain(`'sha256-${DOODLE_BOOT_SCRIPT_SHA256}'`);
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
     expect(csp).toContain("style-src 'self' 'unsafe-inline'");
     expect(csp).toContain("script-src-attr 'none'");
@@ -126,7 +129,9 @@ describe("buildAdminContentSecurityPolicy", () => {
 
   it("开发模式仍可为 React 调试附带 unsafe-eval", () => {
     const csp = buildAdminContentSecurityPolicy({ nonce, isDevelopment: true });
-    expect(csp).toContain(`'nonce-${nonce}' 'strict-dynamic' 'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}' 'unsafe-eval'`);
+    expect(csp).toContain(
+      `'nonce-${nonce}' 'strict-dynamic' 'sha256-${NAV_LAYOUT_BOOT_SCRIPT_SHA256}' 'sha256-${DOODLE_BOOT_SCRIPT_SHA256}' 'unsafe-eval'`,
+    );
     expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
   });
 
@@ -134,6 +139,10 @@ describe("buildAdminContentSecurityPolicy", () => {
     expect(() => buildAdminContentSecurityPolicy({ nonce: "", isDevelopment: false })).toThrow(/nonce/);
     expect(() => buildAdminContentSecurityPolicy({ nonce: "a b", isDevelopment: false })).toThrow(/nonce/);
     expect(() => buildAdminContentSecurityPolicy({ nonce: "a;b", isDevelopment: false })).toThrow(/nonce/);
+  });
+
+  it("Doodle 首屏引导脚本 CSP hash 与 DOODLE_BOOT_SCRIPT 保持一致", () => {
+    expect(createHash("sha256").update(DOODLE_BOOT_SCRIPT).digest("base64")).toBe(DOODLE_BOOT_SCRIPT_SHA256);
   });
 
   it("导航布局引导脚本 CSP hash 与 NAV_LAYOUT_BOOT_SCRIPT 保持一致", () => {

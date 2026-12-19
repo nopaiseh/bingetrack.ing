@@ -13,7 +13,9 @@ Temporary, Google-Doodle-style site-wide makeovers scheduled **in code**. No dat
 | `lib/doodles/safe-urls.ts`              | Favicon / same-site path allow-list helpers                                                                        |
 | `lib/doodles/validate.ts`               | Registry validation (unique ids, window bounds, safe URLs)                                                         |
 | `components/Brand.tsx`                  | Shared logo/wordmark (Navbar, Footer, ManageNav); owns home link + optional sibling subtitle link                  |
-| `components/doodles/DoodleProvider.tsx` | Client activation, favicon/accent/palette side-effects                                                             |
+| `lib/doodles/boot-data.ts`              | Serializable boot data, derived from the registry and shared style mappings                                        |
+| `lib/doodles/boot-script.ts`            | CSP-hashed parser-time theme initialization in the root layout                                                     |
+| `components/doodles/DoodleProvider.tsx` | Post-hydration brand activation, favicon/accent/palette synchronization                                            |
 | `app/doodles/[id]/page.tsx`             | Optional static story page per doodle                                                                              |
 | `tests/helpers/doodle-fixtures.tsx`     | Test-only fixtures (not registered in production)                                                                  |
 
@@ -54,7 +56,7 @@ Keep the dark background and text contrast accessible; test accent text on every
 
 ## Doodle 3.0 decorative surfaces
 
-A doodle can opt in via `decorations: true`. On client activation the provider sets
+A doodle can opt in via `decorations: true`. Before first paint the boot script sets
 `html[data-doodle-decoration="<id>"]`; other doodles, off mode, expiry on the next
 load and provider cleanup remove the attribute. Existing palette, preview, date
 and favicon behavior is unchanged.
@@ -80,7 +82,7 @@ always verify the default/off and other doodles too.
 
 ## Preview
 
-Activation is **client-side** (pages stay statically prerendered). SSR always paints the original brand, then hydrates into the active doodle.
+Activation is **client-side** (pages stay statically prerendered). The root layout includes a small parser-blocking, CSP-hashed script that reads the date window and per-tab preview before the first paint. It sets the theme's accent, surfaces and decoration hook from the serialized registry. The React provider adopts that same decision after hydration, so the page does not flash the original colors first. The favicon and browser theme-color meta tag remain at their SSR values until the provider updates them: mutating their href/content before hydration prevents React from matching its hoistable tags and creates duplicates. React Mark/Wordmark component markup also hydrates from the default SSR markup; the original mark already uses the prepaint accent and the provider swaps it for the seasonal mark.
 
 **Resolve once:** the date window and the `?doodle=` / `sessionStorage` preview are read **once on the initial client load** of that tab document. Navigating within the app keeps the already-resolved doodle; a full reload re-reads. There is no interval re-check at window boundaries.
 
@@ -105,6 +107,6 @@ Dedicated `/doodles/[id]` pages remain reachable and stay in the sitemap for as 
 
 ## Constraints
 
-- The obsolete atmosphere boot script and its CSP hash were removed together. Do not change the remaining CSP-hashed navigation script in `app/layout.tsx`, `proxy.ts` security headers, the web manifest / PWA home-screen icons, `apple-touch-icon`, or OG images.
+- The obsolete atmosphere boot script and its CSP hash were removed together. The Doodle boot script in `lib/doodles/boot-script.ts` has its own fixed SHA-256 hash in `lib/csp.ts`. Update that hash only when changing the script literal; adding a doodle or changing its configuration does not change the hash. Keep the navigation boot script, nonce CSP, web manifest / PWA home-screen icons, `apple-touch-icon`, and OG images unchanged.
 - Respect `prefers-reduced-motion` in custom Mark animations (framework adds none by default).
 - Keep page `Content` in `lib/doodles/pages.ts` so it never ships in the site-wide client JS.

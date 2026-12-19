@@ -112,10 +112,24 @@ test.describe("punch memorial doodle", () => {
 
   test("seasonal palettes change the entire canvas and clear on doodle=off", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("bingetrack-theme", "lagoon"));
-    for (const [id, canvas, panel, accent, favicon] of [
-      ["punch", "#120d0a", "#201612", "#E8722B", "/doodles/punch/favicon-amber.svg"],
-      ["christmas", "#091410", "#14231c", "#FF5A6E", "/doodles/christmas/favicon.svg"],
-      ["off", "#0e0a12", "#16111b", "#ff5c9d", "/icons/favicon-pink.svg"],
+    for (const [id, canvas, panel, accent, favicon, faviconPng] of [
+      [
+        "punch",
+        "#120d0a",
+        "#201612",
+        "#E8722B",
+        "/doodles/punch/favicon-amber.svg",
+        "/doodles/punch/favicon-amber-32.png",
+      ],
+      [
+        "christmas",
+        "#091410",
+        "#14231c",
+        "#FF5A6E",
+        "/doodles/christmas/favicon.svg",
+        "/doodles/christmas/favicon-32.png",
+      ],
+      ["off", "#0e0a12", "#16111b", "#ff5c9d", "/icons/favicon-pink.svg", "/icons/favicon-pink-32.png"],
     ]) {
       await page.goto("/?doodle=" + id, { waitUntil: "domcontentloaded" });
       const root = page.locator("html");
@@ -128,7 +142,13 @@ test.describe("punch memorial doodle", () => {
       await expect
         .poll(() => root.evaluate((el) => getComputedStyle(el).getPropertyValue("--accent").trim()))
         .toBe(accent);
+      // Head tags must survive hydration uniquely, then receive the active theme.
+      await expect(root).not.toHaveAttribute("data-doodle-boot");
+      await expect(page.locator("#favicon-svg")).toHaveCount(1);
+      await expect(page.locator("#favicon-png")).toHaveCount(1);
+      await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
       await expect(page.locator("#favicon-svg")).toHaveAttribute("href", favicon);
+      await expect(page.locator("#favicon-png")).toHaveAttribute("href", faviconPng);
       await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", canvas);
       await expect(page.getByRole("group", { name: "影院氛围主题" })).toHaveCount(0);
       await expect(root).not.toHaveAttribute("data-theme", /.+/);
