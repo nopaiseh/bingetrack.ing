@@ -318,3 +318,32 @@ it("电影和单集显示日期和片长，电视节目和季不显示，日期�
   expect(screen.getByLabelText("播出日期")).toBeInTheDocument();
   expect(screen.getByLabelText("片长")).toBeInTheDocument();
 });
+
+it("编辑页工具栏将返回与操作按钮固定在标题上方", () => {
+  const { container, unmount } = render(<MediaForm initialType="movie" />);
+  const toolbar = container.querySelector(".edit-toolbar");
+  const nav = container.querySelector(".edit-toolbar-nav");
+  const actions = container.querySelector(".edit-toolbar-actions");
+  const heading = container.querySelector(".edit-toolbar-heading");
+  const back = container.querySelector(".edit-back");
+  expect(toolbar).toBeInstanceOf(HTMLElement);
+  expect(nav).toBeInstanceOf(HTMLElement);
+  expect(actions).toBeInstanceOf(HTMLElement);
+  expect(heading).toBeInstanceOf(HTMLElement);
+  expect(back).toBeInstanceOf(HTMLElement);
+  expect(nav).toContainElement(back as HTMLElement);
+  expect(nav).toContainElement(actions as HTMLElement);
+  expect(heading).toContainElement(screen.getByRole("heading", { level: 1 }));
+  expect(
+    (nav as HTMLElement).compareDocumentPosition(heading as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "← 电影" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "放弃更改" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "保存" })).toBeInTheDocument();
+  unmount();
+
+  // 无父级返回时仍渲染列表返回，操作按钮仍在顶栏内靠右。
+  const created = render(<MediaForm initialType="tv_show" />);
+  expect(created.container.querySelector(".edit-toolbar-nav .edit-toolbar-actions")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "← 电视节目" })).toBeInTheDocument();
+});

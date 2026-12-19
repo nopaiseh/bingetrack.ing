@@ -782,28 +782,48 @@ html:has(.admin-shell) {
   border: 0;
   min-width: 0;
 }
+/* 方案 B：顶栏固定（返回 | 操作），标题独占下一行，长标题不再挤动按钮。 */
 .edit-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
+  flex-direction: column;
+  gap: 0.75rem;
   margin-bottom: 1.25rem;
+}
+.edit-toolbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
 }
 .edit-toolbar-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
+  /* 无返回链接或窄屏换行时仍靠右，避免整行左空右空错位。 */
+  margin-left: auto;
+}
+.edit-toolbar-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
 }
 .edit-title-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
+  min-width: 0;
+}
+.edit-title-row .admin-heading {
+  /* flex 子项默认 min-width:auto，长标题需可收缩才能完整换行。 */
+  min-width: 0;
 }
 .edit-back {
-  margin-bottom: 0.35rem;
+  min-width: 0;
   font-size: 0.875rem;
 }
 .edit-type-badge {
