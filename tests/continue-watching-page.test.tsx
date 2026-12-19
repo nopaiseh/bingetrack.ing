@@ -39,6 +39,11 @@ vi.mock("@/lib/functions/cached-media", () => ({
   getCachedHomeContinue,
 }));
 
+vi.mock("@/lib/functions/dashboard-supplement-repo", () => ({
+  getCachedListenedSongStats: vi.fn(async () => ({})),
+  getCachedReadBookStats: vi.fn(async () => ({})),
+}));
+
 vi.mock("@/app/HomeDashboard", () => ({
   default: (props: { continueWatching?: unknown; continueListening?: unknown }) => (
     <div
