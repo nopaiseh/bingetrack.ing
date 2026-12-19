@@ -358,7 +358,7 @@
   }
 }
 
-/* Doodle 只覆盖色彩变量，不改变布局。默认无装饰；主题可附加静态、低对比度光晕。 */
+/* Doodle 默认只覆盖颜色变量；启用装饰的节日通过 data-doodle-decoration 添加独立样式。 */
 body {
   background-image: var(--doodle-background, none);
   background-repeat: no-repeat;
@@ -1768,4 +1768,182 @@ a.surface-recessed {
   min-width: 0;
   gap: 0.375rem;
   overflow-wrap: anywhere;
+}
+
+/* Doodle 3.0 · Christmas 2026 — Cinematic Christmas.
+ * Scope all decoration to public chrome + the active seasonal hook. Background art
+ * is requested by CSS only while active; no extra elements, JS animation, or layout space.
+ */
+html[data-doodle-decoration="christmas"] {
+  --christmas-trim: #655538;
+  --christmas-lights:
+    radial-gradient(ellipse 2px 3px at 9px 6px, #ffe3a5 72%, transparent 100%),
+    radial-gradient(ellipse 6px 7px at 9px 6px, #e6b85755, transparent 100%),
+    radial-gradient(ellipse 2px 3px at 31px 6px, #fa8392 72%, transparent 100%),
+    radial-gradient(ellipse 6px 7px at 31px 6px, #e6445955, transparent 100%),
+    radial-gradient(ellipse 2px 3px at 53px 6px, #a9e5bd 72%, transparent 100%),
+    radial-gradient(ellipse 6px 7px at 53px 6px, #77bb8155, transparent 100%),
+    radial-gradient(ellipse 2px 3px at 75px 6px, #ffe3a5 72%, transparent 100%),
+    radial-gradient(ellipse 6px 7px at 75px 6px, #e6b85755, transparent 100%);
+}
+
+/* The public navbar is unmounted on admin routes, so ambient decoration stays off there.
+ * Snow is drawn below main and nav; even on small screens, nothing can obscure or intercept controls.
+ */
+html[data-doodle-decoration="christmas"] body:has([data-doodle-surface="navigation"]) {
+  background-image:
+    radial-gradient(ellipse 48rem 32rem at 5% 0%, rgb(34 99 69 / 0.25), transparent 80%),
+    radial-gradient(ellipse 55rem 34rem at 95% 12rem, rgb(215 174 92 / 0.13), transparent 80%),
+    var(--doodle-background, none);
+}
+
+html[data-doodle-decoration="christmas"] body:has([data-doodle-surface="navigation"])::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* Sparse, differently sized flakes on independent repeat grids to avoid regular rows. */
+  background-image:
+    radial-gradient(circle at 17px 24px, rgb(245 235 221 / 0.68) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 83px 58px, rgb(245 235 221 / 0.38) 0 1.5px, transparent 2.4px),
+    radial-gradient(circle at 126px 99px, rgb(245 235 221 / 0.42) 0 0.8px, transparent 1.6px),
+    radial-gradient(circle at 34px 109px, rgb(245 235 221 / 0.24) 0 2px, transparent 3px),
+    radial-gradient(circle at 67px 17px, rgb(245 235 221 / 0.5) 0 1px, transparent 1.8px);
+  background-size:
+    173px 179px,
+    247px 233px,
+    181px 207px,
+    293px 281px,
+    137px 193px;
+}
+
+/* A gentle, one-shot snowfall (under five seconds, then static).
+ * No frame loop or indefinite auto-motion; reduced motion never starts it.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-doodle-decoration="christmas"] body:has([data-doodle-surface="navigation"])::before {
+    animation: christmas-snow-settle 4.5s ease-out;
+  }
+}
+
+@keyframes christmas-snow-settle {
+  from {
+    transform: translateY(-2.5rem);
+    opacity: 0.65;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* A string of warm fairy lights along the navigation's lower trim. Empty
+ * pseudo-elements are purely decorative and remain inside the available chrome gap.
+ */
+html[data-doodle-decoration="christmas"] [data-doodle-surface="navigation"],
+html[data-doodle-decoration="christmas"] [data-doodle-surface="footer"] {
+  border-color: var(--christmas-trim);
+  background-image: linear-gradient(110deg, rgb(29 67 46 / 0.2), transparent 55%, rgb(215 174 92 / 0.06));
+}
+
+html[data-doodle-decoration="christmas"] [data-doodle-surface="navigation"]::after,
+html[data-doodle-decoration="christmas"] [data-doodle-surface="footer"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0.875rem;
+  height: 12px;
+  pointer-events: none;
+  background-image: var(--christmas-lights);
+  background-size: 88px 12px;
+  background-repeat: repeat-x;
+}
+
+html[data-doodle-decoration="christmas"] [data-doodle-surface="navigation"]::after {
+  bottom: -7px;
+}
+
+html[data-doodle-decoration="christmas"] [data-doodle-surface="footer"]::before {
+  top: -7px;
+}
+
+/* Keep the hero's normal spacing and media art. The generated evergreen
+ * arrangement sits behind copy/poster, clipped to the upper corner and softly faded.
+ */
+html[data-doodle-decoration="christmas"] [data-doodle-surface="hero"] {
+  position: relative;
+  isolation: isolate;
+  border-color: var(--christmas-trim);
+  background:
+    radial-gradient(ellipse at 90% 12%, rgb(215 174 92 / 0.13), transparent 52%),
+    radial-gradient(ellipse at 6% 25%, rgb(34 96 63 / 0.22), transparent 60%),
+    radial-gradient(ellipse at 95% 100%, rgb(128 25 44 / 0.12), transparent 55%), var(--surface-panel);
+}
+
+html[data-doodle-decoration="christmas"] [data-doodle-surface="hero"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: min(56%, 16rem);
+  height: 7rem;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/doodles/christmas/evergreen.webp") no-repeat right top / 100% auto;
+  transform: scaleX(-1);
+  border-top-right-radius: inherit;
+  mask-image: linear-gradient(to bottom, #000 25%, #000b 65%, transparent 100%);
+}
+
+html[data-doodle-decoration="christmas"] [data-doodle-surface="dashboard"] {
+  isolation: isolate;
+  border-color: var(--christmas-trim);
+  background-image:
+    radial-gradient(ellipse at 96% 0%, rgb(215 174 92 / 0.12), transparent 58%),
+    linear-gradient(114deg, rgb(36 88 58 / 0.16), transparent 65%);
+}
+
+/* Reuse the same downloaded sprig at the dashboard's top-right, away from its title and filters. */
+html[data-doodle-decoration="christmas"] [data-doodle-surface="dashboard"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  width: min(40%, 14rem);
+  height: 5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/doodles/christmas/evergreen.webp") no-repeat right top / 100% auto;
+  border-top-right-radius: inherit;
+  mask-image: linear-gradient(to bottom, #000c, #0008 40%, transparent 100%);
+}
+
+@media (max-width: 767px) {
+  html[data-doodle-decoration="christmas"] [data-doodle-surface="hero"]::before {
+    width: min(48%, 10rem);
+    height: 5.5rem;
+  }
+
+  html[data-doodle-decoration="christmas"] [data-doodle-surface="dashboard"]::before {
+    width: min(37%, 8rem);
+    height: 4rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  html[data-doodle-decoration="christmas"] body:has([data-doodle-surface="navigation"]) {
+    background-image: none;
+  }
+
+  html[data-doodle-decoration="christmas"] body:has([data-doodle-surface="navigation"])::before,
+  html[data-doodle-decoration="christmas"] [data-doodle-surface="navigation"]::after,
+  html[data-doodle-decoration="christmas"] [data-doodle-surface="footer"]::before,
+  html[data-doodle-decoration="christmas"] [data-doodle-surface="hero"]::before,
+  html[data-doodle-decoration="christmas"] [data-doodle-surface="dashboard"]::before {
+    display: none;
+  }
+
+  html[data-doodle-decoration="christmas"] [data-doodle-surface] {
+    background-image: none;
+  }
 }

@@ -100,6 +100,7 @@ export default function Navbar() {
       <div un-container="~" un-max="w-7xl" un-p="x-4 t-2.5" un-m="x-auto" un-sm="px-6 pt-4" un-lg="px-8">
         <div
           className="surface-panel"
+          data-doodle-surface="navigation"
           un-flex="~"
           un-items="center"
           un-justify="between"

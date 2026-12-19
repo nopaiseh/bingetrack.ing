@@ -37,9 +37,11 @@ describe("DoodleProvider preview wiring", () => {
     expect(document.documentElement.style.getPropertyValue("--canvas")).toBe("#091410");
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#FF5A6E");
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
+    expect(document.documentElement).toHaveAttribute("data-doodle-decoration", "christmas");
     unmount();
     expect(document.documentElement.style.getPropertyValue("--canvas")).toBe("");
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("");
+    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
     localStorage.removeItem("bingetrack-theme");
   });
 
@@ -75,6 +77,7 @@ describe("DoodleProvider preview wiring", () => {
     expect(screen.queryByRole("region", { name: "站点主题提示" })).not.toBeInTheDocument();
     expect(screen.getByTestId("brand")).toHaveTextContent("bingetrack.ing");
     expect(session.get("bingetrack-doodle-preview")).toBe("off");
+    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
   });
 
   it("does not render a subtitle link when the href cannot be used", async () => {

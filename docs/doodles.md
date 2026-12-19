@@ -22,7 +22,7 @@ Temporary, Google-Doodle-style site-wide makeovers scheduled **in code**. No dat
 1. Create the Mark / Wordmark components (colocate under e.g. `components/doodles/<id>/`).
 2. Append a light `DoodleDefinition` to `DOODLES` in `lib/doodles/registry.ts` (no page `Content` here).
 3. Set `start` / `end` as ISO-8601 **ending with `+08:00`** (Singapore). The window is half-open: `start <= now < end`. Other offsets / `Z` are rejected.
-4. Optional site fields: `Mark`, `Wordmark`, `favicons: { svg, png }` (same-site paths only), `accent` (overrides the default accent), `palette` (see below), `subtitleLink` (same-site `/…` href + `Link` component under the header wordmark), `page: { title, description }`.
+4. Optional site fields: `decorations: true` (opt-in CSS decoration hook, see below), `Mark`, `Wordmark`, `favicons: { svg, png }` (same-site paths only), `accent` (overrides the default accent), `palette` (see below), `subtitleLink` (same-site `/…` href + `Link` component under the header wordmark), `page: { title, description }`.
 5. If the doodle has a dedicated page, also append a matching `DOODLE_PAGES` entry in `lib/doodles/pages.ts` with the React `Content` (server-only).
 6. Ship. Outside the window (or with an empty registry) the original brand always wins.
 
@@ -34,7 +34,7 @@ Header memorial lines must be **siblings** of the home brand link (never nested 
 
 The default night canvas and pink brand are the only ordinary theme. The former footer atmosphere toggle and its localStorage preference are retired; existing stored preferences are ignored.
 
-An optional `palette` controls canvas, panel/card, overlay, raised surfaces, borders and the browser theme-color meta tag. All six base colors are required opaque six-digit hex values. An optional `glow` hex color adds a 9% static radial gradient near the top of the page; no animation, external asset, or pointer-capturing overlay is used. Semantic warning, success, danger and foreground tokens remain unchanged.
+An optional `palette` controls canvas, panel/card, overlay, raised surfaces, borders and the browser theme-color meta tag. All six base colors are required opaque six-digit hex values. An optional `glow` hex color adds a 9% static radial gradient near the top of the page; the palette itself uses no animation, external asset, or pointer-capturing overlay. Semantic warning, success, danger and foreground tokens remain unchanged.
 
 For example, Christmas uses:
 
@@ -51,6 +51,32 @@ palette: {
 ```
 
 Keep the dark background and text contrast accessible; test accent text on every surface and white text on the primary button. Omitting a palette keeps the default canvas. Off/expired doodles clear all seasonal overrides, including the glow and browser color. PWA installed icons and manifest remain the default brand.
+
+## Doodle 3.0 decorative surfaces
+
+A doodle can opt in via `decorations: true`. On client activation the provider sets
+`html[data-doodle-decoration="<id>"]`; other doodles, off mode, expiry on the next
+load and provider cleanup remove the attribute. Existing palette, preview, date
+and favicon behavior is unchanged.
+
+Public navigation, footer, homepage hero and dashboard intro expose stable
+`data-doodle-surface` hooks. Add styles keyed by the active decoration id; use
+empty CSS pseudo-elements and static background images rather than adding layout
+wrappers or decorative links. No global theme switch or stored preference is
+introduced.
+
+Christmas 2026 uses warm fairy lights, layered green/gold backgrounds, a
+same-origin transparent evergreen illustration (WebP), and sparse snow below
+the content. Its falling-snow entrance lasts 4.5 seconds and then becomes static;
+`prefers-reduced-motion: reduce` never starts the animation. Reduced transparency
+and forced colors hide the seasonal decoration. The image is used only by the
+active hero and dashboard; no dependency, font, external asset, CLS-inducing size change or
+continuous animation is needed. Background decoration is gated on the public
+navbar, so it stays out of the admin area.
+
+New artwork and CSS must remain decorative, not conceal text, intercept pointer
+input, alter keyboard focus, or expand page bounds. Keep image assets small and
+always verify the default/off and other doodles too.
 
 ## Preview
 

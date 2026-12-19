@@ -18,6 +18,8 @@ describe("christmas doodle registry", () => {
     expect(christmas?.end).toBe("2026-12-28T00:00:00+08:00");
     expect(christmas?.subtitleLink).toBeUndefined();
     expect(christmas?.page).toBeUndefined();
+    expect(christmas?.decorations).toBe(true);
+    expect(getDoodleById("punch")?.decorations).toBeUndefined();
     expect(christmas?.favicons?.svg).toBe("/doodles/christmas/favicon.svg");
     expect(christmas?.favicons?.png).toBe("/doodles/christmas/favicon-32.png");
     expect(getDoodlesWithPages().map((d) => d.id)).toEqual(["punch"]);
@@ -130,6 +132,7 @@ describe("christmas doodle provider wiring", () => {
 
     expect(nav.querySelector('svg[aria-hidden="true"]')).toBeTruthy();
     expect(session.get("bingetrack-doodle-preview")).toBe("christmas");
+    expect(document.documentElement).toHaveAttribute("data-doodle-decoration", "christmas");
 
     expect(container.querySelector("footer")?.textContent).toMatch(/圣诞快乐 · 2026/);
   });

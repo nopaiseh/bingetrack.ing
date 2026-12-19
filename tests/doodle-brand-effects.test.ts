@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   applyDoodleAccent,
+  applyDoodleDecorations,
   applyDoodleFavicons,
   applyDoodlePalette,
   clearDoodleBrandEffects,
@@ -66,6 +67,18 @@ describe("doodle brand effects", () => {
     expect(style.getPropertyValue("--border-strong")).toBe(palette.borderStrong);
     expect(style.getPropertyValue("--doodle-background")).toContain("radial-gradient");
     expect(document.querySelector('meta[name="theme-color"]')?.getAttribute("content")).toBe(palette.canvas);
+  });
+
+  it("opts into a decorative CSS hook and clears it when switching to a plain doodle", () => {
+    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
+    applyDoodleDecorations({ ...doodle, decorations: true });
+    expect(document.documentElement).toHaveAttribute("data-doodle-decoration", "fx");
+    applyDoodleDecorations(doodle);
+    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
+    applyDoodleDecorations({ ...doodle, decorations: true, id: "other" });
+    expect(document.documentElement).toHaveAttribute("data-doodle-decoration", "other");
+    clearDoodleBrandEffects();
+    expect(document.documentElement).not.toHaveAttribute("data-doodle-decoration");
   });
 
   it("restores every token, browser color and favicon on clear", () => {

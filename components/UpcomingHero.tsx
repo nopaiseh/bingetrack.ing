@@ -128,7 +128,7 @@ export default function UpcomingHero({ items, renderedOn }: UpcomingHeroProps) {
         un-sm="px-6"
         un-lg="px-8"
       >
-        <div className="upcoming-hero-stage">
+        <div className="upcoming-hero-stage" data-doodle-surface="hero">
           {/* 文案自然排布，倒计时紧随简介，不再靠固定高度撑开。 */}
           <div
             id="upcoming-panel"

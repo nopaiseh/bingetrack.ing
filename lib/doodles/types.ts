@@ -102,6 +102,8 @@ export type DoodleDefinition = {
   accent?: DoodleAccent;
   /** Optional complete surface palette; omit to keep the default dark canvas. */
   palette?: DoodlePalette;
+  /** Opt in to theme-specific, decorative CSS keyed by the doodle id. No layout changes. */
+  decorations?: boolean;
   /** Header-only sibling link under the wordmark (not nested in the home link). */
   subtitleLink?: DoodleSubtitleLink;
   /** Page metadata only — pair with a `DOODLE_PAGES` entry of the same id. */

@@ -56,6 +56,7 @@ export const DOODLES: readonly DoodleDefinition[] = [
   },
   {
     id: "christmas",
+    decorations: true,
     // Inclusive start / exclusive end in Singapore time (SGT, +08:00).
     // Takes over when Punch ends; active through all of Dec 27 SGT.
     start: "2026-12-19T00:00:00+08:00",

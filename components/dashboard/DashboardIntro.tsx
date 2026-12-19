@@ -107,6 +107,7 @@ export default function DashboardIntro({
     <section
       aria-labelledby="dashboard-title"
       className="surface-panel dashboard-intro"
+      data-doodle-surface="dashboard"
       un-relative="~"
       un-z="10"
       un-p="5"

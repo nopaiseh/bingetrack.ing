@@ -2,6 +2,7 @@
 
 import {
   applyDoodleAccent,
+  applyDoodleDecorations,
   applyDoodleFavicons,
   applyDoodlePalette,
   clearDoodleBrandEffects,
@@ -76,7 +77,7 @@ function emptySubscribe(): () => void {
   return () => undefined;
 }
 
-/** Applies favicon, accent and palette side-effects without re-rendering page children. */
+/** Applies favicon, accent, palette and decoration effects without re-rendering page children. */
 function DoodleEffects() {
   const store = useContext(DoodleStoreContext);
   const snapshot = useSyncExternalStore(
@@ -96,6 +97,7 @@ function DoodleEffects() {
     applyDoodleAccent(doodle.accent);
     applyDoodlePalette(doodle.palette);
     applyDoodleFavicons(doodle);
+    applyDoodleDecorations(doodle);
 
     return clearDoodleBrandEffects;
   }, [doodle, ready]);

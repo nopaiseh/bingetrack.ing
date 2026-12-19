@@ -6,7 +6,7 @@ export default function Footer() {
     <footer className="content-visibility-auto nav-footer-pad" un-relative="~" un-z="1" un-p="b-28" un-m="t-auto">
       {/* 与导航栏同宽同圆角的悬浮玻璃面板，首尾呼应；紧凑布局下底部留白让出标签栏。 */}
       <div un-container="~" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
-        <div className="surface-panel" un-p="x-5 y-5" un-rounded="2xl" un-sm="px-6">
+        <div className="surface-panel" data-doodle-surface="footer" un-p="x-5 y-5" un-rounded="2xl" un-sm="px-6">
           <div un-flex="~ col" un-items="center" un-justify="between" un-gap="6" un-lg="flex-row">
             <div un-flex="~ col" un-items="center" un-gap="3" un-shrink="0" un-sm="flex-row" un-md="gap-4">
               <Brand
