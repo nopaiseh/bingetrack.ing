@@ -69,6 +69,7 @@ describe("OverviewBoards", () => {
     ];
     render(<OverviewBoards stats={statsFor(summary, "2024")} selectedYear="2024" />);
     expect(screen.getByText("4 / 10 部 · 40%")).toBeInTheDocument();
+    expect(document.querySelectorAll(".dashboard-completion-ring[aria-hidden=true]")).toHaveLength(4);
     expect(screen.getByText("12 / 42 集 · 29%")).toBeInTheDocument();
     expect(screen.getByText("8 / 20 首 · 40%")).toBeInTheDocument();
     expect(screen.getByText("1 / 4 本 · 25%")).toBeInTheDocument();

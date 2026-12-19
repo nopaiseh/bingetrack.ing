@@ -7,7 +7,7 @@ import TopMediaInlineError from "@/components/dashboard/TopMediaInlineError";
 import type { DashboardStats } from "@/components/dashboard/dashboard-stats";
 import type { TopMediaType } from "@/components/dashboard/top-media-fetch";
 import { MEDIA_TYPE_DEFINITIONS } from "@/lib/media-types";
-import type { MediaCard } from "@/lib/types";
+import type { MediaCard, Summary } from "@/lib/types";
 
 const CATEGORY_PANELS = [
   {
@@ -42,6 +42,7 @@ const OVERVIEW_ERROR_LABELS: Record<TopMediaType, string> = {
 /** 按当前标签展示总览、电影、电视节目、音乐或图书，并显示年度精选的加载与错误状态。 */
 export default function DashboardPanels({
   stats,
+  summary = [],
   activeTab,
   selectedYear,
   topMediaErrors,
@@ -58,6 +59,7 @@ export default function DashboardPanels({
   displayedTopBooks,
 }: {
   stats: DashboardStats;
+  summary?: readonly Summary[];
   activeTab: string;
   selectedYear: string;
   topMediaErrors: Partial<Record<TopMediaType, string>>;
@@ -106,7 +108,7 @@ export default function DashboardPanels({
           正在加载 {selectedYear} 年度精选…
         </div>
       )}
-      {activeTab === "总览" && <OverviewBoards stats={stats} selectedYear={selectedYear} />}
+      {activeTab === "总览" && <OverviewBoards stats={stats} selectedYear={selectedYear} summary={summary} />}
       {CATEGORY_PANELS.map((panel) =>
         activeTab === panel.tab ? (
           <DashboardCategoryPanel

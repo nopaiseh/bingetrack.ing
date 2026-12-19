@@ -25,23 +25,18 @@ function DistributionCard({ title, icon, items }: { title: string; icon: string;
       </div>
       <div un-flex="~ col" un-gap="3">
         {items.map((item) => (
-          <div key={item.name} un-flex="~" un-items="center" un-gap="3">
-            <span un-w="20" un-text="sm fg-secondary" un-truncate="~" title={item.name}>
-              {item.name}
-            </span>
-            <div className="progress-track" un-flex="1" un-overflow="hidden" un-h="1.5" un-rounded="full">
-              <div
-                className="progress-fill"
-                un-h="full"
-                un-rounded="full"
-                un-transition="all"
-                un-duration="500"
-                style={{ width: `${item.percent}%` }}
-              />
+          <div key={item.name} className="dashboard-distribution-row">
+            <div un-flex="~ wrap" un-justify="between" un-gap="2">
+              <span un-min="w-0" un-text="sm fg-secondary" un-break="words">
+                {item.name}
+              </span>
+              <span un-text="xs fg" un-font="mono">
+                {item.count} · {item.percent}%
+              </span>
             </div>
-            <span un-w="8" un-text="xs fg-muted right" un-font="mono">
-              {item.percent}%
-            </span>
+            <div className="dashboard-chart-track" aria-hidden="true">
+              <span className="dashboard-chart-bar" style={{ width: `${Math.max(0, Math.min(100, item.percent))}%` }} />
+            </div>
           </div>
         ))}
         {items.length === 0 && (
@@ -64,18 +59,21 @@ export default function DistributionTop5Cards({
   regionTitle?: string;
 }) {
   return (
-    <div un-grid="~ cols-1" un-items="stretch" un-gap="4" un-md="grid-cols-2 gap-6" un-lg="grid-cols-3">
-      <DistributionCard title={regionTitle} icon="i-material-symbols-public-rounded" items={distribution.regions} />
-      <DistributionCard
-        title="主要语言 Top 5"
-        icon="i-material-symbols-translate-rounded"
-        items={distribution.languages}
-      />
-      <DistributionCard
-        title="主要类型 Top 5"
-        icon="i-material-symbols-more-horiz-rounded"
-        items={distribution.genres}
-      />
-    </div>
+    <section aria-label="收录作品分布" un-space="y-3">
+      <p un-text="xs fg-secondary">各维度按标签计数；多标签作品可贡献多次计数，占比以该维度全部标签计数为分母。</p>
+      <div un-grid="~ cols-1" un-items="stretch" un-gap="4" un-md="grid-cols-2 gap-6" un-lg="grid-cols-3">
+        <DistributionCard title={regionTitle} icon="i-material-symbols-public-rounded" items={distribution.regions} />
+        <DistributionCard
+          title="主要语言 Top 5"
+          icon="i-material-symbols-translate-rounded"
+          items={distribution.languages}
+        />
+        <DistributionCard
+          title="主要类型 Top 5"
+          icon="i-material-symbols-more-horiz-rounded"
+          items={distribution.genres}
+        />
+      </div>
+    </section>
   );
 }
