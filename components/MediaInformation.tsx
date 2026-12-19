@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import MediaBackLink, { DefaultMediaBackLink } from "./MediaBackLink";
@@ -6,7 +5,8 @@ import { Media, SeasonInfo } from "@/lib/types";
 import { formatRuntime } from "@/lib/format-runtime";
 import { isUpcomingDate } from "@/lib/upcoming";
 import SearchTag from "./SearchTag";
-import { ratingTierLabel } from "./MediaRatingBadge";
+import DetailHero from "./DetailHero";
+import { DetailFact, DetailRating } from "./DetailFacts";
 import SeasonRow from "./SeasonRow";
 import SectionHeader from "./SectionHeader";
 import ClampedCopy from "./ClampedCopy";
@@ -34,46 +34,6 @@ function releaseFact(media: Media, releaseDateLabel?: string): string {
   if (releaseDateLabel?.trim()) return releaseDateLabel.trim();
   if (/^\d{4}-\d{2}-\d{2}/.test(media.date)) return media.date.slice(0, 10);
   return releaseYearLabel(media, releaseDateLabel) || "—";
-}
-
-/** 海报。没有封面时用标题首字，不依赖后端的主色字段。 */
-function MediaPoster({ media }: { media: Media }) {
-  return (
-    <div
-      data-poster
-      un-relative="~"
-      un-overflow="hidden"
-      un-aspect="2/3"
-      un-w="full"
-      un-rounded="xl"
-      un-shadow="[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
-    >
-      {media.cover_url ? (
-        <Image
-          src={media.cover_url}
-          alt=""
-          fill
-          sizes="(max-width: 639px) 64px, 96px"
-          un-object="cover"
-          preload
-          fetchPriority="high"
-        />
-      ) : (
-        <LetterTile title={media.title} decorative />
-      )}
-    </div>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="card-pad" un-bg="[var(--surface-panel)]">
-      <dt un-text="sm fg-muted">{label}</dt>
-      <dd un-flex="~" un-items="center" un-min="h-11" un-m="t-1" un-text="sm fg" un-leading="5">
-        {children}
-      </dd>
-    </div>
-  );
 }
 
 function SideRow({ label, children }: { label: string; children: ReactNode }) {
@@ -113,7 +73,7 @@ function CastRoster({ media }: { media: Media }) {
               <li key={`${name}-${index}`} className="cast-card" un-min="w-0">
                 <Link
                   href={castHref(name)}
-                  className="surface-panel"
+                  className="surface-panel focus-ring"
                   un-flex="~"
                   un-items="center"
                   un-gap="3"
@@ -125,11 +85,11 @@ function CastRoster({ media }: { media: Media }) {
                 >
                   <LetterTile title={name} avatar />
                   <span un-min="w-0">
-                    <span un-block="~" un-text="sm fg" un-font="semibold" un-truncate="~">
+                    <span un-block="~" un-text="sm fg" un-font="semibold" un-truncate="~" title={name}>
                       {character ? `${name} ` : name}
                     </span>
                     {character ? (
-                      <span un-block="~" un-text="sm fg-muted" un-truncate="~">
+                      <span un-block="~" un-text="sm fg-muted" un-truncate="~" title={character}>
                         饰 {character}
                       </span>
                     ) : null}
@@ -161,7 +121,7 @@ function CastRoster({ media }: { media: Media }) {
   );
 }
 
-/** 组合页头、事实、简介、演员和季列表。页头与搜索页同一套标题，左侧是小海报或首字块。 */
+/** 组合页头、事实、简介、演员和季列表。电影与剧集共用详情展台。 */
 export default function MediaInformation({
   media,
   seasons,
@@ -184,8 +144,6 @@ export default function MediaInformation({
   const statusConfig = resolveWatchStatus(status) ?? WATCH_STATUSES.want_to_watch;
   // 与搜索卡一致：已看、在看优先；还没看且日期在今天或之后，用即将上映代替想看。
   const upcoming = statusConfig.id !== "watched" && statusConfig.id !== "watching" && isUpcomingDate(media.date);
-  const score = media.rating == null ? null : Number(media.rating).toFixed(1);
-  const tier = ratingTierLabel(media.rating);
   const alternate = media.alternate_title && media.alternate_title !== media.title ? media.alternate_title : null;
   const altLabel = alternateTitleLabel({ languages: media.languages, regions: media.regions });
   const metaItems = [
@@ -233,33 +191,25 @@ export default function MediaInformation({
           <MediaBackLink type={publicType} />
         </Suspense>
 
-        <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
-          <div un-shrink="0" un-w="16" un-sm="w-24">
-            <MediaPoster media={media} />
-          </div>
-          <div un-flex="1" un-min="w-0">
-            <h1 un-text="balance 3xl fg" un-font="semibold" un-tracking="tight" un-break="words" un-sm="text-4xl">
-              {media.title}
-            </h1>
-            {alternate ? (
-              <p un-m="t-1" un-text="sm fg-secondary">
-                <span un-text="fg-muted">{altLabel}</span> {alternate}
-              </p>
-            ) : null}
-            <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-2" un-text="sm fg-muted">
-              {metaItems.flatMap((item, index) =>
-                index === 0
-                  ? [item]
-                  : [
-                      <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
-                        ·
-                      </span>,
-                      item,
-                    ],
-              )}
+        <DetailHero title={media.title} coverUrl={media.cover_url}>
+          {alternate ? (
+            <p un-m="t-1" un-text="sm fg-secondary">
+              <span un-text="fg-muted">{altLabel}</span> {alternate}
             </p>
-          </div>
-        </div>
+          ) : null}
+          <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-2" un-text="sm fg-muted">
+            {metaItems.flatMap((item, index) =>
+              index === 0
+                ? [item]
+                : [
+                    <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
+                      ·
+                    </span>,
+                    item,
+                  ],
+            )}
+          </p>
+        </DetailHero>
       </header>
 
       <div className="page-bottom" un-container="~" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
@@ -272,10 +222,10 @@ export default function MediaInformation({
           un-rounded="2xl"
           un-sm="grid-cols-4"
         >
-          <Fact label="上映">
+          <DetailFact label="上映">
             <span un-font="mono">{releaseFact(media, releaseDateLabel)}</span>
-          </Fact>
-          <Fact label="导演">
+          </DetailFact>
+          <DetailFact label="导演">
             {media.directors && media.directors.length > 0 ? (
               <span un-flex="wrap" un-inline-flex="~" un-items="center" un-gap="x-1">
                 {media.directors.map(
@@ -299,20 +249,13 @@ export default function MediaInformation({
             ) : (
               "—"
             )}
-          </Fact>
-          <Fact label="地区 / 语言">{[...(media.regions ?? []), ...(media.languages ?? [])].join(" · ") || "—"}</Fact>
-          <Fact label="我的评分">
-            {score == null ? (
-              <span un-text="fg-secondary">未评分</span>
-            ) : (
-              <span un-inline-flex="~" un-items="baseline" un-gap="2">
-                <span un-text="sm" un-font="mono">
-                  {score}
-                </span>
-                {tier ? <span un-text="sm fg-muted">{tier}</span> : null}
-              </span>
-            )}
-          </Fact>
+          </DetailFact>
+          <DetailFact label="地区 / 语言">
+            {[...(media.regions ?? []), ...(media.languages ?? [])].join(" · ") || "—"}
+          </DetailFact>
+          <DetailFact label="我的评分">
+            <DetailRating rating={media.rating} />
+          </DetailFact>
         </dl>
 
         <div
@@ -332,7 +275,7 @@ export default function MediaInformation({
             />
           </section>
 
-          <aside className="surface-panel card-pad" un-rounded="2xl">
+          <aside aria-label="作品资料" className="surface-panel card-pad detail-side-panel" un-rounded="2xl">
             <dl un-space="y-4">
               {media.series && media.series.length > 0 ? (
                 <SideRow label="系列">

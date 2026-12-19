@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, onTestFinished, test, vi } from "vitest";
 import {
   AdminLoadingSkeleton,
+  DetailLoadingSkeleton,
   SeasonDetailLoadingSkeleton,
   CatalogLoadingSkeleton,
   HomeLoadingSkeleton,
@@ -35,12 +36,21 @@ test("AdminLoadingSkeleton renders accessible label and structured placeholders"
   expect(shimmers.length).toBeGreaterThan(10);
 });
 
+test("DetailLoadingSkeleton reserves the same detail hero cover column", () => {
+  render(<DetailLoadingSkeleton />);
+  const section = screen.getByLabelText("正在加载媒体详情");
+  const frame = section.querySelector(".detail-hero");
+  expect(frame).toBeInTheDocument();
+  expect(frame?.querySelector(".shimmer-wave")).toHaveClass("aspect-2/3", "w-full");
+});
+
 test("SeasonDetailLoadingSkeleton renders accessible label and placeholders", () => {
   render(<SeasonDetailLoadingSkeleton />);
   const container = screen.getByLabelText("正在加载本季单集");
   expect(container).toBeInTheDocument();
   const shimmers = container.querySelectorAll(".shimmer-wave");
   expect(shimmers.length).toBeGreaterThan(10);
+  expect(container.querySelectorAll(".card-gap > .shimmer-wave.h-24")).toHaveLength(4);
 });
 
 test("CatalogLoadingSkeleton and HomeLoadingSkeleton render correctly", () => {

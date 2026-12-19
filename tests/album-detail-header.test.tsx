@@ -50,7 +50,9 @@ describe("AlbumDetailHeader", () => {
     expect(screen.getByText("2001")).toBeInTheDocument();
     expect(screen.getByText("阿尔发音乐")).toBeInTheDocument();
     expect(screen.getByText("10 首")).toBeInTheDocument();
-    expect(screen.getByText("9.2")).toBeInTheDocument();
+    expect(screen.getByText("9.2").closest(".detail-rating")).toBeInTheDocument();
+    expect(screen.getByText("我的评分")).toBeInTheDocument();
+    expect(document.querySelector("[data-poster]")).toHaveAttribute("data-shape", "square");
     expect(screen.getByText("神作")).toBeInTheDocument();
     expect(screen.getByText("（3 首已评）")).toBeInTheDocument();
     expect(screen.getByText("已拥有")).toBeInTheDocument();

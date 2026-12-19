@@ -50,13 +50,17 @@ describe("详情页窄屏布局", () => {
     vi.unstubAllGlobals();
   });
 
-  it("标题旁是小海报，字号与搜索页一致，元信息在下一行，没有 TMDB 链接", () => {
+  it("详情展台使用响应式竖海报，元信息清晰排列且没有 TMDB 链接", () => {
     const { container } = render(
       <MediaInformation media={{ ...media, status: "watched" }} seasons={null} releaseDateLabel="2012-09-28" />,
     );
     const poster = container.querySelector("[data-poster]");
-    expectUn(poster?.parentElement ?? null, "un-w", "16");
-    expectUn(poster?.parentElement ?? null, "un-sm", "w-24");
+    expect(poster?.parentElement).toHaveClass("detail-hero");
+    expect(poster).toHaveAttribute("data-shape", "portrait");
+    expect(poster?.querySelector("img")).toHaveAttribute(
+      "sizes",
+      "(min-width: 1024px) 160px, (min-width: 640px) 128px, 80px",
+    );
     expect(poster?.querySelector("img")).toHaveAttribute("src", expect.stringContaining("poster.jpg"));
     expect(container.querySelector("[data-hero]")).not.toBeInTheDocument();
     const copy = screen.getByText(/一段很长的剧情简介/);
@@ -64,7 +68,7 @@ describe("详情页窄屏布局", () => {
     expect(copy.closest("details")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "展开全文 ↓" })).toHaveAttribute("aria-expanded", "false");
     const title = screen.getByRole("heading", { level: 1, name: "完美音调" });
-    expectUn(title, "un-text", "3xl");
+    expectUn(title, "un-text", "2xl");
     expectUn(title, "un-sm", "text-4xl");
     expect(title.getAttribute("un-sm") ?? "").not.toMatch(/(^|\s)text-5xl(\s|$)/);
     expect(screen.getByText("2012")).toBeInTheDocument();
@@ -73,6 +77,19 @@ describe("详情页窄屏布局", () => {
     expect(screen.getByText("已看")).toBeInTheDocument();
     expect(screen.queryByText("即将上映")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "TMDB" })).not.toBeInTheDocument();
+  });
+
+  it("展台封面尺寸与响应式 CSS 保持一致，标题换行不依赖第二张背景图", async () => {
+    const { readFileSync } = await import("node:fs");
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).toMatch(/--detail-cover-width: 5rem/);
+    expect(css).toMatch(/--detail-cover-width: 8rem/);
+    expect(css).toMatch(/--detail-cover-width: 10rem/);
+    const { container } = render(
+      <MediaInformation media={{ ...media, title: "非常长的电影标题".repeat(8) }} seasons={null} />,
+    );
+    expect(container.querySelector(".detail-hero")?.querySelectorAll("img")).toHaveLength(1);
+    expect(container.querySelector(".detail-hero-copy")).toContainElement(screen.getByRole("heading", { level: 1 }));
   });
 
   it("没有片长时元信息行省略片长", () => {
@@ -189,8 +206,8 @@ describe("详情页窄屏布局", () => {
       expectUn(value, "un-leading", "5");
     }
     expectUn(screen.getByText("7.4"), "un-font", "mono");
-    expectUn(screen.getByText("7.4"), "un-text", "sm");
-    expect(screen.getByText("7.4").getAttribute("un-text") ?? "").not.toMatch(/(^|\s)base(\s|$)/);
+    expectUn(screen.getByText("7.4"), "un-text", "base");
+    expect(screen.getByText("7.4").closest(".detail-rating")).toBeInTheDocument();
   });
 
   it("华语作品副标题与侧栏用又名，外语作品用原名", () => {

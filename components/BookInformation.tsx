@@ -1,53 +1,13 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import MediaBackLink, { DefaultMediaBackLink } from "@/components/MediaBackLink";
 import ClampedCopy from "@/components/ClampedCopy";
-import LetterTile from "@/components/LetterTile";
 import ReadStatusSegment from "@/components/ReadStatusSegment";
 import SearchTag from "@/components/SearchTag";
 import SectionHeader from "@/components/SectionHeader";
-import { ratingTierLabel } from "@/components/MediaRatingBadge";
+import DetailHero from "@/components/DetailHero";
+import { DetailFact, DetailRating } from "@/components/DetailFacts";
 import type { Media } from "@/lib/types";
-
-function BookPoster({ title, coverUrl }: { title: string; coverUrl: string }) {
-  return (
-    <div
-      data-poster
-      un-relative="~"
-      un-overflow="hidden"
-      un-aspect="2/3"
-      un-w="full"
-      un-rounded="xl"
-      un-shadow="[0_12px_30px_-16px_rgba(0,0,0,0.8)]"
-    >
-      {coverUrl ? (
-        <Image
-          src={coverUrl}
-          alt=""
-          fill
-          sizes="(max-width: 639px) 64px, 96px"
-          un-object="cover"
-          preload
-          fetchPriority="high"
-        />
-      ) : (
-        <LetterTile title={title} decorative />
-      )}
-    </div>
-  );
-}
-
-function Fact({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="card-pad" un-bg="[var(--surface-panel)]">
-      <dt un-text="sm fg-muted">{label}</dt>
-      <dd un-m="t-1" un-text="sm fg">
-        {children}
-      </dd>
-    </div>
-  );
-}
 
 function SideRow({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -80,8 +40,6 @@ export default function BookInformation({
   relatedContent?: ReactNode;
 }) {
   const year = String(media.release_year || media.date || "").match(/\d{4}/)?.[0] ?? "";
-  const score = media.rating == null ? null : Number(media.rating).toFixed(1);
-  const tier = ratingTierLabel(media.rating);
   const alternate = media.alternate_title && media.alternate_title !== media.title ? media.alternate_title : null;
   const authors = (media.authors ?? []).filter(Boolean);
   const publisherLabel = publisher?.trim() || null;
@@ -116,12 +74,12 @@ export default function BookInformation({
 
   const factItems = [
     year || media.date ? (
-      <Fact key="date" label="出版">
+      <DetailFact key="date" label="出版">
         <span un-font="mono">{/^\d{4}-\d{2}-\d{2}/.test(media.date) ? media.date.slice(0, 10) : year || "—"}</span>
-      </Fact>
+      </DetailFact>
     ) : null,
     authors.length > 0 ? (
-      <Fact key="authors" label="作者">
+      <DetailFact key="authors" label="作者">
         <span un-flex="wrap" un-inline-flex="~" un-gap="x-1">
           {authors.map((name, index) => (
             <span key={`${name}-${index}`}>
@@ -132,30 +90,21 @@ export default function BookInformation({
             </span>
           ))}
         </span>
-      </Fact>
+      </DetailFact>
     ) : null,
     publisherLabel ? (
-      <Fact key="publisher" label="出版社">
+      <DetailFact key="publisher" label="出版社">
         {publisherLabel}
-      </Fact>
+      </DetailFact>
     ) : null,
     pages != null ? (
-      <Fact key="pages" label="页数">
+      <DetailFact key="pages" label="页数">
         <span un-font="mono">{pages}</span>
-      </Fact>
+      </DetailFact>
     ) : null,
-    <Fact key="rating" label="我的评分">
-      {score == null ? (
-        <span un-text="fg-secondary">未评分</span>
-      ) : (
-        <span un-inline-flex="~" un-items="baseline" un-gap="2">
-          <span un-text="base" un-font="mono">
-            {score}
-          </span>
-          {tier ? <span un-text="sm fg-muted">{tier}</span> : null}
-        </span>
-      )}
-    </Fact>,
+    <DetailFact key="rating" label="我的评分">
+      <DetailRating rating={media.rating} />
+    </DetailFact>,
   ].filter((item) => item != null);
 
   return (
@@ -173,36 +122,28 @@ export default function BookInformation({
           <MediaBackLink type="books" />
         </Suspense>
 
-        <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
-          <div un-shrink="0" un-w="16" un-sm="w-24">
-            <BookPoster title={media.title} coverUrl={media.cover_url} />
-          </div>
-          <div un-flex="1" un-min="w-0">
-            <h1 un-text="balance 3xl fg" un-font="semibold" un-tracking="tight" un-break="words" un-sm="text-4xl">
-              {media.title}
-            </h1>
-            {alternate ? (
-              <p un-m="t-1" un-text="sm fg-secondary">
-                {alternate}
-              </p>
-            ) : null}
-            <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-2" un-text="sm fg-muted">
-              {metaItems.flatMap((item, index) =>
-                index === 0
-                  ? [item]
-                  : [
-                      <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
-                        ·
-                      </span>,
-                      item,
-                    ],
-              )}
+        <DetailHero title={media.title} coverUrl={media.cover_url}>
+          {alternate ? (
+            <p un-m="t-1" un-text="sm fg-secondary">
+              {alternate}
             </p>
-            <div un-m="t-4">
-              <ReadStatusSegment status={media.status} />
-            </div>
+          ) : null}
+          <p un-flex="~ wrap" un-items="center" un-gap="x-2 y-1" un-m="t-2" un-text="sm fg-muted">
+            {metaItems.flatMap((item, index) =>
+              index === 0
+                ? [item]
+                : [
+                    <span key={`dot-${index}`} aria-hidden="true" un-text="fg-subtle">
+                      ·
+                    </span>,
+                    item,
+                  ],
+            )}
+          </p>
+          <div un-m="t-4">
+            <ReadStatusSegment status={media.status} />
           </div>
-        </div>
+        </DetailHero>
       </header>
 
       <div className="page-bottom" un-container="~" un-max="w-7xl" un-p="x-4" un-m="x-auto" un-sm="px-6" un-lg="px-8">
@@ -237,7 +178,7 @@ export default function BookInformation({
             />
           </section>
 
-          <aside className="surface-panel card-pad" un-rounded="2xl">
+          <aside aria-label="作品资料" className="surface-panel card-pad detail-side-panel" un-rounded="2xl">
             <dl un-space="y-4">
               {media.series && media.series.length > 0 ? (
                 <SideRow label="系列">

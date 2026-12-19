@@ -155,11 +155,11 @@ export function DetailLoadingSkeleton() {
       {/* 页头 → 首块固定 32px（pb-8）；底边只用 page-bottom（勿叠 py-8，Uno 工具类会盖掉 @layer）。 */}
       <div className="page-top" un-container="~" un-max="w-7xl" un-p="x-4 b-8" un-m="x-auto" un-sm="px-6" un-lg="px-8">
         <SkeletonBlock className="mb-6 h-10 w-36 rounded-xl" />
-        <div un-flex="~" un-items="start" un-gap="4" un-sm="gap-5">
-          <SkeletonBlock className="aspect-2/3 w-16 shrink-0 sm:w-24" />
+        <div className="detail-hero">
+          <SkeletonBlock className="aspect-2/3 w-full" />
           <div un-flex="1" un-min="w-0" un-p="t-1" un-space="y-3">
             <SkeletonBlock className="h-9 w-3/4 max-w-xl" />
-            <SkeletonBlock className="h-4 w-40" />
+            <SkeletonBlock className="h-4 w-2/3 max-w-40" />
           </div>
         </div>
       </div>
@@ -175,7 +175,7 @@ export function DetailLoadingSkeleton() {
       >
         <div un-grid="~ cols-2" un-gap="px" un-sm="grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
-            <SkeletonBlock key={index} className="h-16" />
+            <SkeletonBlock key={index} className="h-24" />
           ))}
         </div>
         <SkeletonBlock className="h-40 w-full" />

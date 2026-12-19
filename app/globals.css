@@ -1047,6 +1047,67 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   }
 }
 
+/* 详情展台：与首页同一套 Doodle 表面，但不引入额外背景图或动画。 */
+.detail-hero {
+  --detail-cover-width: 5rem;
+  display: grid;
+  grid-template-columns: var(--detail-cover-width) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.875rem;
+  padding: 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 0% 0%, var(--accent-soft), transparent 52%), var(--surface-panel);
+}
+
+.detail-hero-cover {
+  aspect-ratio: 2 / 3;
+  box-shadow:
+    0 10px 26px rgb(0 0 0 / 0.35),
+    0 0 0 1px rgb(255 255 255 / 0.12);
+}
+
+.detail-hero-cover[data-shape="square"] {
+  aspect-ratio: 1;
+}
+
+.detail-hero-copy,
+.detail-fact,
+.detail-side-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail-rating {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.detail-album-rating {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.875rem;
+}
+
+@media (min-width: 640px) {
+  .detail-hero {
+    --detail-cover-width: 8rem;
+    align-items: center;
+    gap: 1.5rem;
+    padding: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .detail-hero {
+    --detail-cover-width: 10rem;
+    gap: 2rem;
+    padding: 1.75rem;
+  }
+}
+
 /* 目录卡片保留元数据行高，但移除重复的胶囊边框。 */
 .media-card-tags {
   color: var(--fg-2);
