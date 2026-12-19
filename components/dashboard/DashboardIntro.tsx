@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import DashboardYearPicker from "@/components/DashboardYearPicker";
 import AnimatedNumber from "@/components/AnimatedNumber";
@@ -143,6 +144,21 @@ export default function DashboardIntro({
             <p un-max="w-xl" un-m="t-2" un-text="xs fg-secondary" un-leading="5" un-sm="mt-2.5 text-sm leading-6">
               收录我倾注在光影、声音与文字里的时光。
             </p>
+            <Link
+              href="/insights"
+              prefetch={false}
+              className="surface-control focus-ring"
+              un-inline-flex="~"
+              un-items="center"
+              un-min="h-11"
+              un-m="t-3"
+              un-p="x-4"
+              un-rounded="full"
+              un-text="sm fg"
+            >
+              品味分析{" "}
+              <span className="i-material-symbols-arrow-outward-rounded" un-size="4" un-m="l-2" aria-hidden="true" />
+            </Link>
           </div>
 
           <dl
