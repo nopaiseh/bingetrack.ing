@@ -463,6 +463,96 @@ export async function countMediaCategoriesServer(
   return Object.fromEntries(entries) as Record<(typeof SEARCH_DB_TYPES)[number], number>;
 }
 
+/** `.in("id", …)` 单次携带的 UUID 上限，避免 GET 查询串超出常见 URL 长度。 */
+const SERIES_ID_IN_CHUNK_SIZE = 100;
+
+function chunkSeriesMemberIds(ids: readonly string[]): string[][] {
+  if (ids.length === 0) return [];
+  if (ids.length <= SERIES_ID_IN_CHUNK_SIZE) return [[...ids]];
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += SERIES_ID_IN_CHUNK_SIZE) {
+    chunks.push(ids.slice(i, i + SERIES_ID_IN_CHUNK_SIZE));
+  }
+  return chunks;
+}
+
+/** 可空排序键：null／undefined 置后（与 PostgREST nullsFirst: false 一致）。 */
+function compareNullable(left: unknown, right: unknown, ascending: boolean): number {
+  if (left == null && right == null) return 0;
+  if (left == null) return 1;
+  if (right == null) return -1;
+  if (left < right) return ascending ? -1 : 1;
+  if (left > right) return ascending ? 1 : -1;
+  return 0;
+}
+
+/** 与列表查询相同的排序键，供分块拉取后在内存中合并分页。 */
+function sortMediaListRows(rows: ViewAllMediaRow[], sort?: string | null): ViewAllMediaRow[] {
+  const [field, order] = (sort ?? "date_desc").split("_");
+  const ascending = order === "asc";
+  return [...rows].sort((left, right) => {
+    if (field === "rating") {
+      const byRating = compareNullable(
+        left.rating == null ? null : Number(left.rating),
+        right.rating == null ? null : Number(right.rating),
+        ascending,
+      );
+      if (byRating !== 0) return byRating;
+    } else {
+      const bySortDate = compareNullable(left.sort_date, right.sort_date, ascending);
+      if (bySortDate !== 0) return bySortDate;
+      const byFirstAir = compareNullable(left.first_air_date, right.first_air_date, ascending);
+      if (byFirstAir !== 0) return byFirstAir;
+    }
+    return String(left.id).localeCompare(String(right.id));
+  });
+}
+
+/**
+ * 按精确系列名解析成员媒体 ID：先查 media_series.name，再取 media_item_series。
+ * 成员行用 fetchAllPages 翻页，避免 PostgREST max_rows=1000 静默截断。
+ * 系列不存在或无成员时返回空数组（调用方短路为空结果，不抛 500）。
+ */
+async function resolveSeriesMemberIds(
+  db: ReturnType<typeof getSupabasePublicServer>,
+  seriesName: string,
+): Promise<string[]> {
+  const { data: seriesRows, error: seriesError } = await db
+    .from("media_series")
+    .select("id")
+    .eq("name", seriesName)
+    .limit(1);
+
+  if (seriesError) {
+    console.error("Failed to look up media series:", seriesError);
+    throw new MediaRepositoryError("look up media series", seriesError);
+  }
+  const seriesId = seriesRows?.[0]?.id;
+  if (!seriesId) return [];
+
+  const membershipsResult = await fetchAllPages<{ media_item_id: string }>((from, to) =>
+    db
+      .from("media_item_series")
+      .select("media_item_id")
+      .eq("series_id", seriesId)
+      .order("media_item_id", { ascending: true })
+      .range(from, to),
+  );
+
+  if (membershipsResult.error) {
+    console.error("Failed to fetch series members:", membershipsResult.error);
+    throw new MediaRepositoryError("fetch series members", membershipsResult.error);
+  }
+
+  return [
+    ...new Set(
+      (membershipsResult.data ?? [])
+        .map(/* 提取系列成员媒体 ID。 */ (row) => String(row.media_item_id ?? ""))
+        .filter(Boolean),
+    ),
+  ];
+}
+
 /** 按关键词与分类取得候选条目，统一应用属性筛选与稳定排序，再分页读取卡片并按需查询总数。 */
 async function fetchMediaList(
   opts: FetchMediaListOptions,
@@ -473,6 +563,7 @@ async function fetchMediaList(
   const {
     type,
     seriesOnly = false,
+    seriesName,
     creditRole,
     status,
     upcoming = false,
@@ -512,6 +603,14 @@ async function fetchMediaList(
     p_series_only: seriesOnly,
     p_credit_roles: creditRoles,
   };
+
+  // 精确系列名：解析成员 ID；找不到或无成员时短路为空结果（列表与分类计数均为 0）。
+  const trimmedSeriesName = typeof seriesName === "string" ? seriesName.trim() : "";
+  const seriesMemberIds = trimmedSeriesName ? await resolveSeriesMemberIds(db, trimmedSeriesName) : null;
+  if (seriesMemberIds && seriesMemberIds.length === 0) {
+    return { rows: [], total: 0 };
+  }
+
   /** 搜索函数返回 v_all_media 行；普通目录浏览读瘦视图 v_media_cards。卡片列与筛选列对齐，后续逻辑共用。 */
   const source = (columns: string, options?: { count: "exact" }) =>
     usesSearchFunction
@@ -534,10 +633,14 @@ async function fetchMediaList(
     },
   >(
     query: Q,
+    memberIds: readonly string[] | null = seriesMemberIds,
   ): Q => {
     let q = query;
     if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
       q = q.in("type", types);
+    }
+    if (memberIds) {
+      q = q.in("id", memberIds);
     }
     if (upcomingDate) {
       const upcomingFilter = `last_air_date.gte.${upcomingDate}`;
@@ -554,62 +657,110 @@ async function fetchMediaList(
     return q;
   };
 
-  // 精确计数走带正文的请求 + limit(0)，避免 HEAD 失败时只有空 message、没有 code。
-  // 表路径为 GET；RPC（search_media）默认仍是 POST（Prefer: count=exact），不设 get:true。
-  const countQuery = applyMediaFilters(source("id", { count: "exact" }).limit(0));
+  const seriesIdChunks = seriesMemberIds ? chunkSeriesMemberIds(seriesMemberIds) : null;
+  const usesChunkedSeriesFilter = (seriesIdChunks?.length ?? 0) > 1;
 
-  // 分类标签计数等场景只需要精确总数，跳过卡片行与封面 enrichment。
-  if (countOnly) {
-    const countRes = await countQuery;
+  const countMatching = async (memberIds: readonly string[] | null) => {
+    // 精确计数走带正文的请求 + limit(0)，避免 HEAD 失败时只有空 message、没有 code。
+    // 表路径为 GET；RPC（search_media）默认仍是 POST（Prefer: count=exact），不设 get:true。
+    const countRes = await applyMediaFilters(source("id", { count: "exact" }).limit(0), memberIds);
     if (countRes.error) {
       console.error("Failed to count media:", countRes.error);
       throw new MediaRepositoryError("count media", attachDbErrorStatus(countRes.error, countRes.status));
     }
-    return { rows: [], total: countRes.count ?? 0 };
-  }
+    return countRes.count ?? 0;
+  };
 
-  let dataQuery = applyMediaFilters(source(MEDIA_CARD_COLUMNS));
-
-  if (sort) {
-    const [field, order] = sort.split("_");
-    const ascending = order === "asc";
-
-    if (field === "date") {
-      dataQuery = dataQuery
-        .order("sort_date", { ascending, nullsFirst: false })
-        .order("first_air_date", { ascending, nullsFirst: false });
-    } else if (field === "rating") {
-      dataQuery = dataQuery.order("rating", { ascending, nullsFirst: false });
+  // 分类标签计数等场景只需要精确总数，跳过卡片行与封面 enrichment。
+  if (countOnly) {
+    if (usesChunkedSeriesFilter && seriesIdChunks) {
+      const totals = await Promise.all(seriesIdChunks.map((chunk) => countMatching(chunk)));
+      return { rows: [], total: totals.reduce((sum, value) => sum + value, 0) };
     }
+    return { rows: [], total: await countMatching(seriesMemberIds) };
+  }
+
+  const applyListOrder = <
+    Q extends {
+      order: (column: string, options?: { ascending?: boolean; nullsFirst?: boolean }) => Q;
+    },
+  >(
+    query: Q,
+  ): Q => {
+    let dataQuery = query;
+    if (sort) {
+      const [field, order] = sort.split("_");
+      const ascending = order === "asc";
+
+      if (field === "date") {
+        dataQuery = dataQuery
+          .order("sort_date", { ascending, nullsFirst: false })
+          .order("first_air_date", { ascending, nullsFirst: false });
+      } else if (field === "rating") {
+        dataQuery = dataQuery.order("rating", { ascending, nullsFirst: false });
+      }
+    } else {
+      dataQuery = dataQuery
+        .order("sort_date", { ascending: false, nullsFirst: false })
+        .order("first_air_date", { ascending: false, nullsFirst: false });
+    }
+    // 用唯一 ID 打破日期或评分相同时的排序平局，防止跨页重复或漏项。
+    return dataQuery.order("id", { ascending: true });
+  };
+
+  let data: unknown;
+  let total = 0;
+
+  if (usesChunkedSeriesFilter && seriesIdChunks) {
+    // 分块 .in("id")：各块取齐匹配行后在内存排序并切片，避免超长 URL。
+    const chunkRows = await Promise.all(
+      seriesIdChunks.map(async (chunk) => {
+        const chunkResult = await fetchAllPages<ViewAllMediaRow>(async (from, to) => {
+          const { data, error } = await applyListOrder(applyMediaFilters(source(MEDIA_CARD_COLUMNS), chunk)).range(
+            from,
+            to,
+          );
+          return { data: (data as ViewAllMediaRow[] | null) ?? null, error };
+        });
+        if (chunkResult.error) {
+          console.error("Failed to fetch media list:", chunkResult.error);
+          throw new MediaRepositoryError("fetch media list", chunkResult.error);
+        }
+        return chunkResult.data ?? [];
+      }),
+    );
+    const merged = sortMediaListRows(chunkRows.flat(), sort);
+    if (includeTotal) {
+      total = (await Promise.all(seriesIdChunks.map((chunk) => countMatching(chunk)))).reduce(
+        (sum, value) => sum + value,
+        0,
+      );
+    }
+    data = merged.slice(offset, offset + limit);
   } else {
-    dataQuery = dataQuery
-      .order("sort_date", { ascending: false, nullsFirst: false })
-      .order("first_air_date", { ascending: false, nullsFirst: false });
+    const dataQuery = applyListOrder(applyMediaFilters(source(MEDIA_CARD_COLUMNS))).range(offset, offset + limit - 1);
+    // 列表与计数并行，但先判定列表失败：两边同时失败时保留「fetch media list」，列表瞬时错误仍可按默认策略重试。
+    const [dataRes, countRes] = await Promise.all([
+      dataQuery,
+      includeTotal
+        ? applyMediaFilters(source("id", { count: "exact" }).limit(0), seriesMemberIds)
+        : Promise.resolve({ count: null, error: null, status: undefined as number | undefined }),
+    ]);
+
+    if (dataRes.error) {
+      console.error("Failed to fetch media list:", dataRes.error);
+      throw new MediaRepositoryError("fetch media list", attachDbErrorStatus(dataRes.error, dataRes.status));
+    }
+    if (countRes.error) {
+      const countStatus = "status" in countRes ? countRes.status : undefined;
+      console.error("Failed to fetch media list:", countRes.error);
+      // 操作名用 count media，便于 searchMediaServer 对计数失败禁用文案重试（与旧 HEAD 对齐）。
+      throw new MediaRepositoryError("count media", attachDbErrorStatus(countRes.error, countStatus));
+    }
+
+    total = includeTotal ? (countRes.count ?? 0) : (dataRes.count ?? 0);
+    data = dataRes.data;
   }
-
-  // 用唯一 ID 打破日期或评分相同时的排序平局，防止跨页重复或漏项。
-  dataQuery = dataQuery.order("id", { ascending: true });
-
-  dataQuery = dataQuery.range(offset, offset + limit - 1);
-
-  const [dataRes, countRes] = await Promise.all([
-    dataQuery,
-    includeTotal ? countQuery : Promise.resolve({ count: null, error: null }),
-  ]);
-
-  if (dataRes.error) {
-    console.error("Failed to fetch media list:", dataRes.error);
-    throw new MediaRepositoryError("fetch media list", attachDbErrorStatus(dataRes.error, dataRes.status));
-  }
-  if (countRes.error) {
-    const countStatus = "status" in countRes ? (countRes as { status?: number }).status : undefined;
-    console.error("Failed to fetch media list:", countRes.error);
-    // 操作名用 count media，便于 searchMediaServer 对计数失败禁用文案重试（与旧 HEAD 对齐）。
-    throw new MediaRepositoryError("count media", attachDbErrorStatus(countRes.error, countStatus));
-  }
-
-  const total = countRes.count ?? 0;
-  const data = dataRes.data;
 
   if (!data) return { rows: [], total };
 

@@ -10,10 +10,12 @@ const state = vi.hoisted(
       count?: string;
       limits: number[];
       orders?: Array<{ column: string; ascending?: boolean; nullsFirst?: boolean }>;
+      eqs?: Array<{ column: string; value: unknown }>;
       gtes?: Array<{ column: string; value: unknown }>;
       ltes?: Array<{ column: string; value: unknown }>;
       ins?: Array<{ column: string; value: unknown }>;
       ors?: string[];
+      ranges?: Array<{ from: number; to: number }>;
     }>,
     results: {} as Record<
       string,
@@ -41,10 +43,12 @@ vi.mock(
           count?: string;
           limits: number[];
           orders: Array<{ column: string; ascending?: boolean; nullsFirst?: boolean }>;
+          eqs: Array<{ column: string; value: unknown }>;
           gtes: Array<{ column: string; value: unknown }>;
           ltes: Array<{ column: string; value: unknown }>;
           ins: Array<{ column: string; value: unknown }>;
           ors: string[];
+          ranges: Array<{ from: number; to: number }>;
         } = {
           table,
           args: rpcArgs,
@@ -52,10 +56,12 @@ vi.mock(
           count: rpcOptions?.count,
           limits: [],
           orders: [],
+          eqs: [],
           gtes: [],
           ltes: [],
           ins: [],
           ors: [],
+          ranges: [],
         };
         const chain = {
           /** 记录所选字段及是否仅查询计数，并返回链对象继续调用。 */
@@ -65,7 +71,10 @@ vi.mock(
             request.count = options?.count ?? request.count;
             return chain;
           },
-          eq: /* 忽略等值筛选并返回同一模拟查询链。 */ () => chain,
+          eq: /* 记录等值筛选并返回同一模拟查询链。 */ (column: string, value: unknown) => {
+            request.eqs.push({ column, value });
+            return chain;
+          },
           in: /* 记录集合筛选并返回同一模拟查询链。 */ (column: string, value: unknown) => {
             request.ins.push({ column, value });
             return chain;
@@ -86,7 +95,10 @@ vi.mock(
             return chain;
           },
           overlaps: () => chain,
-          range: /* 忽略分页范围并返回同一模拟查询链。 */ () => chain,
+          range: /* 记录分页范围并返回同一模拟查询链。 */ (from: number, to: number) => {
+            request.ranges.push({ from, to });
+            return chain;
+          },
           limit: /* 记录条数限制并返回同一模拟查询链。 */ (value: number) => {
             request.limits.push(value);
             return chain;
@@ -611,6 +623,123 @@ test("series-only browsing uses the database function; plain catalogs keep the v
   expect(state.executed[0].ins).toEqual([{ column: "type", value: ["movie"] }]);
 });
 
+test("seriesName filters list and counts by exact media_series membership", async () => {
+  const seriesId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const memberA = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const memberB = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = {
+    data: [{ media_item_id: memberA }, { media_item_id: memberB }],
+    error: null,
+  };
+  state.results.v_media_cards = {
+    data: [{ id: memberA, type: "movie", title: "钢铁侠" }],
+    error: null,
+    count: 2,
+  };
+
+  const result = await searchMediaServer({ seriesName: "漫威电影宇宙", type: "movie" });
+  expect(result.total).toBe(2);
+  expect(result.rows).toHaveLength(1);
+
+  const seriesLookup = state.executed.find((query) => query.table === "media_series");
+  expect(seriesLookup?.eqs).toEqual([{ column: "name", value: "漫威电影宇宙" }]);
+  const membership = state.executed.find((query) => query.table === "media_item_series");
+  expect(membership?.eqs).toEqual([{ column: "series_id", value: seriesId }]);
+  const listQueries = state.executed.filter((query) => query.table === "v_media_cards");
+  expect(listQueries.length).toBeGreaterThanOrEqual(1);
+  expect(listQueries.every((query) => (query.ins ?? []).some((entry) => entry.column === "id"))).toBe(true);
+  expect(listQueries[0]?.ins).toEqual(
+    expect.arrayContaining([
+      { column: "type", value: ["movie"] },
+      { column: "id", value: [memberA, memberB] },
+    ]),
+  );
+});
+
+test("unknown or empty seriesName returns empty results without querying cards", async () => {
+  state.results.media_series = { data: [], error: null };
+  expect(await searchMediaServer({ seriesName: "不存在的系列", type: "movie" })).toEqual({ rows: [], total: 0 });
+  expect(state.executed.map((query) => query.table)).toEqual(["media_series"]);
+
+  state.executed = [];
+  state.results.media_series = { data: [{ id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd" }], error: null };
+  state.results.media_item_series = { data: [], error: null };
+  expect(await countMediaServer({ seriesName: "空系列" })).toBe(0);
+  expect(state.executed.map((query) => query.table)).toEqual(["media_series", "media_item_series"]);
+});
+
+test("seriesName membership reads page past the PostgREST 1000-row cap", async () => {
+  const seriesId = "11111111-1111-4111-8111-111111111111";
+  const memberIds = Array.from(
+    { length: 1001 },
+    (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+  );
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = (req: unknown) => {
+    const range = (req as { ranges?: Array<{ from: number; to: number }> }).ranges?.[0] ?? { from: 0, to: 999 };
+    return {
+      data: memberIds.slice(range.from, range.to + 1).map((media_item_id) => ({ media_item_id })),
+      error: null,
+    };
+  };
+  state.results.v_media_cards = { data: [], error: null, count: 0 };
+
+  await countMediaServer({ seriesName: "超长系列" });
+  const membershipQueries = state.executed.filter((query) => query.table === "media_item_series");
+  expect(membershipQueries).toHaveLength(2);
+  expect(membershipQueries[0]?.ranges).toEqual([{ from: 0, to: 999 }]);
+  expect(membershipQueries[1]?.ranges).toEqual([{ from: 1000, to: 1999 }]);
+});
+
+test("seriesName splits large member ID lists across multiple in-filters", async () => {
+  const seriesId = "22222222-2222-4222-8222-222222222222";
+  const memberIds = Array.from(
+    { length: 101 },
+    (_, index) => `10000000-0000-4000-8000-${String(index).padStart(12, "0")}`,
+  );
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = {
+    data: memberIds.map((media_item_id) => ({ media_item_id })),
+    error: null,
+  };
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { ins?: Array<{ column: string; value: unknown }>; count?: string };
+    const ids = request.ins?.find((entry) => entry.column === "id")?.value;
+    const size = Array.isArray(ids) ? ids.length : 0;
+    return { data: [], error: null, count: request.count === "exact" ? size : 0 };
+  };
+
+  expect(await countMediaServer({ seriesName: "分块系列" })).toBe(101);
+  const idFilters = state.executed
+    .filter((query) => query.table === "v_media_cards")
+    .flatMap((query) => query.ins ?? [])
+    .filter((entry) => entry.column === "id")
+    .map((entry) => (Array.isArray(entry.value) ? entry.value.length : 0));
+  expect(idFilters.sort((a, b) => a - b)).toEqual([1, 100]);
+});
+
+test("category counts with seriesName apply the same membership filter", async () => {
+  const seriesId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const memberId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
+  state.results.media_series = { data: [{ id: seriesId }], error: null };
+  state.results.media_item_series = { data: [{ media_item_id: memberId }], error: null };
+  state.results.v_media_cards = { data: [], error: null, count: 1 };
+
+  const counts = await countMediaCategoriesServer(new URLSearchParams({ seriesName: "漫威电影宇宙" }));
+  expect(Object.keys(counts).sort()).toEqual([...SEARCH_DB_TYPES].sort());
+  expect(Object.values(counts).every((total) => total === 1)).toBe(true);
+  const cardCounts = state.executed.filter((query) => query.table === "v_media_cards");
+  expect(cardCounts.length).toBe(SEARCH_DB_TYPES.length);
+  expect(
+    cardCounts.every((query) =>
+      (query.ins ?? []).some(
+        (entry) => entry.column === "id" && Array.isArray(entry.value) && entry.value.includes(memberId),
+      ),
+    ),
+  ).toBe(true);
+});
+
 test("series and type without person are ANDed via PostgREST type filter", async () => {
   state.results["rpc:search_media"] = { data: [], error: null, count: 0 };
   await searchMediaServer({ seriesOnly: true, type: "movie" });
@@ -826,6 +955,35 @@ test("searchMediaServer count failure carries httpStatus/code/message without ex
     dbMessage: "canceling statement due to statement timeout",
   });
   expect(countCalls).toBe(1);
+});
+
+test("searchMediaServer prefers list failure over a simultaneous count failure", async () => {
+  state.results.v_media_cards = (req: unknown) => {
+    const request = req as { limits: number[]; columns?: string };
+    if (request.columns === "id" && request.limits?.[0] === 0) {
+      return {
+        data: null,
+        error: { code: "57014", message: "canceling statement due to statement timeout", details: null, hint: null },
+        count: null,
+        status: 500,
+      };
+    }
+    return {
+      data: null,
+      error: { code: "42501", message: "permission denied", details: null, hint: null },
+      count: null,
+      status: 401,
+    };
+  };
+
+  const err = await searchMediaServer({ type: "movie" }).catch((error: unknown) => error);
+  expect(err).toMatchObject({
+    name: "MediaRepositoryError",
+    operation: "fetch media list",
+    httpStatus: 401,
+    code: "42501",
+    dbMessage: "permission denied",
+  });
 });
 
 test("searchMediaServer data query failure carries httpStatus", async () => {

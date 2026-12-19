@@ -38,6 +38,7 @@ export function readFilters(searchParams: URLSearchParams): SearchFilters {
   if (searchParams.get("series") === "true" && !type.includes("series")) type.push("series");
   const status = readList(searchParams.get("status"));
   if (searchParams.get("upcoming") === "true" && !status.includes("upcoming")) status.push("upcoming");
+  const seriesName = searchParams.get("seriesName")?.trim();
   return {
     type,
     creditRole: readList(searchParams.get("creditRole")),
@@ -45,6 +46,8 @@ export function readFilters(searchParams: URLSearchParams): SearchFilters {
     genre: searchParams.get("genre")?.split(",").filter(Boolean) ?? [],
     region: searchParams.get("region")?.split(",").filter(Boolean) ?? [],
     language: searchParams.get("language")?.split(",").filter(Boolean) ?? [],
+    // 精确系列名：单值；与布尔 series=true／type 含 series 无关。
+    seriesName: seriesName ? [seriesName] : [],
     year:
       searchParams.get("startYear") || searchParams.get("endYear")
         ? [searchParams.get("startYear") || "", searchParams.get("endYear") || ""]
@@ -55,12 +58,24 @@ export function readFilters(searchParams: URLSearchParams): SearchFilters {
 
 /** 原地重写 URL 中的筛选参数，保留其他参数，并省略空筛选和默认排序。 */
 export function writeFilters(params: URLSearchParams, filters: SearchFilters) {
-  for (const key of ["type", "creditRole", "status", "genre", "region", "language", "startYear", "endYear", "sort"]) {
+  for (const key of [
+    "type",
+    "creditRole",
+    "status",
+    "genre",
+    "region",
+    "language",
+    "seriesName",
+    "startYear",
+    "endYear",
+    "sort",
+  ]) {
     params.delete(key);
   }
   for (const key of ["type", "creditRole", "status", "genre", "region", "language"]) {
     if (filters[key]?.length) params.set(key, filters[key].join(","));
   }
+  if (filters.seriesName?.[0]) params.set("seriesName", filters.seriesName[0]);
   if (filters.year?.[0]) params.set("startYear", filters.year[0]);
   if (filters.year?.[1]) params.set("endYear", filters.year[1]);
   if (filters.sort?.[0] && filters.sort[0] !== "date_desc") params.set("sort", filters.sort[0]);
@@ -92,6 +107,7 @@ export function buildMediaSearchQuery(searchParams: URLSearchParams): string {
   if (filters.genre && filters.genre.length > 0) params.set("genre", filters.genre.join(","));
   if (filters.region && filters.region.length > 0) params.set("region", filters.region.join(","));
   if (filters.language && filters.language.length > 0) params.set("language", filters.language.join(","));
+  if (filters.seriesName?.[0]) params.set("seriesName", filters.seriesName[0]);
 
   if (filters.year && filters.year.length === 2) {
     if (filters.year[0]) params.set("startYear", filters.year[0]);

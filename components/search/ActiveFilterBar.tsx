@@ -119,6 +119,14 @@ export default function ActiveFilterBar({
           onRemove={() => setFilters((prev) => toggleSearchFilter(prev, "language", l, true, languageOptions))}
         />
       ))}
+      {filters.seriesName?.map((name) => (
+        <FilterChip
+          key={`chip-series-${name}`}
+          category="系列"
+          label={name}
+          onRemove={() => setFilters((prev) => ({ ...prev, seriesName: [] }))}
+        />
+      ))}
 
       {filters.year?.some(Boolean) && (
         <span

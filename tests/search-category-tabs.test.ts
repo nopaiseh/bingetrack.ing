@@ -91,6 +91,14 @@ describe("search category tabs helpers", () => {
     );
   });
 
+  it("keeps seriesName in the category count filter key", () => {
+    expect(
+      categoryCountFilterKey(
+        new URLSearchParams("seriesName=%E6%BC%AB%E5%A8%81%E7%94%B5%E5%BD%B1%E5%AE%87%E5%AE%99&type=movie&page=2"),
+      ),
+    ).toBe("seriesName=%E6%BC%AB%E5%A8%81%E7%94%B5%E5%BD%B1%E5%AE%87%E5%AE%99");
+  });
+
   it("compares media query keys ignoring pagination offset", () => {
     expect(searchKeyWithoutPagination("type=movie&limit=30&offset=0")).toBe(
       searchKeyWithoutPagination("type=movie&limit=30&offset=30"),
