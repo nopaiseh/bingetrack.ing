@@ -9,6 +9,7 @@ const SEASON_ID = "50000000-0000-4000-8000-000000000003";
 const BOOK_ID = "50000000-0000-4000-8000-000000000010";
 const ALBUM_ID = "50000000-0000-4000-8000-000000000020";
 const SONG_ID = "50000000-0000-4000-8000-000000000021";
+const PERSON_ID = "40000000-0000-4000-8000-000000000005";
 
 const routes = [
   { name: "首页", path: "/" },
@@ -17,11 +18,16 @@ const routes = [
   { name: "图书目录", path: "/books" },
   { name: "专辑目录", path: "/albums" },
   { name: "搜索", path: "/search" },
+  { name: "品味分析", path: "/insights" },
+  { name: "人物与系列", path: "/insights/connections" },
+  { name: "Wrapped", path: "/insights/wrapped" },
   { name: "电影详情", path: `/movies/${MOVIE_ID}` },
   { name: "电视节目详情", path: `/shows/${SERIES_ID}` },
   { name: "季度详情", path: `/shows/${SERIES_ID}/seasons/${SEASON_ID}` },
   { name: "图书详情", path: `/books/${BOOK_ID}` },
   { name: "专辑详情", path: `/albums/${ALBUM_ID}` },
+  { name: "歌曲详情", path: `/music/${SONG_ID}` },
+  { name: "人物详情", path: `/people/${PERSON_ID}` },
 ];
 
 type AxeViolation = {
@@ -112,6 +118,23 @@ test("圣诞主题的桌面详情页当前栏目符合 WCAG AA 对比度", async
   await expect(currentLink).toHaveCSS("color", "rgb(255, 163, 173)");
   expect(await scanPage(page, testInfo)).toEqual([]);
 });
+
+// 必须显式预览每种画布，避免只覆盖 CI 当天自动激活的主题。
+for (const [doodle, canvas] of [
+  ["off", "#0e0a12"],
+  ["punch", "#120d0a"],
+  ["christmas", "#091410"],
+]) {
+  test(`分析导航在 ${doodle} 主题下无 WCAG A/AA 违规`, async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "desktop", "额外的确定性主题审计在桌面执行");
+    await page.goto(`/insights?doodle=${doodle}`);
+    await expect
+      .poll(() => page.locator("html").evaluate((el) => getComputedStyle(el).getPropertyValue("--canvas").trim()))
+      .toBe(canvas);
+    await expect(page.getByRole("navigation", { name: "分析页面" }).locator('[aria-current="page"]')).toBeVisible();
+    expect(await scanPage(page, testInfo)).toEqual([]);
+  });
+}
 
 test(
   "键盘用户可以跳到主要内容",
