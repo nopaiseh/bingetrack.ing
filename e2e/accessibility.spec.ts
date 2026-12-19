@@ -8,6 +8,7 @@ const SEASON_ID = "50000000-0000-4000-8000-000000000003";
 
 const BOOK_ID = "50000000-0000-4000-8000-000000000010";
 const ALBUM_ID = "50000000-0000-4000-8000-000000000020";
+const SONG_ID = "50000000-0000-4000-8000-000000000021";
 
 const routes = [
   { name: "首页", path: "/" },
@@ -81,6 +82,7 @@ for (const detail of [
   { path: `/shows/${SERIES_ID}`, ratio: 2 / 3 },
   { path: `/books/${BOOK_ID}`, ratio: 2 / 3 },
   { path: `/albums/${ALBUM_ID}`, ratio: 1 },
+  { path: `/music/${SONG_ID}`, ratio: 1 },
 ]) {
   test(`详情展台在窄屏和桌面无横向溢出：${detail.path}`, async ({ page }, testInfo) => {
     const width = testInfo.project.name === "desktop" ? 1280 : 320;

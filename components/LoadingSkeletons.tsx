@@ -267,7 +267,7 @@ export function SeasonDetailLoadingSkeleton() {
         </div>
         <div className="card-gap" un-grid="~ cols-2" un-lg="grid-cols-4">
           {Array.from({ length: 4 }, (_, index) => (
-            <SkeletonBlock key={index} className="h-16" />
+            <SkeletonBlock key={index} className="h-24" />
           ))}
         </div>
         <SkeletonBlock className="h-16 w-full" />

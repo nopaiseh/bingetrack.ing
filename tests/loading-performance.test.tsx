@@ -50,6 +50,7 @@ test("SeasonDetailLoadingSkeleton renders accessible label and placeholders", ()
   expect(container).toBeInTheDocument();
   const shimmers = container.querySelectorAll(".shimmer-wave");
   expect(shimmers.length).toBeGreaterThan(10);
+  expect(container.querySelectorAll(".card-gap > .shimmer-wave.h-24")).toHaveLength(4);
 });
 
 test("CatalogLoadingSkeleton and HomeLoadingSkeleton render correctly", () => {

@@ -5,7 +5,7 @@ import LetterTile from "./LetterTile";
 /** 匹配 globals.css 中 .detail-hero 的三档封面宽度。 */
 const DETAIL_COVER_SIZES = "(min-width: 1024px) 160px, (min-width: 640px) 128px, 80px";
 
-/** 四类媒体共享的紧凑详情展台；封面仅加载一次，不使用剧照背景。 */
+/** 五类媒体共享的紧凑详情展台；封面仅加载一次，不使用剧照背景。 */
 export default function DetailHero({
   title,
   coverUrl,
