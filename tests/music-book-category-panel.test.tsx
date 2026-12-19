@@ -369,7 +369,7 @@ describe("DashboardIntro tabs", () => {
         totalSeries={1}
         totalTracks={12}
         totalBooks={1}
-        runtimePercent={10}
+        completionPercent={10}
         tabs={TABS}
         tabIds={TAB_IDS}
         activeTab="总览"
@@ -398,6 +398,9 @@ describe("DashboardIntro tabs", () => {
     const musicStat = Array.from(document.querySelectorAll("dt")).find((dt) => dt.textContent === "音乐");
     expect(musicStat?.parentElement).toHaveTextContent("12");
     expect(screen.getByLabelText("12")).toHaveAttribute("title", "12");
+    const completionLabel = screen.getByText("作品完成率");
+    expect(completionLabel.parentElement).toHaveTextContent("10%");
+    expect(screen.queryByText("完成进度")).not.toBeInTheDocument();
 
     screen.getByRole("tab", { name: "总览" }).focus();
     await user.keyboard("{ArrowRight}");
@@ -431,7 +434,7 @@ describe("DashboardIntro tabs", () => {
         totalSeries={1}
         totalTracks={12}
         totalBooks={1}
-        runtimePercent={10}
+        completionPercent={10}
         tabs={TABS}
         tabIds={TAB_IDS}
         activeTab="图书"
@@ -482,7 +485,7 @@ describe("DashboardIntro tabs", () => {
         totalSeries={12_000}
         totalTracks={999}
         totalBooks={100_000_000}
-        runtimePercent={22}
+        completionPercent={22}
         tabs={TABS}
         tabIds={TAB_IDS}
         activeTab="总览"
