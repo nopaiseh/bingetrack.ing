@@ -32,6 +32,7 @@
 | 数据                             | key                                                                                         | 有效期     | 标签                                  |
 | -------------------------------- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------- |
 | 影视／图书条目详情               | `public-media-detail-v4` + ID                                                               | 仅标签失效 | `media`、`media:item:<id>`            |
+| 图书附加元数据（出版社／页数）   | `public-book-meta-v1` + ID                                                                  | 仅标签失效 | `media`、`media:item:<id>`            |
 | 专辑详情                         | `public-album-detail-v3` + ID                                                               | 仅标签失效 | `media`、`media:item:<id>`            |
 | 歌曲详情                         | `public-song-detail-v1` + ID                                                                | 仅标签失效 | `media`、`media:item:<id>`            |
 | 人物详情                         | `public-person-detail-v2` + ID                                                              | 仅标签失效 | `media`、`person`、`person:item:<id>` |

@@ -1,29 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
 /** 监听站内链接点击与路由变化，在视口顶端提供即时的微光进度反馈。 */
 export default function NavigationProgressBar() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [, startTransition] = useTransition();
 
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
+  const visibleRef = useRef(false);
   const lastPathRef = useRef(`${pathname}?${searchParams.toString()}`);
 
-  // 路由发生实际变化时推进到 100% 并淡出
+  // 路由发生实际变化时推进到 100% 并淡出（未启动进度条时忽略，避免 /search 筛选 replaceState 误挂载）
   useEffect(() => {
     const currentPath = `${pathname}?${searchParams.toString()}`;
     if (currentPath === lastPathRef.current) return;
     lastPathRef.current = currentPath;
+
+    if (!visibleRef.current) return;
 
     const finishTimer = setTimeout(() => {
       setProgress(100);
     }, 0);
 
     const resetTimer = setTimeout(() => {
+      visibleRef.current = false;
       setVisible(false);
       setProgress(0);
     }, 250);
@@ -34,10 +37,10 @@ export default function NavigationProgressBar() {
     };
   }, [pathname, searchParams]);
 
-  // 监听所有站内 a 标签点击，提供 0ms 即刻响应
+  // 冒泡阶段监听站内 a 标签点击，确保 UnsavedGuard 等捕获阶段拦截取消后不会误启动
   useEffect(() => {
     const handleAnchorClick = (event: MouseEvent) => {
-      // 忽略右键、中键、新窗口打开等行为
+      // 忽略右键、中键、新窗口打开以及已被阻止的点击
       if (
         event.defaultPrevented ||
         event.button !== 0 ||
@@ -52,8 +55,14 @@ export default function NavigationProgressBar() {
       const target = (event.target as HTMLElement)?.closest("a");
       if (!target || !target.href) return;
 
-      const targetUrl = new URL(target.href, window.location.href);
-      const currentUrl = new URL(window.location.href);
+      let targetUrl: URL;
+      let currentUrl: URL;
+      try {
+        targetUrl = new URL(target.href, window.location.href);
+        currentUrl = new URL(window.location.href);
+      } catch {
+        return;
+      }
 
       // 仅处理同源、非纯锚点变化且目标地址不同的点击
       if (targetUrl.origin !== currentUrl.origin) return;
@@ -62,19 +71,21 @@ export default function NavigationProgressBar() {
         return;
       }
 
-      startTransition(() => {
-        setVisible(true);
-        setProgress(30);
-      });
+      visibleRef.current = true;
+      setVisible(true);
+      setProgress(30);
     };
 
-    document.addEventListener("click", handleAnchorClick, { capture: true });
-    return () => document.removeEventListener("click", handleAnchorClick, { capture: true });
+    document.addEventListener("click", handleAnchorClick);
+    return () => document.removeEventListener("click", handleAnchorClick);
   }, []);
 
-  // 处于加载中时模拟进度逐渐向前推进
+  // 处于加载中时模拟进度逐渐向前推进（减少动态偏好下跳过定时器）
   useEffect(() => {
-    if (!visible || progress >= 90) return;
+    if (!visible) return;
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
 
     const interval = setInterval(() => {
       setProgress((prev) => {
@@ -85,7 +96,7 @@ export default function NavigationProgressBar() {
     }, 180);
 
     return () => clearInterval(interval);
-  }, [visible, progress]);
+  }, [visible]);
 
   if (!visible && progress === 0) return null;
 
@@ -99,7 +110,7 @@ export default function NavigationProgressBar() {
       un-fixed="~"
       un-top="0"
       un-left="0"
-      un-z="[120]"
+      un-z="[var(--z-progress,120)]"
       un-w="full"
       un-h="[2.5px]"
       un-transition="opacity"
@@ -113,7 +124,6 @@ export default function NavigationProgressBar() {
         un-from="[var(--accent-dark)]"
         un-via="[var(--accent)]"
         un-to="[var(--accent-hover)]"
-        un-shadow="[0_0_6px_var(--accent-glow-soft)]"
         un-transition="[width]"
         un-duration="200"
         un-ease="out"

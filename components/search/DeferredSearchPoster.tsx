@@ -4,6 +4,50 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { SEARCH_POSTER_ROOT_MARGIN } from "@/lib/search-poster-defer";
 
+const posterCallbacks = new Map<Element, () => void>();
+let sharedObserver: IntersectionObserver | null = null;
+let sharedObserverCtor: typeof IntersectionObserver | null = null;
+
+function getSharedPosterObserver(): IntersectionObserver {
+  if (!sharedObserver || sharedObserverCtor !== IntersectionObserver) {
+    sharedObserver?.disconnect();
+    sharedObserverCtor = IntersectionObserver;
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const onReveal = posterCallbacks.get(entry.target);
+          if (onReveal) {
+            posterCallbacks.delete(entry.target);
+            sharedObserver?.unobserve(entry.target);
+            onReveal();
+          }
+        }
+        if (posterCallbacks.size === 0 && sharedObserver) {
+          sharedObserver.disconnect();
+          sharedObserver = null;
+        }
+      },
+      { rootMargin: SEARCH_POSTER_ROOT_MARGIN },
+    );
+  }
+  return sharedObserver;
+}
+
+function observeDeferredPoster(el: Element, onReveal: () => void): () => void {
+  const observer = getSharedPosterObserver();
+  posterCallbacks.set(el, onReveal);
+  observer.observe(el);
+  return () => {
+    posterCallbacks.delete(el);
+    observer.unobserve(el);
+    if (posterCallbacks.size === 0 && sharedObserver === observer) {
+      observer.disconnect();
+      sharedObserver = null;
+    }
+  };
+}
+
 /**
  * Search poster that optionally waits until near the viewport before setting
  * the image src. Titles stay outside this component so they remain in the DOM
@@ -40,17 +84,7 @@ export default function DeferredSearchPoster({
       return () => window.clearTimeout(timer);
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShow(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: SEARCH_POSTER_ROOT_MARGIN },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
+    return observeDeferredPoster(el, () => setShow(true));
   }, [defer, show]);
 
   return (

@@ -143,10 +143,12 @@ export async function deleteMedia(_previous: ActionResult, form: FormData): Prom
     const id = String(form.get("id") ?? "");
     const title = String(form.get("confirm_title") ?? "");
     if (!isMediaId(id) || !title) return { error: "请输入要删除的完整标题。" };
-    // 删除会级联移除关联，必须在删除前查出受影响的上级／系列成员与演职员人物，以及条目类型（删除后回到所属列表）。
-    const affected = await affectedMediaIds(db, [id]);
-    const creditedPeople = await creditedPersonIds(db, [id]);
-    const { data: target } = await db.from("media_items").select("type").eq("id", id).maybeSingle();
+    // 删除会级联移除关联，必须在删除前并行查出受影响的上级／系列成员、演职员人物与条目类型（删除后回到所属列表）。
+    const [affected, creditedPeople, { data: target }] = await Promise.all([
+      affectedMediaIds(db, [id]),
+      creditedPersonIds(db, [id]),
+      db.from("media_items").select("type").eq("id", id).maybeSingle(),
+    ]);
 
     if (target?.type === "album" || target?.type === "music") {
       try {

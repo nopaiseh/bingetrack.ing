@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HoverPrefetchLink from "@/components/HoverPrefetchLink";
 import type { MediaCard } from "@/lib/types";
 import { isUpcomingDate } from "@/lib/upcoming";
 import { SEARCH_POSTER_SIZES } from "@/lib/poster-image-sizes";
@@ -192,9 +192,9 @@ export function SearchMediaCard({
   }
 
   return (
-    <Link href={href} className={`${className} cursor-pointer`}>
+    <HoverPrefetchLink href={href} className={`${className} cursor-pointer`}>
       {cover}
       {body}
-    </Link>
+    </HoverPrefetchLink>
   );
 }

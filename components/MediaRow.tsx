@@ -1,5 +1,3 @@
-"use client";
-
 import Image from "next/image";
 import { MediaCard } from "@/lib/types";
 import HoverPrefetchLink from "@/components/HoverPrefetchLink";

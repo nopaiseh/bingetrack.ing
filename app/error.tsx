@@ -34,17 +34,19 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
         <button
           type="button"
           onClick={reset}
-          className="surface-active"
+          className="focus-ring"
           un-inline-flex="~"
           un-items="center"
           un-gap="2"
           un-p="x-5 y-3"
           un-m="t-7"
-          un-text="sm red-400"
+          un-text="sm [var(--danger)]"
           un-font="bold"
+          un-bg="[var(--danger-soft)]"
           un-border="~ red-400/40"
           un-rounded="xl"
           un-transition="colors"
+          un-cursor="pointer"
           un-hover="bg-red-500/25 text-red-300"
         >
           <span className="i-material-symbols-refresh-rounded" un-inline-block="~" un-size="4" aria-hidden="true" />

@@ -111,9 +111,9 @@ describe("作品详情与相关作品", () => {
     });
   });
 
-  it("视图没有这一行时不再读取系列成员", async () => {
+  it("视图没有这一行时并行读取后返回 null，且空系列名不访问数据库", async () => {
     expect(await getMediaById(mediaId)).toBeNull();
-    expect(state.queries.map((query) => query.table)).toEqual(["v_all_media"]);
+    expect(state.queries.map((query) => query.table)).toEqual(["v_all_media", "media_item_series"]);
     expect(await getRelatedBySeries("", mediaId)).toEqual([]);
     expect(state.builds).toBe(1);
   });

@@ -1,4 +1,4 @@
-/* 管理与设置沿用公开页面的实色表面、描边和控件。 */
+/* 管理与设置沿用公开页面的实色表面、描边和控件。不放入 @layer，避免未分层的 un-flex 等原子类盖掉管理端响应式 display 规则。 */
 .admin-shell :is(input:not([type="hidden"]), textarea, select) {
   width: 100%;
   min-width: 0;
@@ -196,14 +196,14 @@ html:has(.admin-shell) {
   outline: none;
 }
 .admin-shell .admin-primary {
-  background: var(--accent-dark);
-  color: var(--accent-contrast);
+  background: color-mix(in srgb, var(--accent-dark) 85%, var(--canvas));
+  color: var(--on-accent);
   border-color: transparent;
   box-shadow: var(--shadow-1);
 }
 .admin-shell .admin-primary:hover {
   background: var(--accent-dark);
-  color: var(--accent-contrast);
+  color: var(--on-accent);
   border-color: var(--accent-hover);
   box-shadow: var(--shadow-1);
 }

@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import { getRelatedBySeries } from "@/lib/functions/media-repo";
 import MediaInformation from "@/components/MediaInformation";
-import MediaRow from "@/components/MediaRow";
+import RelatedSeriesSection from "@/components/RelatedSeriesSection";
 import { RelatedMediaLoadingSkeleton } from "@/components/LoadingSkeletons";
 import { Suspense } from "react";
 import { getCachedMediaById, getCachedSeasonsBySeriesId } from "@/lib/functions/cached-media";
@@ -26,27 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
 /** 并行读取各作品系列的其他条目，并按作品系列分组展示（开启「第 N 部」角标）。 */
 export async function RelatedSeries({ seriesNames, currentId }: { seriesNames: string[]; currentId: string }) {
-  const relatedGroups = await Promise.all(
-    seriesNames.map(
-      /* 查询一个作品系列中的其他条目，保留系列名用于展示。 */ async (seriesName) => ({
-        seriesName,
-        items: await getRelatedBySeries(seriesName, currentId),
-      }),
-    ),
-  );
-  // 系列里没有其他条目时不渲染任何节点，外层留白容器随之隐藏。
-  const groups = relatedGroups.filter(/* 只保留有其他条目的系列分组。 */ ({ items }) => items.length > 0);
-  if (groups.length === 0) return null;
-
-  return (
-    <div className="section-stack">
-      {groups.map(
-        /* 将一个相关作品分组渲染为横向卡片列表；开启系列序号角标（字段缺失时不显示）。 */ ({ seriesName, items }) => (
-          <MediaRow key={seriesName} title={`《${seriesName}》系列`} items={items} showSeriesPosition />
-        ),
-      )}
-    </div>
-  );
+  return RelatedSeriesSection({ seriesNames, currentId });
 }
 
 /** 并行加载电视节目与季摘要，汇总单集年份和观看进度，再展示详情、各季和相关作品。 */

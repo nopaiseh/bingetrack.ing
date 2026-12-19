@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import {
+  getBookMeta,
   getMediaById,
   getMediaByIdForCache,
   getSeasonEpisodes,
@@ -45,6 +46,15 @@ export const getCachedMediaById = cache(async (id: string) => {
       })(id),
     () => getMediaById(id),
   );
+});
+
+/** 图书附加元数据（出版社、页数）；按条目标签失效，与图书详情同步刷新。 */
+export const getCachedBookMeta = cache(async (id: string) => {
+  if (!isMediaId(id)) return { publisher: null, pageCount: null };
+  return unstable_cache(getBookMeta, ["public-book-meta-v1"], {
+    revalidate: false,
+    tags: [MEDIA_TAG, mediaItemTag(id)],
+  })(id);
 });
 
 /** 专辑详情（元数据、拥有权、曲目、credits、系列）；写入走 media / media:item 失效。 */

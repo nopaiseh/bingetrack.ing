@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState, type ChangeEvent } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useDraftFields } from "../../useDraftFields";
 import UnsavedGuard from "../../UnsavedGuard";
@@ -139,7 +139,7 @@ export default function MediaForm({
   }
 
   function setRating(value: string) {
-    ratingField.onChange({ target: { value } } as ChangeEvent<HTMLInputElement>);
+    field.set("rating", value);
     setDirty(true);
   }
 

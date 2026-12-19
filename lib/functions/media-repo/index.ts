@@ -1,6 +1,8 @@
 export type { AlbumStats, BookStats, MovieGenreRow, MovieRowsData, MovieSeriesMembership } from "./types";
 export { MediaRepositoryError } from "./shared";
+export type { BookMeta } from "./detail";
 export {
+  getBookMeta,
   getMediaById,
   getMediaByIdForCache,
   loadMediaById,

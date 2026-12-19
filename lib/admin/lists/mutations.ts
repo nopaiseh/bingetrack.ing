@@ -1,6 +1,12 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { affectedMediaIds, referenceMediaIds, revalidateMediaItems } from "@/lib/admin/revalidate-media";
+import {
+  affectedMediaIds,
+  creditedPersonIds,
+  referenceMediaIds,
+  revalidateMediaItems,
+  revalidatePersonItems,
+} from "@/lib/admin/revalidate-media";
 import { type BulkCounts, parseBulkIds, parseBulkStatus, parseBookBulkStatus } from "@/lib/admin/list-params";
 import {
   DELETE_ERROR,
@@ -27,7 +33,25 @@ export async function bulkDeletePeople(db: SupabaseClient, ids: unknown): Promis
   if (error?.code === "23503") return { succeeded: 0, failed: targets.length };
   assertWrite(error, DELETE_ERROR);
   const succeeded = deletedIds((data ?? []) as { id: string }[]).size;
-  if (succeeded > 0) revalidateMediaItems(affected);
+  if (succeeded > 0) {
+    revalidateMediaItems(affected);
+    revalidatePersonItems(targets);
+  }
+  return { succeeded, failed: targets.length - succeeded };
+}
+
+/** 批量删除无下属媒体行的条目（电影／图书），删除前同时查出受影响作品与演职人员。 */
+async function bulkDeleteDirectMedia(db: SupabaseClient, ids: unknown, type: "movie" | "book"): Promise<BulkCounts> {
+  const targets = parseBulkIds(ids);
+  const [affected, people] = await Promise.all([affectedMediaIds(db, targets), creditedPersonIds(db, targets)]);
+  const { data, error } = await db.from("media_items").delete().in("id", targets).eq("type", type).select("id");
+  if (error?.code === "23503") return { succeeded: 0, failed: targets.length };
+  assertWrite(error, DELETE_ERROR);
+  const succeeded = deletedIds((data ?? []) as { id: string }[]).size;
+  if (succeeded > 0) {
+    revalidateMediaItems(affected);
+    revalidatePersonItems(people);
+  }
   return { succeeded, failed: targets.length - succeeded };
 }
 
@@ -36,27 +60,46 @@ export async function bulkDeletePeople(db: SupabaseClient, ids: unknown): Promis
  * 观看记录、演职员、类型、地区、语言和系列成员随外键级联删除，不留下下属媒体行。
  */
 export async function bulkDeleteMovies(db: SupabaseClient, ids: unknown): Promise<BulkCounts> {
-  const targets = parseBulkIds(ids);
-  const affected = await affectedMediaIds(db, targets);
-  const { data, error } = await db.from("media_items").delete().in("id", targets).eq("type", "movie").select("id");
-  if (error?.code === "23503") return { succeeded: 0, failed: targets.length };
-  assertWrite(error, DELETE_ERROR);
-  const succeeded = deletedIds((data ?? []) as { id: string }[]).size;
-  if (succeeded > 0) revalidateMediaItems(affected);
-  return { succeeded, failed: targets.length - succeeded };
+  return bulkDeleteDirectMedia(db, ids, "movie");
 }
 
 /**
  * 删除图书。books 行、阅读记录与作者关联随 media_items 外键级联删除。
  */
 export async function bulkDeleteBooks(db: SupabaseClient, ids: unknown): Promise<BulkCounts> {
+  return bulkDeleteDirectMedia(db, ids, "book");
+}
+
+/** 批量删除含下属媒体行的条目（专辑／电视节目），逐条经 admin_delete_media 在事务内删掉整棵树。 */
+async function bulkDeleteTreeMedia(db: SupabaseClient, ids: unknown, type: "album" | "tv_show"): Promise<BulkCounts> {
   const targets = parseBulkIds(ids);
-  const affected = await affectedMediaIds(db, targets);
-  const { data, error } = await db.from("media_items").delete().in("id", targets).eq("type", "book").select("id");
-  if (error?.code === "23503") return { succeeded: 0, failed: targets.length };
-  assertWrite(error, DELETE_ERROR);
-  const succeeded = deletedIds((data ?? []) as { id: string }[]).size;
-  if (succeeded > 0) revalidateMediaItems(affected);
+  const items = rowsIn(
+    readRows<{ id: string; title: string }>(
+      await db.from("media_items").select("id,title").in("id", targets).eq("type", type),
+      DELETE_ERROR,
+    ),
+    targets,
+  );
+  if (items.length === 0) return { succeeded: 0, failed: targets.length };
+  const itemIds = items.map((item) => item.id);
+  const [affected, people] = await Promise.all([affectedMediaIds(db, itemIds), creditedPersonIds(db, itemIds)]);
+  let succeeded = 0;
+  for (const item of items) {
+    const { error } = await db.rpc("admin_delete_media", { p_id: item.id, p_confirm_title: item.title });
+    // 权限错误说明整次请求都不可写；单个条目被并发删改则只记失败，继续处理其余条目。
+    if (error?.code === "42501") {
+      if (succeeded > 0) {
+        revalidateMediaItems(affected);
+        revalidatePersonItems(people);
+      }
+      throw new Error(PERMISSION_ERROR);
+    }
+    if (!error) succeeded += 1;
+  }
+  if (succeeded > 0) {
+    revalidateMediaItems(affected);
+    revalidatePersonItems(people);
+  }
   return { succeeded, failed: targets.length - succeeded };
 }
 
@@ -64,31 +107,7 @@ export async function bulkDeleteBooks(db: SupabaseClient, ids: unknown): Promise
  * 批量删除专辑及其曲目。每个专辑各自调用 admin_delete_media，同事务删掉下属曲目与专辑本身。
  */
 export async function bulkDeleteAlbums(db: SupabaseClient, ids: unknown): Promise<BulkCounts> {
-  const targets = parseBulkIds(ids);
-  const albums = rowsIn(
-    readRows<{ id: string; title: string }>(
-      await db.from("media_items").select("id,title").in("id", targets).eq("type", "album"),
-      DELETE_ERROR,
-    ),
-    targets,
-  );
-  if (albums.length === 0) return { succeeded: 0, failed: targets.length };
-  const affected = await affectedMediaIds(
-    db,
-    albums.map((album) => album.id),
-  );
-  let succeeded = 0;
-  for (const album of albums) {
-    const { error } = await db.rpc("admin_delete_media", { p_id: album.id, p_confirm_title: album.title });
-    // 权限错误说明整次请求都不可写；单个专辑被并发删改则只记失败，继续处理其余专辑。
-    if (error?.code === "42501") {
-      if (succeeded > 0) revalidateMediaItems(affected);
-      throw new Error(PERMISSION_ERROR);
-    }
-    if (!error) succeeded += 1;
-  }
-  if (succeeded > 0) revalidateMediaItems(affected);
-  return { succeeded, failed: targets.length - succeeded };
+  return bulkDeleteTreeMedia(db, ids, "album");
 }
 
 /**
@@ -96,31 +115,7 @@ export async function bulkDeleteAlbums(db: SupabaseClient, ids: unknown): Promis
  * 因此每个节目调用现有的 admin_delete_media，在一个事务里删掉整棵树。不新增数据库函数。
  */
 export async function bulkDeleteTvShows(db: SupabaseClient, ids: unknown): Promise<BulkCounts> {
-  const targets = parseBulkIds(ids);
-  const shows = rowsIn(
-    readRows<{ id: string; title: string }>(
-      await db.from("media_items").select("id,title").in("id", targets).eq("type", "tv_show"),
-      DELETE_ERROR,
-    ),
-    targets,
-  );
-  if (shows.length === 0) return { succeeded: 0, failed: targets.length };
-  const affected = await affectedMediaIds(
-    db,
-    shows.map((show) => show.id),
-  );
-  let succeeded = 0;
-  for (const show of shows) {
-    const { error } = await db.rpc("admin_delete_media", { p_id: show.id, p_confirm_title: show.title });
-    // 权限错误说明整次请求都不可写；单个节目被并发删改则只记失败，继续处理其余节目。
-    if (error?.code === "42501") {
-      if (succeeded > 0) revalidateMediaItems(affected);
-      throw new Error(PERMISSION_ERROR);
-    }
-    if (!error) succeeded += 1;
-  }
-  if (succeeded > 0) revalidateMediaItems(affected);
-  return { succeeded, failed: targets.length - succeeded };
+  return bulkDeleteTreeMedia(db, ids, "tv_show");
 }
 
 type EpisodeRow = {

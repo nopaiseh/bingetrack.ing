@@ -1,4 +1,5 @@
 import { getSupabasePublicServer } from "@/lib/supabase/public-server";
+import { fetchAllPages } from "@/lib/supabase/fetch-all-pages";
 import { mapViewRowToMediaCard } from "@/lib/functions/media-mapper";
 import { buildMediaDistributions, type DistributionCountRow } from "@/lib/functions/media-distributions";
 import { isTransientError, shouldRetryMediaCountError, withRetry } from "@/lib/functions/retry";
@@ -39,88 +40,66 @@ const SITEMAP_PAGE_SIZE = 1_000;
 // get_person_works 可公开展示的媒体类型（与 SEARCH_DB_TYPES 一致：影视／专辑／歌曲／图书）。
 const SITEMAP_PERSON_MEDIA_TYPES = [...SEARCH_DB_TYPES];
 
-// 按 ID 分批读取目录媒体、歌曲、季与有公开作品的人物地址，避免单次查询行数上限截断站点地图。
+// 按 ID 并行分批读取目录媒体、歌曲、季与有公开作品的人物地址，避免单次查询行数上限截断站点地图。
 export async function getSitemapMediaEntries(): Promise<SitemapMediaEntry[]> {
   return withRetry(async () => {
     const db = getSupabasePublicServer();
+
+    const [mediaRes, seasonRes, peopleRes] = await Promise.all([
+      // 目录类型 + music：与公开搜索／详情路径一致；v_all_media 中 type=music 即可打开 /music/<id>。
+      fetchAllPages<{ id: string; type: string }>(
+        (from, to) =>
+          db
+            .from("v_all_media")
+            .select("id, type")
+            .in("type", [...SEARCH_DB_TYPES])
+            .order("id", { ascending: true })
+            .range(from, to),
+        SITEMAP_PAGE_SIZE,
+      ),
+      fetchAllPages<{ id: string; series_id: string }>(
+        (from, to) => db.from("tv_seasons").select("id, series_id").order("id", { ascending: true }).range(from, to),
+        SITEMAP_PAGE_SIZE,
+      ),
+      // 人物：至少一条可公开展示作品（挂在 movie／tv_show／album／music／book 上的 credits）。
+      // people 为根表 + !inner，按人物 ID 分页，避免按 credits 行分页时重复／漏人。
+      fetchAllPages<{ id: string }>(
+        (from, to) =>
+          db
+            .from("people")
+            .select("id, media_credits!inner(media_item_id, media_items!inner(type))")
+            .in("media_credits.media_items.type", SITEMAP_PERSON_MEDIA_TYPES)
+            .order("id", { ascending: true })
+            .range(from, to),
+        SITEMAP_PAGE_SIZE,
+      ),
+    ]);
+
+    if (mediaRes.error) {
+      console.error("Failed to fetch media routes for sitemap:", mediaRes.error);
+      throw new MediaRepositoryError("fetch sitemap media routes", mediaRes.error);
+    }
+    if (seasonRes.error) {
+      console.error("Failed to fetch season routes for sitemap:", seasonRes.error);
+      throw new MediaRepositoryError("fetch sitemap season routes", seasonRes.error);
+    }
+    if (peopleRes.error) {
+      console.error("Failed to fetch people routes for sitemap:", peopleRes.error);
+      throw new MediaRepositoryError("fetch sitemap people routes", peopleRes.error);
+    }
+
     const entries: SitemapMediaEntry[] = [];
-
-    // 目录类型 + music：与公开搜索／详情路径一致；v_all_media 中 type=music 即可打开 /music/<id>。
-    for (let offset = 0; ; offset += SITEMAP_PAGE_SIZE) {
-      const { data, error } = await db
-        .from("v_all_media")
-        .select("id, type")
-        .in("type", [...SEARCH_DB_TYPES])
-        .order("id", { ascending: true })
-        .range(offset, offset + SITEMAP_PAGE_SIZE - 1);
-
-      if (error) {
-        console.error("Failed to fetch media routes for sitemap:", error);
-        throw new MediaRepositoryError("fetch sitemap media routes", error);
-      }
-
-      const rows = data ?? [];
-      entries.push(
-        ...rows.flatMap(
-          /* 根据媒体类型构造详情路径，并对 ID 做 URL 编码。 */ (row) => {
-            const path = publicPathForDbType(String(row.type), String(row.id));
-            return path ? [{ path }] : [];
-          },
-        ),
-      );
-
-      if (rows.length < SITEMAP_PAGE_SIZE) break;
+    for (const row of mediaRes.data ?? []) {
+      const path = publicPathForDbType(String(row.type), String(row.id));
+      if (path) entries.push({ path });
     }
-
-    for (let offset = 0; ; offset += SITEMAP_PAGE_SIZE) {
-      const { data, error } = await db
-        .from("tv_seasons")
-        .select("id, series_id")
-        .order("id", { ascending: true })
-        .range(offset, offset + SITEMAP_PAGE_SIZE - 1);
-
-      if (error) {
-        console.error("Failed to fetch season routes for sitemap:", error);
-        throw new MediaRepositoryError("fetch sitemap season routes", error);
-      }
-
-      const rows = data ?? [];
-      entries.push(
-        ...rows.map(
-          /* 对电视节目和季 ID 编码后构造季详情路径。 */ (row) => ({
-            path: `/shows/${encodeURIComponent(String(row.series_id))}/seasons/${encodeURIComponent(String(row.id))}`,
-          }),
-        ),
-      );
-
-      if (rows.length < SITEMAP_PAGE_SIZE) break;
+    for (const row of seasonRes.data ?? []) {
+      entries.push({
+        path: `/shows/${encodeURIComponent(String(row.series_id))}/seasons/${encodeURIComponent(String(row.id))}`,
+      });
     }
-
-    // 人物：至少一条可公开展示作品（挂在 movie／tv_show／album／music／book 上的 credits）。
-    // people 为根表 + !inner，按人物 ID 分页，避免按 credits 行分页时重复／漏人。
-    for (let offset = 0; ; offset += SITEMAP_PAGE_SIZE) {
-      const { data, error } = await db
-        .from("people")
-        .select("id, media_credits!inner(media_item_id, media_items!inner(type))")
-        .in("media_credits.media_items.type", SITEMAP_PERSON_MEDIA_TYPES)
-        .order("id", { ascending: true })
-        .range(offset, offset + SITEMAP_PAGE_SIZE - 1);
-
-      if (error) {
-        console.error("Failed to fetch people routes for sitemap:", error);
-        throw new MediaRepositoryError("fetch sitemap people routes", error);
-      }
-
-      const rows = data ?? [];
-      entries.push(
-        ...rows.map(
-          /* 对人物 ID 编码后构造公开人物页路径。 */ (row) => ({
-            path: publicPersonDetailPath(String(row.id)),
-          }),
-        ),
-      );
-
-      if (rows.length < SITEMAP_PAGE_SIZE) break;
+    for (const row of peopleRes.data ?? []) {
+      entries.push({ path: publicPersonDetailPath(String(row.id)) });
     }
 
     return entries;
@@ -539,43 +518,45 @@ async function fetchMediaList(
       ? db.rpc("search_media", searchArgs, options).select(columns)
       : db.from(MEDIA_CARD_VIEW).select(columns, options);
 
-  // 精确计数走带正文的请求 + limit(0)，避免 HEAD 失败时只有空 message、没有 code。
-  // 表路径为 GET；RPC（search_media）默认仍是 POST（Prefer: count=exact），不设 get:true。
-  let countQuery = source("id", { count: "exact" }).limit(0);
-
-  if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
-    countQuery = countQuery.in("type", types);
-  }
-  // 数据查询与计数查询使用相同筛选条件，保证分页总数对应当前结果集。
+  // 数据查询与计数查询共用同一套筛选条件，保证分页总数对应当前结果集。
   // “即将上映”与观看状态同属状态筛选，多选时按任一满足合并；电影的 last_air_date 即上映日期，剧集为最后一集播出日期。
   // 状态值会拼进 .or() 表达式，这里再按允许值过滤一次，不依赖调用方已经校验。
   const statuses =
     status?.split(",").filter(/* 只保留视图实际使用的观看状态。 */ (value) => WATCH_STATUSES.has(value)) ?? [];
-  if (upcoming) {
-    const upcomingFilter = `last_air_date.gte.${new Date().toISOString().slice(0, 10)}`;
-    const filter = statuses.length > 0 ? `status.in.(${statuses.join(",")}),${upcomingFilter}` : upcomingFilter;
-    countQuery = countQuery.or(filter);
-  } else if (statuses.length > 0) {
-    countQuery = countQuery.in("status", statuses);
-  }
-  if (genre) {
-    const genres = genre.split(",");
-    countQuery = countQuery.overlaps("genres", genres);
-  }
-  if (region) {
-    const regions = region.split(",");
-    countQuery = countQuery.overlaps("regions", regions);
-  }
-  if (language) {
-    const languages = language.split(",");
-    countQuery = countQuery.overlaps("languages", languages);
-  }
-  if (startYear) {
-    countQuery = countQuery.gte("last_air_date", `${startYear}-01-01`);
-  }
-  if (endYear) {
-    countQuery = countQuery.lte("first_air_date", `${endYear}-12-31`);
-  }
+  const upcomingDate = upcoming ? new Date().toISOString().slice(0, 10) : null;
+  const applyMediaFilters = <
+    Q extends {
+      in: (column: string, values: readonly string[]) => Q;
+      or: (filters: string) => Q;
+      overlaps: (column: string, values: readonly string[]) => Q;
+      gte: (column: string, value: string) => Q;
+      lte: (column: string, value: string) => Q;
+    },
+  >(
+    query: Q,
+  ): Q => {
+    let q = query;
+    if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
+      q = q.in("type", types);
+    }
+    if (upcomingDate) {
+      const upcomingFilter = `last_air_date.gte.${upcomingDate}`;
+      const filter = statuses.length > 0 ? `status.in.(${statuses.join(",")}),${upcomingFilter}` : upcomingFilter;
+      q = q.or(filter);
+    } else if (statuses.length > 0) {
+      q = q.in("status", statuses);
+    }
+    if (genre) q = q.overlaps("genres", genre.split(","));
+    if (region) q = q.overlaps("regions", region.split(","));
+    if (language) q = q.overlaps("languages", language.split(","));
+    if (startYear) q = q.gte("last_air_date", `${startYear}-01-01`);
+    if (endYear) q = q.lte("first_air_date", `${endYear}-12-31`);
+    return q;
+  };
+
+  // 精确计数走带正文的请求 + limit(0)，避免 HEAD 失败时只有空 message、没有 code。
+  // 表路径为 GET；RPC（search_media）默认仍是 POST（Prefer: count=exact），不设 get:true。
+  const countQuery = applyMediaFilters(source("id", { count: "exact" }).limit(0));
 
   // 分类标签计数等场景只需要精确总数，跳过卡片行与封面 enrichment。
   if (countOnly) {
@@ -587,32 +568,7 @@ async function fetchMediaList(
     return { rows: [], total: countRes.count ?? 0 };
   }
 
-  let dataQuery = source(MEDIA_CARD_COLUMNS);
-  if ((!usesSearchFunction || andSeriesWithType) && types.length > 0) {
-    dataQuery = dataQuery.in("type", types);
-  }
-  if (upcoming) {
-    const upcomingFilter = `last_air_date.gte.${new Date().toISOString().slice(0, 10)}`;
-    const filter = statuses.length > 0 ? `status.in.(${statuses.join(",")}),${upcomingFilter}` : upcomingFilter;
-    dataQuery = dataQuery.or(filter);
-  } else if (statuses.length > 0) {
-    dataQuery = dataQuery.in("status", statuses);
-  }
-  if (genre) {
-    dataQuery = dataQuery.overlaps("genres", genre.split(","));
-  }
-  if (region) {
-    dataQuery = dataQuery.overlaps("regions", region.split(","));
-  }
-  if (language) {
-    dataQuery = dataQuery.overlaps("languages", language.split(","));
-  }
-  if (startYear) {
-    dataQuery = dataQuery.gte("last_air_date", `${startYear}-01-01`);
-  }
-  if (endYear) {
-    dataQuery = dataQuery.lte("first_air_date", `${endYear}-12-31`);
-  }
+  let dataQuery = applyMediaFilters(source(MEDIA_CARD_COLUMNS));
 
   if (sort) {
     const [field, order] = sort.split("_");
@@ -660,15 +616,20 @@ async function fetchMediaList(
   const mappedResults: MediaCard[] = (data as unknown as ViewAllMediaRow[]).map(
     /* 将分页查询结果转换为卡片对象。 */ (item) => mapViewRowToMediaCard(item),
   );
-  let withTrackCovers: MediaCard[];
-  try {
-    // 曲目卡片展示所属专辑封面；专辑无图时为空串，走色块首字。
-    const covered = await withAlbumCoversForTracks(db, mappedResults);
-    withTrackCovers = covered.map((card) => ({ ...card, cover_url: card.cover_url ?? "" }));
-  } catch (error) {
-    throw new MediaRepositoryError("fetch track album covers", error);
-  }
-  const results = await addSeriesReleaseYearRanges(db, withTrackCovers);
+  // 曲目封面（music）与剧集年份范围（tv_show）互不重叠，并行补全。
+  const [covered, withYearRanges] = await Promise.all([
+    withAlbumCoversForTracks(db, mappedResults).catch((error) => {
+      throw new MediaRepositoryError("fetch track album covers", error);
+    }),
+    addSeriesReleaseYearRanges(db, mappedResults),
+  ]);
+  const results = mappedResults.map((card, index) => {
+    const trackCover = covered[index]?.cover_url;
+    const yearRange = withYearRanges[index]?.release_year;
+    if (card.dbType === "music") return { ...card, cover_url: trackCover ?? "" };
+    if (card.dbType === "tv_show" && yearRange !== card.release_year) return { ...card, release_year: yearRange };
+    return card;
+  });
 
   return { rows: results, total };
 }

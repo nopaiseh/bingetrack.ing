@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { IDLE_TIMEOUT, resetIdleSession, signalIdleLogout, watchIdleSession } from "@/lib/auth/idle";
 let stop: (() => void) | undefined;

@@ -251,8 +251,8 @@
   accent-color: var(--accent);
   /* 界面与展示标题共用 Geist；缺字回落到思源黑体 / Noto Sans。 */
   --font-sans:
-    var(--font-geist), "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans", ui-sans-serif,
-    system-ui, sans-serif;
+    var(--font-geist), "Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
   --font-mono:
     var(--font-geist-mono), "Noto Sans Mono CJK SC", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-display: var(--font-sans);
@@ -278,6 +278,14 @@
   --card-gap: 0.75rem; /* 卡片 / 列表网格间距 */
   --card-pad: 1rem; /* 卡片内边距 */
   --page-bottom: 2rem; /* 页面底部留白 */
+
+  /* 统一叠层层级变量，避免导航、弹层、弹窗和进度条互相撞层。 */
+  --z-sticky: 20;
+  --z-nav: 50;
+  --z-popover: 60;
+  --z-modal: 70;
+  --z-skip: 100;
+  --z-progress: 120;
 
   /* Direction A · 夜幕：纯色表面用 1px 描边分开。主按钮用 --accent-dark 承载白字。 */
   --canvas: #0e0a12;
@@ -850,11 +858,6 @@ html {
       transparent 100%
     );
   }
-
-  .search-filter-sheet.surface-panel {
-    background: var(--surface-panel);
-    box-shadow: var(--shadow-pop);
-  }
 }
 
 /*
@@ -1425,8 +1428,10 @@ select:is(.filter-option, .filter-option-active):focus-visible {
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* 说明、徽标、表头和任意小字号工具类不低于 14px。写在 UnoCSS 工具类之后。 */
-:is(.text-xs, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[12\.5px\], .text-\[13px\]) {
+/* 说明、徽标、表头和任意小字号工具类不低于 14px（纯 UI 快捷键 kbd 与 6 列底栏紧凑标签除外）。写在 UnoCSS 工具类之后。 */
+:is(.text-xs, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[12\.5px\], .text-\[13px\]):not(kbd):not(
+    .mobile-tab-label
+  ) {
   font-size: var(--type-min);
 }
 
@@ -1598,6 +1603,12 @@ a.surface-recessed {
   .cast-more-toggle {
     display: none;
   }
+}
+
+.cast-more:focus-visible + label {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 3px;
+  border-radius: 0.375rem;
 }
 
 /* 媒体全景：使用主题色、直接数值和无依赖图表，窄屏不截断数据。 */

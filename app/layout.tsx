@@ -21,7 +21,15 @@ const geist = Geist({
   subsets: ["latin"],
   variable: "--font-geist",
   display: "swap",
-  fallback: ["Noto Sans SC", "Noto Sans CJK SC", "Source Han Sans SC", "Source Han Sans"],
+  fallback: [
+    "Noto Sans SC",
+    "Noto Sans CJK SC",
+    "Source Han Sans SC",
+    "Source Han Sans",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+  ],
 });
 
 const geistMono = Geist_Mono({
@@ -109,19 +117,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
         <a
           href="#main-content"
-          className="surface-raised"
+          className="surface-raised sr-only focus:not-sr-only"
           un-fixed="~"
           un-top="4"
           un-left="4"
-          un-z="100"
+          un-z="[var(--z-skip,100)]"
           un-p="x-4 y-2"
           un-text="sm white"
           un-font="semibold"
           un-border="~ [var(--accent-border)]"
           un-rounded="lg"
-          un-transition="transform"
-          un-translate-y="-24"
-          un-focus="border-[var(--accent)] translate-y-0"
+          un-focus="border-[var(--accent)]"
         >
           跳到主要内容
         </a>
